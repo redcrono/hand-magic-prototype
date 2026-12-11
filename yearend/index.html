@@ -208,7 +208,7 @@
   /* checklist */
   .checks{display:flex;flex-direction:column;gap:10px}
   .check{
-    display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;
+    display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;
     border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;background:#fbfcfe;
     transition:border-color .2s, background .2s;
   }
@@ -321,6 +321,7 @@
     .tile{padding:12px}
     .tile .v{font-size:18px}
     .check{grid-template-columns:auto 1fr;gap:10px 12px;padding:13px}
+    .check .txt{grid-column:2}
     .check .amt{grid-column:2;justify-content:flex-start}
     .check .effect{grid-column:2;text-align:left;min-width:0}
     .check .txt .n{font-size:13.5px}
