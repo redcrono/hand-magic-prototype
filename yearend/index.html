@@ -182,7 +182,7 @@
   .chip.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.25)}
   input[type=range]{
     -webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;
-    background:linear-gradient(90deg,#c7d2fe,#a78bfa);outline:none;margin:20px 0 6px;
+    background:linear-gradient(90deg,#6d5efc 0 var(--p,20%),#e4e8f1 var(--p,20%) 100%);outline:none;margin:20px 0 6px;
   }
   input[type=range]::-webkit-slider-thumb{
     -webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;
@@ -813,11 +813,13 @@ function recalc() {
   // 고향사랑
   var d = parseFloat($("donRange").value) || 0;
   $("donVal").textContent = fmt(d);
+  $("donRange").style.setProperty("--p", (d / 50 * 100) + "%");
   setChips(d);
   var love = loveCalc(d);
   $("t-credit").innerHTML = fmt(love.credit) + "<small>만원</small>";
   $("t-gift").innerHTML = fmt(love.gift) + "<small>만원</small>";
   $("t-burden").innerHTML = fmt(love.burden) + "<small>만원</small>";
+  $("t-burden").parentElement.classList.toggle("minus", love.burden > 0);
   var netEl = $("t-net");
   netEl.innerHTML = (love.net >= 0 ? "+" : "") + fmt(love.net) + "<small>만원</small>";
   netEl.parentElement.classList.toggle("minus", love.net < 0);
