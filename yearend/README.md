@@ -27,7 +27,7 @@
 
 ## 구조
 
-기존 Pages 저장소(`hand-magic-prototype`)의 `yearend/` 하위 경로에 배포했습니다. 전용 저장소가 Pages 권한 문제로 만들어지지 않아, 이미 Pages가 켜져 있는 저장소를 사용했습니다.
+기존 Pages 저장소(`hand-magic-prototype`)의 `yearend/` 하위 경로에 정적 호스팅합니다.
 
 ```
 index.html   # 전부 여기에: HTML + CSS + JS, 외부 의존성 없음
