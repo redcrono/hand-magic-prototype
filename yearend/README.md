@@ -2,7 +2,7 @@
 
 12월 31일 전 마지막 점검을 위한 연말정산 시뮬레이터. 로그인·API 키·빌드 없이 브라우저에서 바로 동작하는 단일 페이지 앱입니다.
 
-**라이브:** https://redcrono.github.io/year-end-tax-sprint/
+**라이브:** https://redcrono.github.io/hand-magic-prototype/yearend/
 
 ## 무엇을 계산하나
 
@@ -26,6 +26,8 @@
 한계세율은 총급여에서 근로소득공제·기본공제·사회보험료를 뺀 값으로 추정하며 6.6%~41.8%(지방소득세 포함) 범위에서 직접 선택할 수도 있습니다.
 
 ## 구조
+
+기존 Pages 저장소(`hand-magic-prototype`)의 `yearend/` 하위 경로에 배포했습니다. 전용 저장소가 Pages 권한 문제로 만들어지지 않아, 이미 Pages가 켜져 있는 저장소를 사용했습니다.
 
 ```
 index.html   # 전부 여기에: HTML + CSS + JS, 외부 의존성 없음
