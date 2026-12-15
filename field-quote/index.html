@@ -1399,6 +1399,7 @@ function renderHistory(){
       state.draft = null;
       ensureDraft();
       state.preview = draftToQuote();
+      renderWrite();          /* 작성 화면도 새 초안으로 다시 그려야 입력이 반영된다 */
       renderPreview(); go('preview');
     });
     var bDup = el('button', null, '복제');
@@ -1427,7 +1428,7 @@ function renderHistory(){
     bDel.addEventListener('click', function(){
       if (!confirm('이 견적을 이력에서 지울까요? (' + q.no + ')')) return;
       state.quotes = state.quotes.filter(function(x){ return x.id !== q.id; });
-      if (state.editingId === q.id){ state.editingId = null; state.draft = newDraft(); persistDraft(); }
+      if (state.editingId === q.id){ state.editingId = null; state.draft = newDraft(); persistDraft(); renderWrite(); }
       save(K.quotes, state.quotes);
       renderHistory(); renderReport(); renderFreeBars();
       toast('지웠어요');
@@ -1560,6 +1561,7 @@ function go(view, fromHistory){
   $$('.view').forEach(function(v){ v.classList.toggle('active', v.id === 'view-' + view); });
   $$('.tabbar button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view') === view); });
   $('#sumBar').style.display = view === 'write' ? 'flex' : 'none';
+  if (view === 'write') renderWrite();
   if (view === 'history') renderHistory();
   if (view === 'report') renderReport();
   if (view === 'preview') renderPreview();
