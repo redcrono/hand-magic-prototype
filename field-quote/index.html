@@ -273,7 +273,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
   <!-- ============ 견적서 ============ -->
   <section class="view" id="view-preview">
     <div id="previewWrap"></div>
-    <div class="no-print" style="display:grid;gap:8px;margin-top:11px">
+    <div class="no-print" id="previewActions" style="display:grid;gap:8px;margin-top:11px">
       <button class="btn primary" id="btnPng">🖼 이미지(PNG) 저장</button>
       <div style="display:flex;gap:8px">
         <button class="btn dark" id="btnCopy" style="flex:1">📋 카톡용 텍스트 복사</button>
@@ -345,6 +345,10 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
       <button class="btn primary" id="btnSaveProfile">저장</button>
     </div>
     <div class="sheet-actions">
+      <button class="btn line" id="btnImport" style="flex:1">백업 파일 불러오기</button>
+    </div>
+    <input id="fileImport" type="file" accept="application/json,.json" hidden>
+    <div class="sheet-actions">
       <button class="btn line" id="btnWipe" style="color:#e11d48">모든 데이터 삭제</button>
     </div>
   </div>
@@ -396,6 +400,13 @@ function toNum(v){
   return isFinite(n) ? n : 0;
 }
 function roundWon(n){ return Math.round(toNum(n)); }
+/* 음수·NaN을 0 이상으로 막는다. 견적서에 음수 수량·단가가 들어가면 고객에게 그대로 나간다 */
+function clampNum(v, lo, hi){
+  var n = toNum(v);
+  if (n < lo) n = lo;
+  if (hi != null && n > hi) n = hi;
+  return n;
+}
 function fmtNum(n){
   var v = Math.round(toNum(n));
   var s = String(Math.abs(v));
@@ -408,14 +419,22 @@ function fmtNum(n){
   return (v < 0 ? '-' : '') + out;
 }
 function fmtWon(n){ return fmtNum(n) + '원'; }
+/* 수량 표기: 1.5시간처럼 소수를 살린다(금액은 fmtNum이 반올림) */
+function fmtQty(n){
+  var v = clampNum(n, 0);
+  var r = Math.round(v * 1000) / 1000;
+  if (Math.abs(r - Math.round(r)) < 1e-9) return fmtNum(Math.round(r));
+  var s = r.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+  return fmtNum(Math.trunc(r)) + '.' + s.split('.')[1];
+}
 
 /* 부가세: included(포함) | excluded(별도 10%) | none(미적용) */
 function computeTotals(items, vatMode){
   var supply = 0;
-  var list = items || [];
+  var list = Array.isArray(items) ? items : [];
   for (var i = 0; i < list.length; i++){
-    var it = list[i] || {};
-    supply += Math.round(toNum(it.qty) * toNum(it.price));
+    var it = (list[i] && typeof list[i] === 'object') ? list[i] : {};
+    supply += Math.round(clampNum(it.qty, 0) * clampNum(it.price, 0));
   }
   var vat = 0, total = supply, net = supply;
   if (vatMode === 'excluded'){
@@ -470,17 +489,35 @@ function quoteTotals(q){
   q = q || {};
   return computeTotals(q.items, q.vatMode);
 }
+function txt(v){
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  if (typeof v === 'number' && isFinite(v)) return String(v);
+  return '';
+}
+function normalizeItem(it){
+  it = (it && typeof it === 'object' && !Array.isArray(it)) ? it : {};
+  return {name: txt(it.name), qty: clampNum(it.qty, 0), price: clampNum(it.price, 0)};
+}
+/* 저장값이 깨져 있어도(null·문자열·배열 아님) 앱이 죽지 않게 모양을 맞춘다 */
 function normalizeQuote(q){
+  q = (q && typeof q === 'object' && !Array.isArray(q)) ? q : {};
   var out = {};
   for (var k in q) out[k] = q[k];
-  out.items = (q.items || []).map(function(it){
-    return {name:String(it.name || ''), qty:toNum(it.qty), price:toNum(it.price)};
-  });
+  var list = Array.isArray(q.items) ? q.items : [];
+  out.items = [];
+  for (var i = 0; i < list.length; i++) out.items.push(normalizeItem(list[i]));
   out.channel = CHANNELS.indexOf(q.channel) >= 0 ? q.channel : '기타';
   out.status = q.status === 'won' ? 'won' : 'sent';
   out.validDays = toNum(q.validDays) || 7;
   out.date = isValidDateStr(q.date) ? q.date : dateStr(new Date());
   out.validUntil = q.validUntil && isValidDateStr(q.validUntil) ? q.validUntil : addDays(out.date, out.validDays);
+  out.no = txt(q.no);
+  out.customer = txt(q.customer);
+  out.site = txt(q.site);
+  out.memo = txt(q.memo);
+  out.id = txt(q.id);
+  out.vatMode = (q.vatMode === 'included' || q.vatMode === 'excluded') ? q.vatMode : 'none';
   return out;
 }
 
@@ -495,6 +532,7 @@ function quoteText(q, p){
   var comp = p.company || '';
   var who = [];
   if (comp) who.push(comp + (p.phone ? ' ' + p.phone : ''));
+  else if (p.phone) who.push(p.phone);
   if (who.length) L.push(who.join(' · '));
   if (q.customer) L.push('고객: ' + q.customer);
   if (q.site) L.push('현장: ' + q.site);
@@ -502,7 +540,7 @@ function quoteText(q, p){
   var items = q.items.length ? q.items : [{name:'(품목 없음)', qty:1, price:0}];
   for (var i = 0; i < items.length; i++){
     var it = items[i];
-    L.push('· ' + (it.name || '품목') + ' ' + fmtNum(it.qty) + ' × ' + fmtWon(it.price) + ' = ' + fmtWon(it.qty * it.price));
+    L.push('· ' + (it.name || '품목') + ' ' + fmtQty(it.qty) + ' × ' + fmtWon(it.price) + ' = ' + fmtWon(it.qty * it.price));
   }
   L.push('');
   if (q.vatMode !== 'none') L.push('공급가 ' + fmtWon(t.supply));
@@ -569,18 +607,75 @@ function load(key, fallback){
 function save(key, v){
   try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){ toast('저장 공간이 부족해요'); }
 }
+/* ---- 저장값 모양 맞추기: 무엇이 들어있어도 앱이 망가지지 않게 ---- */
+var PROFILE_KEYS = ['company','owner','phone','biz','bank','acct','acctName'];
+function normalizeProfile(p){
+  p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+  var out = {};
+  for (var i = 0; i < PROFILE_KEYS.length; i++){
+    var k = PROFILE_KEYS[i];
+    out[k] = txt(p[k]).slice(0, 120);
+  }
+  return out;
+}
+function normalizePresets(list){
+  var out = [];
+  if (!Array.isArray(list)) return out;
+  for (var i = 0; i < list.length; i++){
+    var p = list[i];
+    if (!p || typeof p !== 'object') continue;
+    var name = txt(p.name).trim().slice(0, 60);
+    if (!name) continue;
+    out.push({name: name, price: clampNum(p.price, 0)});
+  }
+  return out;
+}
+function normalizeQuoteList(list){
+  var out = [];
+  if (!Array.isArray(list)) return out;
+  for (var i = 0; i < list.length; i++){
+    var q = list[i];
+    if (!q || typeof q !== 'object') continue;
+    var nq = normalizeQuote(q);
+    if (!nq.id) nq.id = 'q' + (Date.now().toString(36) + '' + i);
+    out.push(nq);
+  }
+  return out.slice(0, 200);
+}
+function normalizeDraft(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  var items = [];
+  if (Array.isArray(d.items)){
+    for (var i = 0; i < d.items.length; i++) items.push(normalizeItem(d.items[i]));
+  }
+  var draft = {
+    customer: txt(d.customer), site: txt(d.site),
+    channel: CHANNELS.indexOf(d.channel) >= 0 ? d.channel : '',
+    vatMode: (d.vatMode === 'included' || d.vatMode === 'excluded' || d.vatMode === 'none') ? d.vatMode : 'excluded',
+    validDays: toNum(d.validDays) || 7,
+    memo: txt(d.memo),
+    date: isValidDateStr(d.date) ? d.date : dateStr(new Date()),
+    items: items
+  };
+  if (d.no) draft.no = txt(d.no);
+  if (d.__from) draft.__from = txt(d.__from);
+  if (d.status === 'won') draft.status = 'won';
+  return draft;
+}
 var state = {
-  profile: load(K.profile, {company:'', owner:'', phone:'', biz:'', bank:'', acct:'', acctName:''}),
-  presets: load(K.presets, DEFAULT_PRESETS.slice()),
-  quotes: load(K.quotes, []),
-  draft: load(K.draft, null),
+  profile: normalizeProfile(load(K.profile, null)),
+  presets: normalizePresets(load(K.presets, null)),
+  quotes: normalizeQuoteList(load(K.quotes, [])),
+  draft: normalizeDraft(load(K.draft, null)),
   editingId: null,
+  dup: false,
   preview: null,
   period: 'all',
   chipEdit: false
 };
-if (!state.presets || !state.presets.length) state.presets = DEFAULT_PRESETS.slice();
-state.quotes = (state.quotes || []).map(normalizeQuote);
+if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
+/* 날짜가 지난 미저장 초안은 오늘 날짜로 */
+if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
 
 function $(sel, root){ return (root || document).querySelector(sel); }
 function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -589,6 +684,25 @@ function el(tag, cls, txt){
   if (cls) n.className = cls;
   if (txt != null) n.textContent = txt;
   return n;
+}
+/* 여러 줄 안내는 <br>을 살려 쓴다(사용자 입력은 절대 innerHTML로 넣지 않는다) */
+function elHTML(tag, cls, html){
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
+}
+/* 숫자 입력칸: '-'·한글·특수문자는 들어가지 않게 지운다(음수 수량·단가 방지) */
+function cleanNumberField(el, allowDecimal){
+  var raw = el.value;
+  var cleaned = raw.replace(allowDecimal ? /[^0-9.]/g : /[^0-9]/g, '');
+  var parts = cleaned.split('.');
+  if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
+  if (cleaned !== raw){
+    el.value = cleaned;
+    try{ el.setSelectionRange(cleaned.length, cleaned.length); }catch(e){}
+  }
+  return cleaned;
 }
 var toastTimer;
 function toast(msg){
@@ -609,6 +723,7 @@ function newDraft(){
 }
 function ensureDraft(){
   if (!state.draft) state.draft = newDraft();
+  if (!Array.isArray(state.draft.items)) state.draft.items = [];
   if (!state.editingId) return;
   if (state.draft.__from === state.editingId) return;
   var q = state.quotes.filter(function(x){ return x.id === state.editingId; })[0];
@@ -681,7 +796,7 @@ function renderItems(){
   var items = state.draft.items;
   wrap.innerHTML = '';
   if (!items.length){
-    wrap.appendChild(el('div', 'empty', '품목이 없습니다.<br>위의 칩을 탭하거나 "+ 품목 직접 추가"를 눌러 주세요.'));
+    wrap.appendChild(elHTML('div', 'empty', '품목이 없습니다.<br>위의 칩을 탭하거나 "+ 품목 직접 추가"를 눌러 주세요.'));
     return;
   }
   items.forEach(function(it, i){
@@ -703,17 +818,20 @@ function renderItems(){
     var bot = el('div', 'item-bot');
     var st = el('div', 'stepper');
     var minus = el('button', null, '−'); minus.type = 'button';
-    var qty = el('input'); qty.type = 'text'; qty.inputMode = 'numeric'; qty.value = fmtNum(it.qty);
+    var qty = el('input'); qty.type = 'text'; qty.inputMode = 'decimal'; qty.value = fmtQty(it.qty);
     qty.addEventListener('input', function(){
-      it.qty = toNum(qty.value); persistDraft(); syncRow(row, i);
+      cleanNumberField(qty, true);
+      it.qty = clampNum(toNum(qty.value), 0); persistDraft(); syncRow(row, i);
     });
-    qty.addEventListener('blur', function(){ qty.value = fmtNum(it.qty); });
+    qty.addEventListener('blur', function(){
+      it.qty = clampNum(it.qty, 0); qty.value = fmtQty(it.qty); persistDraft(); syncRow(row, i);
+    });
     var plus = el('button', null, '+'); plus.type = 'button';
     minus.addEventListener('click', function(){
-      it.qty = Math.max(1, toNum(it.qty) - 1); qty.value = fmtNum(it.qty); persistDraft(); syncRow(row, i);
+      it.qty = Math.max(1, Math.round(toNum(it.qty)) - 1); qty.value = fmtQty(it.qty); persistDraft(); syncRow(row, i);
     });
     plus.addEventListener('click', function(){
-      it.qty = toNum(it.qty) + 1; qty.value = fmtNum(it.qty); persistDraft(); syncRow(row, i);
+      it.qty = clampNum(Math.round(toNum(it.qty)) + 1, 1); qty.value = fmtQty(it.qty); persistDraft(); syncRow(row, i);
     });
     st.appendChild(minus); st.appendChild(qty); st.appendChild(plus);
 
@@ -722,9 +840,14 @@ function renderItems(){
     price.value = it.price ? fmtNum(it.price) : '';
     price.placeholder = '0';
     price.addEventListener('input', function(){
-      it.price = toNum(price.value); persistDraft(); syncRow(row, i);
+      cleanNumberField(price, true);
+      it.price = clampNum(toNum(price.value), 0); persistDraft(); syncRow(row, i);
     });
-    price.addEventListener('blur', function(){ price.value = fmtNum(it.price); });
+    price.addEventListener('blur', function(){
+      it.price = Math.round(clampNum(it.price, 0));
+      price.value = it.price ? fmtNum(it.price) : '';
+      persistDraft(); syncRow(row, i);
+    });
     pw.appendChild(price); pw.appendChild(el('span', null, '원'));
 
     var amt = el('div', 'amt', fmtWon(it.qty * it.price));
@@ -742,10 +865,16 @@ function syncRow(row, i){
 }
 
 function addItem(name, qty, price){
-  state.draft.items.push({name:name || '', qty:qty || 1, price:toNum(price)});
+  state.draft.items.push({name:name || '', qty:(qty == null ? 1 : clampNum(qty, 0)), price:clampNum(price, 0)});
   persistDraft(); renderItems(); updateSum();
   var list = $('#itemList');
-  if (list.lastElementChild) list.lastElementChild.scrollIntoView({block:'nearest', behavior:'smooth'});
+  var last = list.lastElementChild;
+  if (last) last.scrollIntoView({block:'nearest', behavior:'smooth'});
+  if (!name){
+    var inputs = list.querySelectorAll('.item .item-top input');
+    var focusTarget = inputs[inputs.length - 1];
+    if (focusTarget){ try{ focusTarget.focus(); }catch(e){} }
+  }
 }
 
 function renderVat(){
@@ -771,9 +900,10 @@ function renderVat(){
 function updateSum(){
   var t = draftTotals();
   $('#sumTotal').textContent = fmtWon(t.total);
-  var parts = [vatLabel(state.draft.vatMode)];
-  if (state.draft.vatMode !== 'none') parts.push('공급가 ' + fmtWon(t.supply));
-  if (state.draft.vatMode === 'excluded') parts.push('부가세 ' + fmtWon(t.vat));
+  var mode = state.draft.vatMode;
+  var parts = [mode === 'included' ? '부가세 포함' : (mode === 'excluded' ? '별도10%' : '미적용')];
+  if (mode !== 'none') parts.push('공급 ' + fmtNum(t.supply));
+  if (mode === 'excluded') parts.push('부가세 ' + fmtNum(t.vat));
   $('#sumLabel').textContent = parts.join(' · ');
 }
 
@@ -811,7 +941,7 @@ function renderWrite(){
   var badge = $('#editBadge');
   if (state.editingId){
     badge.hidden = false;
-    badge.textContent = '수정 중 ' + (state.draft.no || '');
+    badge.textContent = (state.dup ? '복제본 작성 중 ' : '수정 중 ') + (state.draft.no || '');
   } else badge.hidden = true;
   renderChannels(); renderPresets(); renderItems(); renderVat(); updateSum(); renderFreeBars();
 }
@@ -875,7 +1005,7 @@ function quoteCard(q, p){
   (q.items.length ? q.items : [{name:'(품목 없음)', qty:1, price:0}]).forEach(function(it){
     var tr = document.createElement('tr');
     var td1 = el('td', 'n', it.name || '품목');
-    var td2 = el('td', 'r u', fmtNum(it.qty) + ' × ' + fmtNum(it.price));
+    var td2 = el('td', 'r u', fmtQty(it.qty) + ' × ' + fmtNum(it.price));
     var td3 = el('td', 'r a', fmtNum(toNum(it.qty) * toNum(it.price)));
     tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
     tbody.appendChild(tr);
@@ -927,83 +1057,131 @@ function renderPreview(){
   var q = state.preview;
   var wrap = $('#previewWrap');
   wrap.innerHTML = '';
-  if (!q){ wrap.appendChild(el('div', 'empty', '아직 만든 견적서가 없습니다.<br>작성 탭에서 품목을 고르고 "견적서 만들기"를 눌러 주세요.')); }
-  else {
-    wrap.appendChild(quoteCard(q, state.profile));
-    $('#textPreview').textContent = quoteText(q, state.profile);
-    var isSaved = state.quotes.some(function(x){ return x.id === q.id; });
-    $('#btnSaveQuote').textContent = isSaved ? '💾 저장된 견적 업데이트' : '💾 이력에 저장';
+  var acts = $('#previewActions');
+  if (acts) acts.style.display = q ? 'grid' : 'none';
+  var tb = $('#textBox');
+  if (tb) tb.hidden = !q;
+  if (!q){
+    wrap.appendChild(elHTML('div', 'empty', '아직 만든 견적서가 없습니다.<br>작성 탭에서 품목을 고르고 "견적서 만들기"를 눌러 주세요.'));
+    var cta = el('button', 'btn primary', '✍ 작성하러 가기');
+    cta.type = 'button';
+    cta.style.marginTop = '4px';
+    cta.addEventListener('click', function(){ go('write'); });
+    wrap.appendChild(cta);
+    return;
   }
+  wrap.appendChild(quoteCard(q, state.profile));
+  $('#textPreview').textContent = quoteText(q, state.profile);
+  var isSaved = state.quotes.some(function(x){ return x.id === q.id; });
+  $('#btnSaveQuote').textContent = isSaved ? '💾 저장된 견적 업데이트' : '💾 이력에 저장';
 }
 
 /* ---------------- PNG (canvas) ---------------- */
 function loadImgFont(){ /* canvas는 시스템 폰트 사용 */ }
+function fontOf(size, weight){
+  return (weight || '400') + ' ' + size + 'px "Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif';
+}
+function ellipsisText(ctx, text, maxW){
+  var s = String(text == null ? '' : text);
+  if (ctx.measureText(s).width <= maxW) return s;
+  var t = s;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+/* maxW 폭으로 줄바꿈하되 maxLines 넘으면 마지막 줄을 …로 줄인다 */
+function clipLines(ctx, text, maxW, maxLines){
+  var lines = wrapLines(ctx, text, maxW);
+  if (maxLines && lines.length > maxLines){
+    lines = lines.slice(0, maxLines);
+    lines[maxLines - 1] = ellipsisText(ctx, lines[maxLines - 1] + '…', maxW);
+  }
+  return lines;
+}
 function drawQuote(q, p){
-  var S = 2, W = 380, PAD = 22;
+  q = normalizeQuote(q);
+  p = p || {};
+  var S = 2, W = 380, PAD = 22, MAXH = 2200;
   var cv = document.createElement('canvas');
-  cv.width = W * S; cv.height = 900 * S;
+  cv.width = W * S; cv.height = MAXH * S;
   var ctx = cv.getContext('2d');
   ctx.scale(S, S);
-  var F = function(size, weight){ return (weight || '400') + ' ' + size + 'px "Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif'; };
   var ink = '#0f172a', muted = '#64748b', line = '#e6ecf3', teal = '#0f766e';
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, 900);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, MAXH);
+  ctx.textBaseline = 'alphabetic';
 
   var y = 0;
   // header band
   ctx.fillStyle = ink; ctx.fillRect(0, 0, W, 84);
-  ctx.fillStyle = '#fff'; ctx.font = F(21, '800'); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#fff'; ctx.font = fontOf(21, '800');
   ctx.fillText('견 적 서', PAD, 40);
-  ctx.font = F(10.5, '600'); ctx.fillStyle = 'rgba(255,255,255,.78)';
   ctx.textAlign = 'right';
-  ctx.fillText(q.no, W - PAD, 28);
+  ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.font = fontOf(10.5, '600');
+  ctx.fillText(ellipsisText(ctx, q.no, 160), W - PAD, 28);
   ctx.fillText('발행 ' + q.date, W - PAD, 45);
   ctx.fillText('유효 ' + q.validUntil + '까지', W - PAD, 60);
   ctx.textAlign = 'left';
-  y = 84 + 24;
+  y = 84 + 26;
 
-  // supplier / customer
-  ctx.fillStyle = ink; ctx.font = F(13.5, '800');
-  ctx.fillText(p.company || '내 업체명', PAD, y);
+  /* ---- 공급자(왼쪽) / 수신(오른쪽): 폭을 나눠 겹치지 않게 ---- */
+  var colGap = 12;
+  var leftW = 172;
+  var rightW = W - PAD * 2 - leftW - colGap;   /* 148 */
+  var topY = y, leftY, rightY;
+
+  ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = fontOf(13.5, '800');
+  ctx.fillText(ellipsisText(ctx, p.company || '내 업체명', leftW), PAD, y);
   var sub = [];
   if (p.owner) sub.push('대표 ' + p.owner);
   if (p.phone) sub.push(p.phone);
   if (p.biz) sub.push('사업자 ' + p.biz);
-  ctx.font = F(9.5, '400'); ctx.fillStyle = muted;
-  ctx.fillText(sub.join(' · ') || '업체명을 내 정보에 저장해 두세요', PAD, y + 13);
+  ctx.font = fontOf(9.5, '400'); ctx.fillStyle = muted;
+  var subLines = clipLines(ctx, sub.join(' · ') || '업체명을 내 정보에 저장해 두세요', leftW, 3);
+  for (var i = 0; i < subLines.length; i++) ctx.fillText(subLines[i], PAD, y + 13 + i * 12);
+  leftY = y + 13 + (subLines.length - 1) * 12 + 4;
 
-  var toX = W - PAD;
   ctx.textAlign = 'right';
-  if (q.customer){ ctx.font = F(12, '800'); ctx.fillStyle = ink; ctx.fillText(q.customer, toX, y); }
+  rightY = y;
+  if (q.customer){
+    ctx.fillStyle = ink; ctx.font = fontOf(12, '800');
+    var custLines = clipLines(ctx, q.customer, rightW, 2);
+    for (var ci = 0; ci < custLines.length; ci++) ctx.fillText(custLines[ci], W - PAD, rightY + ci * 14);
+    rightY += custLines.length * 14 - 4;
+  }
   if (q.site){
-    ctx.font = F(9.5, '400'); ctx.fillStyle = muted;
-    var siteLines = wrapLines(ctx, q.site, 150).slice(0, 2);
-    for (var si = 0; si < siteLines.length; si++) ctx.fillText(siteLines[si], toX, y + 13 + si * 12);
+    ctx.fillStyle = muted; ctx.font = fontOf(9.5, '400');
+    var siteLines = clipLines(ctx, q.site, rightW, 3);
+    for (var si = 0; si < siteLines.length; si++) ctx.fillText(siteLines[si], W - PAD, rightY + 13 + si * 12);
+    rightY += 13 + (siteLines.length - 1) * 12 + 4;
   }
   ctx.textAlign = 'left';
-  y += 34;
+  y = Math.max(leftY, rightY) + 12;
 
   // items table
   var items = q.items.length ? q.items : [{name:'(품목 없음)', qty:1, price:0}];
   var colAmt = W - PAD, colUnit = W - PAD - 92;
+  var nameW = colUnit - PAD - 10;
   ctx.fillStyle = '#f5f7fa'; ctx.fillRect(PAD - 6, y, W - (PAD - 6) * 2, 20);
-  ctx.fillStyle = muted; ctx.font = F(9, '800');
+  ctx.fillStyle = muted; ctx.font = fontOf(9, '800');
   ctx.fillText('품목', PAD, y + 13.5);
-  ctx.textAlign = 'right'; ctx.fillText('수량 × 단가', colUnit + 34, y + 13.5); ctx.fillText('금액', colAmt, y + 13.5);
+  ctx.textAlign = 'right';
+  ctx.fillText('수량 × 단가', colUnit + 34, y + 13.5);
+  ctx.fillText('금액', colAmt, y + 13.5);
   ctx.textAlign = 'left';
   y += 20;
-  for (var i = 0; i < items.length; i++){
-    var it = items[i];
-    var nameLines = wrapLines(ctx, it.name || '품목', colUnit - PAD - 8);
-    var rh = Math.max(22, 10 + nameLines.length * 13);
+  for (var n = 0; n < items.length; n++){
+    var it = items[n];
+    ctx.font = fontOf(11, '700');              /* 줄바꿈 측정 전에 실제 글꼴을 먼저 잡는다 */
+    var nameLines = clipLines(ctx, it.name || '품목', nameW, 4);
+    var rh = Math.max(24, 8 + nameLines.length * 13);
     ctx.strokeStyle = line; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(PAD - 6, y + rh - .5); ctx.lineTo(W - PAD + 6, y + rh - .5); ctx.stroke();
-    ctx.fillStyle = ink; ctx.font = F(11, '700');
-    for (var nl = 0; nl < nameLines.length; nl++) ctx.fillText(nameLines[nl], PAD, y + 14 + nl * 13);
-    ctx.font = F(9.5, '400'); ctx.fillStyle = muted;
+    ctx.fillStyle = ink; ctx.font = fontOf(11, '700');
+    for (var nl = 0; nl < nameLines.length; nl++) ctx.fillText(nameLines[nl], PAD, y + 15 + nl * 13);
+    ctx.font = fontOf(9.5, '400'); ctx.fillStyle = muted;
     ctx.textAlign = 'right';
-    ctx.fillText(fmtNum(it.qty) + ' × ' + fmtNum(it.price), colUnit + 34, y + 14);
-    ctx.font = F(11, '800'); ctx.fillStyle = ink;
-    ctx.fillText(fmtNum(toNum(it.qty) * toNum(it.price)), colAmt, y + 14);
+    ctx.fillText(fmtQty(it.qty) + ' × ' + fmtNum(it.price), colUnit + 34, y + 15);
+    ctx.font = fontOf(11, '800'); ctx.fillStyle = ink;
+    ctx.fillText(fmtNum(clampNum(it.qty, 0) * clampNum(it.price, 0)), colAmt, y + 15);
     ctx.textAlign = 'left';
     y += rh;
   }
@@ -1013,11 +1191,13 @@ function drawQuote(q, p){
   var t = quoteTotals(q);
   var totX = W - PAD, labelX = W - PAD - 150;
   function trow(label, val, big){
-    ctx.font = F(big ? 14 : 10.5, big ? '800' : '600');
+    ctx.font = fontOf(big ? 14 : 10.5, big ? '800' : '600');
     ctx.fillStyle = big ? ink : muted;
     ctx.textAlign = 'left'; ctx.fillText(label, labelX, y);
     ctx.textAlign = 'right'; ctx.fillStyle = big ? teal : ink;
-    ctx.font = F(big ? 15 : 10.5, big ? '800' : '700');
+    var size = big ? 15 : 10.5;
+    ctx.font = fontOf(size, big ? '800' : '700');
+    while (size > 8 && ctx.measureText(val).width > totX - labelX - 60){ size -= 0.5; ctx.font = fontOf(size, big ? '800' : '700'); }
     ctx.fillText(val, totX, y);
     ctx.textAlign = 'left';
     y += big ? 22 : 16;
@@ -1034,42 +1214,47 @@ function drawQuote(q, p){
   // account
   var bank = [p.bank, p.acct].filter(Boolean).join(' ');
   if (bank || p.acctName){
-    ctx.fillStyle = '#f0fdfa'; roundRect(ctx, PAD - 6, y, W - (PAD - 6) * 2, 40, 9); ctx.fill();
-    ctx.fillStyle = teal; ctx.font = F(8.5, '800'); ctx.fillText('입금 계좌', PAD, y + 14);
-    ctx.fillStyle = ink; ctx.font = F(11, '700');
-    var acctText = bank + (p.acctName ? ' · 예금주 ' + p.acctName : '');
-    ctx.fillText(acctText.length > 30 ? acctText.slice(0, 30) + '…' : acctText, PAD, y + 29);
-    y += 50;
+    var acctText = (bank + (p.acctName ? ' · 예금주 ' + p.acctName : '')) || '';
+    ctx.font = fontOf(11, '700');
+    var acctLines = clipLines(ctx, acctText, W - (PAD - 6) * 2 - 16, 2);
+    var boxH = 22 + acctLines.length * 14;
+    ctx.fillStyle = '#f0fdfa'; roundRect(ctx, PAD - 6, y, W - (PAD - 6) * 2, boxH, 9); ctx.fill();
+    ctx.fillStyle = teal; ctx.font = fontOf(8.5, '800'); ctx.fillText('입금 계좌', PAD, y + 14);
+    ctx.fillStyle = ink; ctx.font = fontOf(11, '700');
+    for (var ai = 0; ai < acctLines.length; ai++) ctx.fillText(acctLines[ai], PAD, y + 29 + ai * 14);
+    y += boxH + 10;
   }
   // memo
   if (q.memo){
-    ctx.fillStyle = muted; ctx.font = F(8.5, '800'); ctx.fillText('특이사항', PAD, y);
+    ctx.fillStyle = muted; ctx.font = fontOf(8.5, '800'); ctx.fillText('특이사항', PAD, y);
     y += 12;
-    ctx.fillStyle = '#334155'; ctx.font = F(10, '400');
-    var ml = wrapLines(ctx, q.memo, W - PAD * 2);
-    for (var mi = 0; mi < ml.length && mi < 6; mi++){ ctx.fillText(ml[mi], PAD, y + mi * 13); }
-    y += Math.min(ml.length, 6) * 13 + 6;
+    ctx.fillStyle = '#334155'; ctx.font = fontOf(10, '400');
+    var ml = clipLines(ctx, q.memo, W - PAD * 2, 14);
+    for (var mi = 0; mi < ml.length; mi++) ctx.fillText(ml[mi], PAD, y + mi * 13);
+    y += ml.length * 13 + 6;
   }
   // footer
   y += 4;
   ctx.strokeStyle = line; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke();
   y += 12;
-  ctx.fillStyle = muted; ctx.font = F(8.5, '400');
-  ctx.fillText('본 견적서는 ' + q.validUntil + '까지 유효합니다.', PAD, y);
+  ctx.fillStyle = muted; ctx.font = fontOf(8.5, '400');
   ctx.textAlign = 'right';
   ctx.fillText('유입경로 ' + q.channel, W - PAD, y);
   ctx.textAlign = 'left';
-  y += 22;
+  ctx.fillText(ellipsisText(ctx, '본 견적서는 ' + q.validUntil + '까지 유효합니다.', W - PAD * 2 - 90), PAD, y);
+  y += 14;
 
-  // crop
+  // crop (내용만큼만)
+  var h = Math.max(120, Math.ceil(y));
   var out = document.createElement('canvas');
-  out.width = W * S; out.height = Math.ceil(y) * S;
+  out.width = W * S; out.height = h * S;
   var octx = out.getContext('2d');
   octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, out.width, out.height);
-  octx.drawImage(cv, 0, 0, W * S, Math.ceil(y) * S, 0, 0, W * S, Math.ceil(y) * S);
+  octx.drawImage(cv, 0, 0, W * S, h * S, 0, 0, W * S, h * S);
   return out;
 }
+
 function roundRect(ctx, x, y, w, h, r){
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -1115,7 +1300,7 @@ function pngBlob(cv, cb){
 /* ---------------- save / history ---------------- */
 function saveQuote(){
   var q = state.preview;
-  if (!q) return;
+  if (!q){ toast('먼저 견적서를 만들어 주세요'); return; }
   var idx = -1;
   for (var i = 0; i < state.quotes.length; i++) if (state.quotes[i].id === q.id) idx = i;
   if (idx < 0 && state.quotes.length >= FREE_LIMIT){ showLimit(); return; }
@@ -1125,6 +1310,7 @@ function saveQuote(){
   save(K.quotes, state.quotes);
   state.editingId = q.id;
   state.draft.no = q.no;
+  state.dup = false;
   persistDraft();
   renderFreeBars(); renderHistory(); renderReport(); renderPreview();
   toast(idx >= 0 ? '견적을 업데이트했어요' : '이력에 저장했어요');
@@ -1134,7 +1320,7 @@ function renderHistory(){
   var wrap = $('#historyList');
   wrap.innerHTML = '';
   if (!state.quotes.length){
-    wrap.appendChild(el('div', 'empty', '저장된 견적이 없습니다.<br>견적서를 만들고 "이력에 저장"을 눌러 보세요.'));
+    wrap.appendChild(elHTML('div', 'empty', '저장된 견적이 없습니다.<br>견적서를 만들고 "이력에 저장"을 눌러 보세요.'));
     return;
   }
   state.quotes.forEach(function(q){
@@ -1155,6 +1341,7 @@ function renderHistory(){
     var bOpen = el('button', null, '보기');
     bOpen.addEventListener('click', function(){
       state.editingId = q.id;
+      state.dup = false;
       state.draft = null;
       ensureDraft();
       state.preview = draftToQuote();
@@ -1169,6 +1356,7 @@ function renderHistory(){
       copy.validUntil = addDays(copy.date, copy.validDays);
       copy.status = 'sent';
       state.editingId = copy.id;
+      state.dup = true;
       state.draft = {__from:copy.id, customer:copy.customer, site:copy.site, channel:copy.channel,
         vatMode:copy.vatMode, validDays:copy.validDays, memo:copy.memo, date:copy.date, no:copy.no,
         items:copy.items.map(function(it){ return {name:it.name, qty:it.qty, price:it.price}; })};
@@ -1221,7 +1409,7 @@ function renderReport(){
   var wrap = $('#reportList');
   wrap.innerHTML = '';
   if (!list.length){
-    wrap.appendChild(el('div', 'empty', '아직 쌓인 견적이 없습니다.<br>견적을 2~3건 저장하면 어느 채널이 돈이 되는지 보입니다.'));
+    wrap.appendChild(elHTML('div', 'empty', '아직 쌓인 견적이 없습니다.<br>견적을 2~3건 저장하면 어느 채널이 돈이 되는지 보입니다.'));
     return;
   }
   var max = 0;
@@ -1314,7 +1502,7 @@ function showLimit(){
 function showUpgrade(){ showLimit(); }
 
 /* ---------------- navigation ---------------- */
-function go(view){
+function go(view, fromHistory){
   $$('.view').forEach(function(v){ v.classList.toggle('active', v.id === 'view-' + view); });
   $$('.tabbar button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-view') === view); });
   $('#sumBar').style.display = view === 'write' ? 'flex' : 'none';
@@ -1322,7 +1510,14 @@ function go(view){
   if (view === 'report') renderReport();
   if (view === 'preview') renderPreview();
   window.scrollTo(0, 0);
+  /* 뒤로가기로 앱을 나가지 않고 이전 화면으로 돌아오게 */
+  if (!fromHistory){
+    try{ if (window.history && history.pushState) history.pushState({fqView:view}, ''); }catch(e){}
+  }
 }
+window.addEventListener('popstate', function(e){
+  go((e.state && e.state.fqView) || 'write', true);
+});
 
 /* ---------------- events ---------------- */
 $('#fCustomer').addEventListener('input', function(e){
@@ -1340,6 +1535,7 @@ $('#fValid').addEventListener('change', function(e){
 $('#btnAddItem').addEventListener('click', function(){ addItem('', 1, 0); });
 $('#btnNew').addEventListener('click', function(){
   state.editingId = null;
+  state.dup = false;
   state.preview = null;
   state.draft = newDraft();
   persistDraft();
@@ -1377,8 +1573,12 @@ function makeQuote(){
 $('#btnMake').addEventListener('click', makeQuote);
 $('#btnBackEdit').addEventListener('click', function(){ go('write'); });
 $('#btnSaveQuote').addEventListener('click', function(){ saveQuote(); renderPreview(); });
-$('#btnPrint').addEventListener('click', function(){ window.print(); });
+$('#btnPrint').addEventListener('click', function(){
+  if (!state.preview){ toast('먼저 견적서를 만들어 주세요'); return; }
+  window.print();
+});
 $('#btnCopy').addEventListener('click', function(){
+  if (!state.preview){ toast('먼저 견적서를 만들어 주세요'); return; }
   var text = quoteText(state.preview, state.profile);
   copyText(text);
 });
@@ -1412,6 +1612,31 @@ $('#btnExport').addEventListener('click', function(){
   var blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   downloadBlob(blob, 'field-quote-backup-' + today().replace(/-/g, '') + '.json');
   toast('백업 파일을 저장했어요');
+});
+$('#btnImport').addEventListener('click', function(){ $('#fileImport').click(); });
+$('#fileImport').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var data = null;
+    try{ data = JSON.parse(String(reader.result)); }catch(err){ toast('백업 파일이 망가져 있어요'); e.target.value = ''; return; }
+    var quotes = normalizeQuoteList(data && data.quotes);
+    var presets = normalizePresets(data && data.presets);
+    var profile = normalizeProfile(data && data.profile);
+    e.target.value = '';
+    if (!quotes.length && !presets.length && !profile.company){ toast('백업 파일에서 견적·내 정보를 찾지 못했어요'); return; }
+    if (!confirm('백업 파일로 바꿀까요?\n견적 ' + quotes.length + '건 · 내 정보 · 품목 칩이 지금 값 대신 들어갑니다.')) return;
+    state.quotes = quotes;
+    if (presets.length) state.presets = presets;
+    state.profile = profile;
+    state.editingId = null; state.dup = false; state.preview = null; state.draft = newDraft();
+    save(K.quotes, state.quotes); save(K.presets, state.presets); save(K.profile, state.profile); persistDraft();
+    closeSheet('sheetProfile');
+    renderWrite(); renderHistory(); renderReport(); renderPreview(); go('write');
+    toast('백업을 불러왔어요 (견적 ' + quotes.length + '건)');
+  };
+  reader.readAsText(f);
 });
 $('#btnWipe').addEventListener('click', function(){
   if (!confirm('이 브라우저에 저장된 모든 데이터(내 정보·칩·견적)를 지울까요?')) return;

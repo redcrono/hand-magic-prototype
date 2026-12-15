@@ -137,5 +137,33 @@
   ok('7b 프리셋 이름 존재', DEFAULT_PRESETS.every(function(p){ return p.name && typeof p.price === 'number'; }));
   ok('7c 채널 5개 고정', CHANNELS.length === 5 && CHANNELS[0] === '당근' && CHANNELS[4] === '기타');
 
+  /* ---------- 8. 깨진 입력·저장값 방어 ---------- */
+  var e1 = normalizeQuote(null);
+  ok('8a null 견적도 객체', e1 && typeof e1 === 'object');
+  eq('8b null → 품목 빈 배열', e1.items.length, 0);
+  var e2 = normalizeQuote({items:5, customer:{a:1}, memo:['x'], no:123});
+  eq('8c 배열 아닌 품목 → 빈 배열', e2.items.length, 0);
+  eq('8d 객체 고객 → 빈 문자열', e2.customer, '');
+  eq('8e 배열 메모 → 빈 문자열', e2.memo, '');
+  eq('8f 숫자 견적번호는 문자로', e2.no, '123');
+  var e3 = normalizeQuote({items:[null, {name:'a', qty:-2, price:-100}]});
+  eq('8g null 품목 안전', e3.items.length, 2);
+  eq('8h 음수 수량 → 0', e3.items[1].qty, 0);
+  eq('8i 음수 단가 → 0', e3.items[1].price, 0);
+  eq('8j 음수 합계 불가', computeTotals(e3.items, 'excluded').total, 0);
+  eq('8k 이상한 부가세 → none', normalizeQuote({vatMode:'x'}).vatMode, 'none');
+  eq('8l clampNum 음수', clampNum(-5, 0), 0);
+  eq('8m clampNum 문자', clampNum('abc', 0), 0);
+  eq('8n clampNum 상한', clampNum(50, 0, 10), 10);
+
+  /* 수량 표기 */
+  eq('9a 정수 수량', fmtQty(2), '2');
+  eq('9b 소수 수량', fmtQty(1.5), '1.5');
+  eq('9c 소수 수량 끝 0 제거', fmtQty(1.20), '1.2');
+  eq('9d 큰 수량 콤마', fmtQty(1234.25), '1,234.25');
+  eq('9e 음수 수량 → 0', fmtQty(-3), '0');
+  eq('9f 문자열 수량', fmtQty('3'), '3');
+  has('9g 소수 수량 텍스트', quoteText({no:'Q1', items:[{name:'시간당', qty:1.5, price:40000}], vatMode:'none'}), '1.5 × 40,000원 = 60,000원');
+
   return JSON.stringify({pass:pass, fails:fails});
 })();

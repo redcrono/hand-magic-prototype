@@ -138,4 +138,34 @@ ok('16.finite', isFinite(r.net));
 var s17 = solvePrice(10000, 'net', sb);
 eq('17.netAt', s17.at.net, 10000, 60);
 ok('17.pricePositive', s17.price > 0);
+
+/* 18. 원가·비용이 모두 0일 때 역산은 NaN이 아니라 숫자를 돌려준다 */
+var s0 = clone(base);
+s0.cost = 0; s0.ship = 0; s0.pack = 0; s0.adAmount = 0; s0.returnRate = 0; s0.feeRate = 0;
+var z = solvePrice(0, 'net', s0);
+ok('18a 객체 반환', z && typeof z === 'object');
+ok('18b price 유한', z && isFinite(z.price));
+ok('18c at 존재', z && z.at && isFinite(z.at.net));
+var z2 = solvePrice(0, 'margin', s0);
+ok('18d 목표 마진 0도 유한', z2 && isFinite(z2.price) && z2.at);
+
+/* 19. 여러 조합에서 역산 결과는 항상 유한하고 목표를 넘긴다 */
+var combos = [
+  {cost:0, feeRate:0, adAmount:0}, {cost:0, feeRate:10.8, adAmount:0},
+  {cost:30000, feeRate:20, adAmount:5000}, {cost:1, feeRate:0.1, adAmount:0}
+];
+var allFinite = true, allMet = true;
+combos.forEach(function(c){
+  var b = clone(base); assign(b, c);
+  [0, 100, 5000].forEach(function(t){
+    var r0 = solvePrice(t, 'net', b);
+    if (!r0 || !isFinite(r0.price) || !r0.at || !isFinite(r0.at.net)) { allFinite = false; return; }
+    if (r0.at.net + 0.01 < t) allMet = false;
+  });
+});
+ok('19a 조합 모두 유한한 결과', allFinite);
+ok('19b 조합 모두 목표 이상', allMet);
+
+/* 20. 역산 불가(목표 마진 100%)는 null */
+ok('20.impossible', solvePrice(100, 'margin', base) === null);
 // ==TESTS-END==

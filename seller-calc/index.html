@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#F3EFE6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131311" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%A7%BE%3C/text%3E%3C/svg%3E">
 <meta name="description" content="판매가·매입원가·판매채널만 넣으면 건당 실제 순수익, 실질 마진율, 손익분기 ROAS까지 3초에 나오는 셀러 정산 계산기.">
 <title>셀러 정산 계산기</title>
 <style>
@@ -497,18 +498,19 @@ function solvePrice(target, mode, base){
     var r = computeMargin(assign({}, base, { price:S }));
     return mode === 'net' ? r.net - target : r.margin - target;
   };
-  var lo = 1;
+  var lo = 0;
   var hi = Math.max(num(base.cost) * 3 + 5000, 10000);
   var guard = 0;
+  /* 판매가 0에서도 목표를 넘는다면(원가·비용이 0) 가장 작은 값을 돌려준다 — NaN 금지 */
+  if (f(0) > 0) return { exact:0, price:0, at: computeMargin(assign({}, base, { price:0 })) };
   while (f(hi) <= 0 && guard++ < 60) hi *= 2;
   if (f(hi) <= 0) return null;          // 조건상 도달 불가
-  if (f(lo) > 0) return lo;
   for (var i = 0; i < 90; i++){
     var mid = (lo + hi) / 2;
     if (f(mid) > 0) hi = mid; else lo = mid;
   }
   var exact = (lo + hi) / 2;
-  var up100 = Math.ceil(exact / 100) * 100;
+  var up100 = Math.max(100, Math.ceil(exact / 100) * 100);
   var res = computeMargin(assign({}, base, { price:up100 }));
   return { exact:exact, price:up100, at:res };
 }
@@ -547,8 +549,23 @@ if (typeof document !== 'undefined') (function(){
     var s = assign({}, DEFAULTS);
     try{
       var raw = localStorage.getItem(STORE);
-      if (raw){ var o = JSON.parse(raw); for (var k in o) if (k in s) s[k] = o[k]; }
+      if (raw){
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object' && !(o instanceof Array)) for (var k in o) if (k in s) s[k] = o[k];
+      }
     }catch(e){}
+    return normalize(s);
+  }
+  /* 저장값이 깨져 있어도 숫자·허용값으로 되돌린다 */
+  function normalize(s){
+    ['price','cost','ship','pack','fixed','adAmount','roas','returnRate','simpleRate','targetNet','targetMargin'].forEach(function(k){
+      s[k] = Math.max(0, num(s[k]));
+    });
+    s.feeRate = Math.max(0, num(s.feeRate));
+    if (['coupang','rocket','smartstore','own','custom'].indexOf(s.channel) < 0) s.channel = 'coupang';
+    if (['general','simple'].indexOf(s.taxType) < 0) s.taxType = 'general';
+    if (['amount','roas'].indexOf(s.adMode) < 0) s.adMode = 'amount';
+    if (['net','margin'].indexOf(s.revMode) < 0) s.revMode = 'net';
     return s;
   }
   function save(){
@@ -648,7 +665,8 @@ if (typeof document !== 'undefined') (function(){
       c.classList.toggle('on', c.dataset.id === st.channel);
     });
     var ch = CHANNELS.filter(function(c){ return c.id === st.channel; })[0] || CHANNELS[0];
-    $('chiphint').textContent = ch.hint;
+    $('chiphint').textContent = ch.hint + (ch.fee !== null && Math.abs(num(st.feeRate) - ch.fee) > 0.001
+      ? ' · 지금은 ' + st.feeRate + '%로 계산합니다' : '');
     document.querySelectorAll('#taxSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === st.taxType); });
     document.querySelectorAll('#adSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === st.adMode); });
     document.querySelectorAll('#revSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v === st.revMode); });
@@ -726,7 +744,7 @@ if (typeof document !== 'undefined') (function(){
     $('kBep').textContent = r.bepRoas === null ? '불가' : Math.round(r.bepRoas) + '%';
     $('kAdroom').textContent = r.adRoom > 0 ? fmt(r.adRoom) : '0';
     var mp = solvePrice(0, 'net', st);
-    $('kMin').textContent = mp ? fmt(mp.price) : '—';
+    $('kMin').textContent = (mp && isFinite(mp.price)) ? fmt(mp.price) : '—';
 
     renderReverse();
   }
@@ -739,7 +757,7 @@ if (typeof document !== 'undefined') (function(){
     $('revMeta').textContent = ch.name + ' · ' + (mode === 'net' ? '목표 순수익 ' + won(target) : '목표 마진 ' + target + '%');
     var el = $('revPrice');
     var res = solvePrice(target, mode, st);
-    if (!res){
+    if (!res || !res.at || !isFinite(res.price)){
       el.textContent = '불가';
       el.classList.add('neg');
       $('revSub').textContent = '지금 조건(수수료·원가·배송·광고)에서는 이 목표를 못 넘습니다. 비용을 줄이거나 목표를 낮춰 보세요.';
@@ -809,7 +827,7 @@ if (typeof document !== 'undefined') (function(){
 
   $('revApply').addEventListener('click', function(){
     var res = solvePrice(st.revMode === 'net' ? num(st.targetNet) : num(st.targetMargin), st.revMode, st);
-    if (!res) return;
+    if (!res || !res.at){ toast('이 조건에서는 목표를 맞출 수 없어요'); return; }
     st.price = res.price; save(); paint(); render();
     document.querySelector('.tab[data-tab="calc"]').click();
     toast('판매가 ' + won(res.price) + ' 적용');
