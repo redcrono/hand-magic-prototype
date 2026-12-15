@@ -19,7 +19,7 @@
     s.textContent = 'html::-webkit-scrollbar,body::-webkit-scrollbar{display:none!important;width:0!important}';
     d.head.appendChild(s);
   };
-  f.src = './index.html?v=15' + (location.hash || '');
+  f.src = './index.html' + (location.search || '?v=1') + (location.hash || '');
 </script>
 </body>
 </html>
