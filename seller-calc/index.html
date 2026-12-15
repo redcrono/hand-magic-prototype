@@ -247,6 +247,16 @@
   }
   .toast.on{opacity:1;transform:translate(-50%,0)}
 
+  /* ── 데스크톱(넓은 창)에서는 입력과 결과를 나란히 ── */
+  @media (min-width: 900px){
+    .wrap{max-width:960px}
+    .hero{padding-top:34px}
+    #panel-calc,#panel-rev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+    #panel-calc > .receipt,#panel-rev > .receipt{grid-column:2;grid-row:1 / span 2}
+    #panel-rev > .hint{grid-column:1 / -1;margin-top:-4px}
+    .receipt{padding:20px 20px 22px}
+    .r-num{font-size:44px}
+  }
   .stamp{
     position:absolute;right:10px;top:52px;transform:rotate(-9deg);
     border:1.5px solid var(--loss);color:var(--loss);opacity:.42;
