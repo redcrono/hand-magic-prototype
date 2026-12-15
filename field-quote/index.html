@@ -1091,6 +1091,11 @@ function ellipsisText(ctx, text, maxW){
 /* maxW 폭으로 줄바꿈하되 maxLines 넘으면 마지막 줄을 …로 줄인다 */
 function clipLines(ctx, text, maxW, maxLines){
   var lines = wrapLines(ctx, text, maxW);
+  /* 마지막 줄에 괄호 하나만 남는 경우 이전 줄로 붙인다 */
+  if (lines.length > 1 && lines[lines.length - 1].trim().length <= 1){
+    var tail = lines.pop();
+    lines[lines.length - 1] += tail;
+  }
   if (maxLines && lines.length > maxLines){
     lines = lines.slice(0, maxLines);
     lines[maxLines - 1] = ellipsisText(ctx, lines[maxLines - 1] + '…', maxW);
