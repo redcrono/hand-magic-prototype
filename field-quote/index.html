@@ -178,6 +178,18 @@ table.qitems td.a{font-weight:800;white-space:nowrap}
 .freebar .dots{display:flex;gap:3px}
 .freebar .dots i{width:9px;height:9px;border-radius:99px;background:#e2e8f0}
 .freebar .dots i.f{background:#0f766e}
+/* ---------- first visit note ---------- */
+.firstnote{position:relative;background:#f0fdfa;border:1px solid #99f6e4;border-radius:13px;
+ padding:11px 42px 11px 13px;margin:0 0 10px;font-size:12.5px;color:#0f766e;line-height:1.55;font-weight:600}
+.firstnote[hidden]{display:none}
+.firstnote b{font-weight:800}
+.firstnote a{color:#0f766e;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.firstnote .x{position:absolute;top:5px;right:5px;background:transparent;border:0;color:#0f766e;
+ font-size:14px;font-weight:800;line-height:1;font-family:inherit;padding:5px 7px}
+.banner .feedlink{display:block;margin-top:9px;color:#fff;font-size:12px;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.banner .feedlink[hidden]{display:none}
+.sheet-actions a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.sheet-actions a.btn[hidden]{display:none}
 .freebar button{margin-left:auto;background:#f1f5f9;border:0;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:800;font-family:inherit;color:#334155}
 .overlay{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
 .overlay[hidden]{display:none}
@@ -207,6 +219,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
   .brand tiny{display:none}
   .ghost{padding:6px 10px;font-size:12px}
   .sumbar .amt b{font-size:18px}
+  .firstnote{font-size:11.5px;padding-right:36px}
 }
 @media print{
   body{background:#fff;padding:0}
@@ -229,6 +242,11 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 <main>
   <!-- ============ 작성 ============ -->
   <section class="view active" id="view-write">
+    <div class="firstnote no-print" id="firstNote" hidden>
+      <button class="x" id="btnFirstNoteClose" type="button" aria-label="안내 닫기">✕</button>
+      현장에서 <b>60초</b> 만에 견적서 한 장 → 카톡 전송.<br>설치·회원가입 없고, 무료 5건입니다.
+      <a id="firstNoteFeed" href="#" target="_blank" rel="noopener" hidden>불편한 점 알려주기 →</a>
+    </div>
     <div class="newrow no-print">
       <button class="tinybtn" id="btnNew">＋ 새 견적</button>
       <span class="editbadge" id="editBadge" hidden>수정 중</span>
@@ -303,8 +321,9 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     <div id="historyList"></div>
     <div class="banner no-print">
       <b>무제한 · 직인/로고 · 팀 공유는 확장판에서</b>
-      <p>지금은 무료 5건까지 저장됩니다. 확장판은 준비 중이며, 결제 페이지는 아직 열지 않았습니다.</p>
+      <p>지금은 무료 5건까지 저장할 수 있습니다. 무제한 저장·직인·팀 공유는 준비 중입니다.</p>
       <button id="btnUpgrade">확장판 안내 보기</button>
+      <a class="feedlink" id="histFeed" href="#" target="_blank" rel="noopener" hidden>불편한 점 1줄 보내기 →</a>
     </div>
     <div class="freebar no-print" id="freeBar3"></div>
   </section>
@@ -373,9 +392,12 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 <div class="overlay" id="sheetLimit" hidden>
   <div class="sheet">
     <div class="sheet-head"><b id="limitTitle">무료 5건을 다 썼어요</b><button class="x" data-close>✕</button></div>
-    <p class="sub" id="limitBody">무료 견적 5건을 모두 사용했습니다. 테스트 중이라면 저장된 견적을 비우고 다시 시작할 수 있습니다.</p>
+    <p class="sub" id="limitBody">무료 견적 5건을 모두 사용했습니다. 저장된 견적을 비우면 처음부터 다시 쓸 수 있습니다.</p>
     <div class="biglist" id="limitList"></div>
-    <div class="sheet-actions"><button class="btn line" data-close style="flex:1">닫기</button></div>
+    <div class="sheet-actions">
+      <a class="btn" id="limitFeed" href="#" target="_blank" rel="noopener" style="flex:1" hidden>의견 보내기</a>
+      <button class="btn line" data-close style="flex:1">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -601,7 +623,11 @@ function inMonth(q, ym){
 
 /* ---------------- storage ---------------- */
 var FREE_LIMIT = 5;
-var K = {profile:'fq.profile.v1', presets:'fq.presets.v1', quotes:'fq.quotes.v1', draft:'fq.draft.v1'};
+/* 피드백 링크: 주소를 넣으면 앱 안의 '의견 보내기' 자리가 한 번에 켜진다. 비어 있으면 전부 숨김 */
+var FEEDBACK_URL = '';
+
+var K = {profile:'fq.profile.v1', presets:'fq.presets.v1', quotes:'fq.quotes.v1', draft:'fq.draft.v1',
+  firstNote:'fq.firstnote.v1'};
 function load(key, fallback){
   try{
     var raw = localStorage.getItem(key);
@@ -934,6 +960,12 @@ function renderFreeBars(){
       if (left > 0) showUpgrade(); else showLimit();
     });
     bar.appendChild(b);
+    if (FEEDBACK_URL){
+      var fb = el('a', null, '의견');
+      fb.href = FEEDBACK_URL; fb.target = '_blank'; fb.rel = 'noopener';
+      fb.style.cssText = 'margin-left:8px;font-size:12px;font-weight:800;color:#475569;text-decoration:none';
+      bar.appendChild(fb);
+    }
   };
   html('freeBar'); html('freeBar2'); html('freeBar3');
 }
@@ -1524,8 +1556,8 @@ function showLimit(){
   var used = state.quotes.length;
   $('#limitTitle').textContent = used >= FREE_LIMIT ? '무료 5건을 다 썼어요' : '확장판은 준비 중이에요';
   $('#limitBody').textContent = used >= FREE_LIMIT
-    ? '무료 견적 5건을 모두 사용했습니다. 테스트 중이라면 저장된 견적을 비우고 다시 시작할 수 있어요. (내 정보·품목 칩은 그대로 남습니다)'
-    : '무제한 저장·직인/로고·팀 공유는 확장판 기능입니다. 결제 페이지는 아직 열지 않았고, 지금은 무료 5건으로 테스트할 수 있어요.';
+    ? '무료 견적 5건을 모두 사용했습니다. 저장된 견적을 비우면 처음부터 다시 쓸 수 있습니다. (내 정보·품목 칩은 그대로 남습니다)'
+    : '무제한 저장·직인/로고·팀 공유는 준비 중입니다. 지금은 무료 5건까지 쓰실 수 있습니다.';
   var list = $('#limitList');
   list.innerHTML = '';
   if (used >= FREE_LIMIT){
@@ -1697,15 +1729,38 @@ $('#fileImport').addEventListener('change', function(e){
 $('#btnWipe').addEventListener('click', function(){
   if (!confirm('이 브라우저에 저장된 모든 데이터(내 정보·칩·견적)를 지울까요?')) return;
   try{ localStorage.removeItem(K.profile); localStorage.removeItem(K.presets);
-    localStorage.removeItem(K.quotes); localStorage.removeItem(K.draft); }catch(e){}
+    localStorage.removeItem(K.quotes); localStorage.removeItem(K.draft);
+    localStorage.removeItem(K.firstNote); }catch(e){}
   state.profile = {company:'', owner:'', phone:'', biz:'', bank:'', acct:'', acctName:''};
   state.presets = DEFAULT_PRESETS.slice();
   state.quotes = []; state.draft = newDraft(); state.preview = null; state.editingId = null;
   closeSheet('sheetProfile');
   renderWrite(); renderHistory(); renderReport(); renderPreview(); go('write');
+  initFirstNote();
   toast('모두 지웠어요');
 });
 $('#btnUpgrade').addEventListener('click', function(){ showUpgrade(); });
+
+/* ---------------- 첫 방문 안내 · 피드백 링크 ---------------- */
+function applyFeedbackUrl(){
+  ['histFeed','limitFeed','firstNoteFeed'].forEach(function(id){
+    var a = $('#' + id);
+    if (!a) return;
+    if (FEEDBACK_URL){ a.href = FEEDBACK_URL; a.hidden = false; }
+    else a.hidden = true;
+  });
+}
+function initFirstNote(){
+  var n = $('#firstNote');
+  if (!n) return;
+  var seen = false;
+  try{ seen = localStorage.getItem(K.firstNote) === '1'; }catch(e){}
+  n.hidden = !!seen;
+}
+$('#btnFirstNoteClose').addEventListener('click', function(){
+  $('#firstNote').hidden = true;
+  try{ localStorage.setItem(K.firstNote, '1'); }catch(e){}
+});
 $('#segPeriod').addEventListener('click', function(e){
   var b = e.target.closest('button[data-period]');
   if (!b) return;
@@ -1768,6 +1823,8 @@ function shareQuote(){
 }
 
 /* ---------------- boot ---------------- */
+applyFeedbackUrl();
+initFirstNote();
 renderWrite();
 renderHistory();
 renderReport();
