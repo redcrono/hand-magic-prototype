@@ -102,7 +102,7 @@
   .row > label small{display:block;color:var(--muted);font-size:11.5px;font-weight:400;margin-top:1px;letter-spacing:0}
   .fieldbox{display:flex;align-items:baseline;justify-content:flex-end;gap:3px;flex:0 0 auto;max-width:52%}
   .fieldbox input{
-    width:100%;min-width:0;max-width:150px;
+    width:100%;min-width:0;max-width:132px;
     border:0;background:transparent;text-align:right;color:var(--ink);
     font-family:var(--mono);font-size:17px;font-weight:600;letter-spacing:-.03em;
     padding:8px 0;border-bottom:1.5px dashed transparent;outline:none;
@@ -112,7 +112,7 @@
   .fieldbox .u{color:var(--muted);font-size:12.5px;font-weight:600}
 
   /* ── channel chips ── */
-  .chips{display:flex;gap:6px;overflow-x:auto;min-width:0;padding:12px 0 4px;scrollbar-width:none}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:12px 0 4px}
   .chips::-webkit-scrollbar{display:none}
   .chip{
     flex:0 0 auto;appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);
@@ -273,11 +273,11 @@
 
     <div class="card">
       <div class="row">
-        <label for="price">판매가<small>부가세 포함 · 고객이 낸 금액</small></label>
+        <label for="price">판매가<small>부가세 포함 · 결제 금액</small></label>
         <div class="fieldbox"><input id="price" data-f="price" type="text" inputmode="numeric" autocomplete="off"><span class="u">원</span></div>
       </div>
       <div class="row">
-        <label for="cost">매입원가<small>부가세 포함 · 사입 단가</small></label>
+        <label for="cost">매입원가<small>부가세 포함 · 사입가</small></label>
         <div class="fieldbox"><input id="cost" data-f="cost" type="text" inputmode="numeric" autocomplete="off"><span class="u">원</span></div>
       </div>
       <div class="row" style="border-bottom:0;display:block;padding-top:10px">
@@ -524,6 +524,7 @@ if (typeof document !== 'undefined') (function(){
   var $ = function(id){ return document.getElementById(id); };
   var fmt = function(n){ return Math.round(n).toLocaleString('ko-KR'); };
   var won = function(n){ return fmt(n) + '원'; };
+  var minus = function(n){ return n > 0.5 ? '−' + won(n) : '0원'; };
 
   function load(){
     var s = assign({}, DEFAULTS);
@@ -663,13 +664,13 @@ if (typeof document !== 'undefined') (function(){
 
     var rows = [
       { lab:'판매가', val:won(r.price), cls:'' },
-      { lab:'채널 수수료', em:r.feeRate + '%' + (r.fixed ? ' + ' + fmt(r.fixed) + '원' : ''), val:'−' + won(r.fee), cls:'minus' },
-      { lab:'매입원가', val:'−' + won(r.cost), cls:'minus' },
-      { lab:'배송·부자재', val:'−' + won(r.shipPack), cls:'minus' },
-      { lab:'광고비', em:(st.adMode === 'roas' ? 'ROAS ' + num(st.roas) + '%' : ''), val:'−' + won(r.ad), cls:'minus' }
+      { lab:'채널 수수료', em:r.feeRate + '%' + (r.fixed ? ' + ' + fmt(r.fixed) + '원' : ''), val:minus(r.fee), cls:'minus' },
+      { lab:'매입원가', val:minus(r.cost), cls:'minus' },
+      { lab:'배송·부자재', val:minus(r.shipPack), cls:'minus' },
+      { lab:'광고비', em:(st.adMode === 'roas' ? 'ROAS ' + num(st.roas) + '%' : ''), val:minus(r.ad), cls:'minus' }
     ];
-    if (r.refund > 0) rows.push({ lab:'반품·CS 충당', em:r.returnRate + '%', val:'−' + won(r.refund), cls:'minus' });
-    rows.push({ lab:'부가세(예상)', em:(st.taxType === 'simple' ? '매출 1.5%' : '매출−매입'), val:'−' + won(r.vat), cls:'minus' });
+    if (r.refund > 0) rows.push({ lab:'반품·CS 충당', em:r.returnRate + '%', val:minus(r.refund), cls:'minus' });
+    rows.push({ lab:'부가세(예상)', em:(st.taxType === 'simple' ? '매출 1.5%' : '매출−매입'), val:minus(r.vat), cls:'minus' });
 
     var html = '';
     rows.forEach(function(x){
@@ -733,12 +734,12 @@ if (typeof document !== 'undefined') (function(){
     $('revSub').innerHTML = '100원 단위 권장가 · 정확히는 <b>' + won(res.exact) + '</b>';
     var a = res.at;
     $('revRows').innerHTML =
-      '<div class="rrow"><span class="lab">채널 수수료</span><span class="val minus">−' + won(a.fee) + '</span></div>' +
-      '<div class="rrow"><span class="lab">매입원가</span><span class="val minus">−' + won(a.cost) + '</span></div>' +
-      '<div class="rrow"><span class="lab">배송·부자재</span><span class="val minus">−' + won(a.shipPack) + '</span></div>' +
-      '<div class="rrow"><span class="lab">광고비</span><span class="val minus">−' + won(a.ad) + '</span></div>' +
-      (a.refund > 0 ? '<div class="rrow"><span class="lab">반품·CS 충당</span><span class="val minus">−' + won(a.refund) + '</span></div>' : '') +
-      '<div class="rrow"><span class="lab">부가세(예상)</span><span class="val minus">−' + won(a.vat) + '</span></div>' +
+      '<div class="rrow"><span class="lab">채널 수수료</span><span class="val minus">' + minus(a.fee) + '</span></div>' +
+      '<div class="rrow"><span class="lab">매입원가</span><span class="val minus">' + minus(a.cost) + '</span></div>' +
+      '<div class="rrow"><span class="lab">배송·부자재</span><span class="val minus">' + minus(a.shipPack) + '</span></div>' +
+      '<div class="rrow"><span class="lab">광고비</span><span class="val minus">' + minus(a.ad) + '</span></div>' +
+      (a.refund > 0 ? '<div class="rrow"><span class="lab">반품·CS 충당</span><span class="val minus">' + minus(a.refund) + '</span></div>' : '') +
+      '<div class="rrow"><span class="lab">부가세(예상)</span><span class="val minus">' + minus(a.vat) + '</span></div>' +
       '<div class="rrow sum"><span class="lab">내 순수익</span><span class="val">' + won(a.net) + ' (' + a.margin.toFixed(1) + '%)</span></div>';
   }
 
@@ -749,12 +750,12 @@ if (typeof document !== 'undefined') (function(){
     var L = [];
     L.push('[셀러 정산 계산기]');
     L.push('판매가 ' + won(r.price) + ' · ' + ch.name + ' · ' + (st.taxType === 'simple' ? '간이과세자' : '일반과세자'));
-    L.push('─ 채널수수료 −' + won(r.fee) + ' (' + r.feeRate + '%)');
-    L.push('─ 매입원가 −' + won(r.cost));
-    L.push('─ 배송·부자재 −' + won(r.shipPack));
-    if (r.ad > 0) L.push('─ 광고비 −' + won(r.ad) + (st.adMode === 'roas' ? ' (ROAS ' + num(st.roas) + '%)' : ''));
-    if (r.refund > 0) L.push('─ 반품·CS 충당 −' + won(r.refund) + ' (' + r.returnRate + '%)');
-    L.push('─ 부가세(예상) −' + won(r.vat));
+    L.push('─ 채널수수료 ' + minus(r.fee) + ' (' + r.feeRate + '%)');
+    L.push('─ 매입원가 ' + minus(r.cost));
+    L.push('─ 배송·부자재 ' + minus(r.shipPack));
+    if (r.ad > 0) L.push('─ 광고비 ' + minus(r.ad) + (st.adMode === 'roas' ? ' (ROAS ' + num(st.roas) + '%)' : ''));
+    if (r.refund > 0) L.push('─ 반품·CS 충당 ' + minus(r.refund) + ' (' + r.returnRate + '%)');
+    L.push('─ 부가세(예상) ' + minus(r.vat));
     L.push('= 건당 순수익 ' + won(r.net) + ' (실질 마진 ' + r.margin.toFixed(1) + '%)');
     L.push('손익분기 ROAS ' + (r.bepRoas === null ? '불가' : Math.round(r.bepRoas) + '%') + ' · 광고 여력 ' + won(Math.max(r.adRoom, 0)) + '/건');
     L.push('※ 참고용 시뮬레이션, 실제 정산액과 다를 수 있음');
