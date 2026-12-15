@@ -21,7 +21,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sa
 /* ---------- top bar ---------- */
 .topbar{position:sticky;top:0;z-index:20;background:#0f172a;color:#fff;display:flex;align-items:center;
  justify-content:space-between;gap:10px;padding:calc(9px + env(safe-area-inset-top)) 14px 9px}
-.brand{font-weight:800;font-size:16.5px;letter-spacing:-.4px;display:flex;align-items:baseline;gap:7px}
+.brand{font-weight:800;font-size:16.5px;letter-spacing:-.4px;display:flex;align-items:baseline;gap:7px;white-space:nowrap}
 .brand tiny{font-weight:600;opacity:.7;font-size:11.5px;letter-spacing:0}
 .ghost{background:rgba(255,255,255,.13);color:#fff;border:0;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700}
 /* ---------- layout ---------- */
@@ -40,7 +40,7 @@ h3.sec .hint{font-weight:600;color:#94a3b8;font-size:11.5px}
 .field input,.field select,.field textarea{flex:1;min-width:0;border:0;background:#f5f7fa;border-radius:9px;
  padding:9px 10px;font-size:15px;color:#0f172a;font-family:inherit;outline:none}
 .field input:focus,.field textarea:focus{background:#fff;box-shadow:0 0 0 2px #99f6e4 inset}
-.field textarea{resize:vertical;min-height:44px;line-height:1.4}
+.field textarea{resize:vertical;min-height:66px;line-height:1.4}
 /* ---------- chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{background:#fff;border:1.5px solid #dbe3ec;color:#1e293b;border-radius:999px;padding:8px 12px;
@@ -201,7 +201,13 @@ details.qtext{margin-top:10px;background:#fff;border-radius:12px;padding:10px 12
 details.qtext summary{font-size:12.5px;font-weight:800;color:#475569;cursor:pointer}
 details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:#334155;margin:8px 0 0;line-height:1.6}
 .empty{text-align:center;color:#94a3b8;font-size:13px;padding:26px 10px;line-height:1.7}
-/* ---------- print ---------- */
+/* ---------- 좁은 화면(320~360px) ---------- */
+@media (max-width:360px){
+  .brand{font-size:15px}
+  .brand tiny{display:none}
+  .ghost{padding:6px 10px;font-size:12px}
+  .sumbar .amt b{font-size:18px}
+}
 @media print{
   body{background:#fff;padding:0}
   .topbar,.tabbar,.sumbar,.no-print,#toast,.overlay{display:none!important}
@@ -901,7 +907,7 @@ function updateSum(){
   var t = draftTotals();
   $('#sumTotal').textContent = fmtWon(t.total);
   var mode = state.draft.vatMode;
-  var parts = [mode === 'included' ? '부가세 포함' : (mode === 'excluded' ? '별도10%' : '미적용')];
+  var parts = [mode === 'included' ? '포함' : (mode === 'excluded' ? '별도' : '미적용')];
   if (mode !== 'none') parts.push('공급 ' + fmtNum(t.supply));
   if (mode === 'excluded') parts.push('부가세 ' + fmtNum(t.vat));
   $('#sumLabel').textContent = parts.join(' · ');

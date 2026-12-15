@@ -766,7 +766,9 @@ if (typeof document !== 'undefined') (function(){
     }
     el.classList.remove('neg');
     el.innerHTML = fmt(res.price) + '<span>원</span>';
-    $('revSub').innerHTML = '100원 단위 권장가 · 정확히는 <b>' + won(res.exact) + '</b>';
+    $('revSub').innerHTML = (res.exact < 1)
+      ? '원가·배송·광고가 0이라 어떤 가격이든 목표를 넘깁니다'
+      : '100원 단위 권장가 · 정확히는 <b>' + won(res.exact) + '</b>';
     var a = res.at;
     $('revRows').innerHTML =
       '<div class="rrow"><span class="lab">채널 수수료</span><span class="val minus">' + minus(a.fee) + '</span></div>' +
