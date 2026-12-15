@@ -1466,15 +1466,19 @@ function shareQuote(){
   var q = state.preview;
   var text = quoteText(q, state.profile);
   var cv = drawQuote(q, state.profile);
+  function onFail(err){
+    if (err && err.name === 'AbortError') return;   /* 사용자가 공유 취소 */
+    copyText(text);
+  }
   pngBlob(cv, function(blob){
     try{
       var file = new File([blob], fileName(q), {type:'image/png'});
       if (navigator.canShare && navigator.canShare({files:[file]})){
-        navigator.share({files:[file], text:text, title:'견적서 ' + q.no}).catch(function(){});
+        navigator.share({files:[file], text:text, title:'견적서 ' + q.no}).catch(onFail);
         return;
       }
       if (navigator.share){
-        navigator.share({text:text, title:'견적서 ' + q.no}).catch(function(){});
+        navigator.share({text:text, title:'견적서 ' + q.no}).catch(onFail);
         return;
       }
     }catch(e){}
