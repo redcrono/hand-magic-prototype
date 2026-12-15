@@ -1164,7 +1164,7 @@ function drawQuote(q, p){
   rightY = y;
   if (q.customer){
     ctx.fillStyle = ink; ctx.font = fontOf(12, '800');
-    var custLines = clipLines(ctx, q.customer, rightW, 2);
+    var custLines = clipLines(ctx, q.customer, rightW, 3);
     for (var ci = 0; ci < custLines.length; ci++) ctx.fillText(custLines[ci], W - PAD, rightY + ci * 14);
     rightY += custLines.length * 14 - 4;
   }
@@ -1201,7 +1201,7 @@ function drawQuote(q, p){
   for (var ai0 = 0; ai0 < rowText.length; ai0++) amtW = Math.max(amtW, ctx.measureText(rowText[ai0].a).width);
   var colAmt = W - PAD;
   var unitRight = colAmt - amtW - 10;
-  var nameW = Math.max(96, unitRight - unitW - 8 - PAD);
+  var nameW = Math.max(96, unitRight - unitW - 14 - PAD);
   ctx.fillStyle = '#f5f7fa'; ctx.fillRect(PAD - 6, y, W - (PAD - 6) * 2, 20);
   ctx.fillStyle = muted; ctx.font = fontOf(9, '800');
   ctx.fillText('품목', PAD, y + 13.5);
