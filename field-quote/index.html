@@ -1097,6 +1097,26 @@ function clipLines(ctx, text, maxW, maxLines){
   }
   return lines;
 }
+/* ' · '로 구분된 항목을 통째로 줄바꿈한다(전화번호·사업자번호가 중간에서 끊기지 않게) */
+function wrapSegments(ctx, parts, maxW, maxLines){
+  var list = [];
+  for (var i = 0; i < parts.length; i++){
+    if (parts[i]) list.push(ellipsisText(ctx, parts[i], maxW));
+  }
+  var lines = [], cur = '';
+  for (var j = 0; j < list.length; j++){
+    var test = cur ? cur + ' · ' + list[j] : list[j];
+    if (cur && ctx.measureText(test).width > maxW){ lines.push(cur); cur = list[j]; }
+    else cur = test;
+  }
+  if (cur) lines.push(cur);
+  if (!lines.length) lines.push('');
+  if (maxLines && lines.length > maxLines){
+    lines = lines.slice(0, maxLines);
+    lines[maxLines - 1] = ellipsisText(ctx, lines[maxLines - 1] + '…', maxW);
+  }
+  return lines;
+}
 function drawQuote(q, p){
   q = normalizeQuote(q);
   p = p || {};
@@ -1135,7 +1155,8 @@ function drawQuote(q, p){
   if (p.phone) sub.push(p.phone);
   if (p.biz) sub.push('사업자 ' + p.biz);
   ctx.font = fontOf(9.5, '400'); ctx.fillStyle = muted;
-  var subLines = clipLines(ctx, sub.join(' · ') || '업체명을 내 정보에 저장해 두세요', leftW, 3);
+  var subLines = wrapSegments(ctx, sub, leftW, 3);
+  if (!sub.length) subLines = ['업체명을 내 정보에 저장해 두세요'];
   for (var i = 0; i < subLines.length; i++) ctx.fillText(subLines[i], PAD, y + 13 + i * 12);
   leftY = y + 13 + (subLines.length - 1) * 12 + 4;
 
@@ -1156,15 +1177,36 @@ function drawQuote(q, p){
   ctx.textAlign = 'left';
   y = Math.max(leftY, rightY) + 12;
 
-  // items table
+  // items table — 칸 폭을 실제 글자 폭으로 재서 견적명과 수량·금액이 겹치지 않게
   var items = q.items.length ? q.items : [{name:'(품목 없음)', qty:1, price:0}];
-  var colAmt = W - PAD, colUnit = W - PAD - 92;
-  var nameW = colUnit - PAD - 10;
+  var rowText = [];
+  for (var ri = 0; ri < items.length; ri++){
+    rowText.push({
+      u: fmtQty(items[ri].qty) + ' × ' + fmtNum(items[ri].price),
+      a: fmtNum(clampNum(items[ri].qty, 0) * clampNum(items[ri].price, 0))
+    });
+  }
+  var unitSize = 9.5, amtSize = 11;
+  ctx.font = fontOf(unitSize, '400');
+  var unitW = 0;
+  for (var ui = 0; ui < rowText.length; ui++) unitW = Math.max(unitW, ctx.measureText(rowText[ui].u).width);
+  if (unitW > 108){
+    unitSize = Math.max(7, unitSize * 108 / unitW);
+    ctx.font = fontOf(unitSize, '400');
+    unitW = 0;
+    for (var ui2 = 0; ui2 < rowText.length; ui2++) unitW = Math.max(unitW, ctx.measureText(rowText[ui2].u).width);
+  }
+  ctx.font = fontOf(amtSize, '800');
+  var amtW = 0;
+  for (var ai0 = 0; ai0 < rowText.length; ai0++) amtW = Math.max(amtW, ctx.measureText(rowText[ai0].a).width);
+  var colAmt = W - PAD;
+  var unitRight = colAmt - amtW - 10;
+  var nameW = Math.max(96, unitRight - unitW - 8 - PAD);
   ctx.fillStyle = '#f5f7fa'; ctx.fillRect(PAD - 6, y, W - (PAD - 6) * 2, 20);
   ctx.fillStyle = muted; ctx.font = fontOf(9, '800');
   ctx.fillText('품목', PAD, y + 13.5);
   ctx.textAlign = 'right';
-  ctx.fillText('수량 × 단가', colUnit + 34, y + 13.5);
+  ctx.fillText('수량 × 단가', unitRight, y + 13.5);
   ctx.fillText('금액', colAmt, y + 13.5);
   ctx.textAlign = 'left';
   y += 20;
@@ -1177,11 +1219,11 @@ function drawQuote(q, p){
     ctx.beginPath(); ctx.moveTo(PAD - 6, y + rh - .5); ctx.lineTo(W - PAD + 6, y + rh - .5); ctx.stroke();
     ctx.fillStyle = ink; ctx.font = fontOf(11, '700');
     for (var nl = 0; nl < nameLines.length; nl++) ctx.fillText(nameLines[nl], PAD, y + 15 + nl * 13);
-    ctx.font = fontOf(9.5, '400'); ctx.fillStyle = muted;
+    ctx.font = fontOf(unitSize, '400'); ctx.fillStyle = muted;
     ctx.textAlign = 'right';
-    ctx.fillText(fmtQty(it.qty) + ' × ' + fmtNum(it.price), colUnit + 34, y + 15);
-    ctx.font = fontOf(11, '800'); ctx.fillStyle = ink;
-    ctx.fillText(fmtNum(clampNum(it.qty, 0) * clampNum(it.price, 0)), colAmt, y + 15);
+    ctx.fillText(rowText[n].u, unitRight, y + 15);
+    ctx.font = fontOf(amtSize, '800'); ctx.fillStyle = ink;
+    ctx.fillText(rowText[n].a, colAmt, y + 15);
     ctx.textAlign = 'left';
     y += rh;
   }
