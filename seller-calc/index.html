@@ -211,11 +211,11 @@
   .banner .bt{font-size:13px;font-weight:800;color:var(--accent);margin:0 0 5px}
   .banner p{font-size:12.5px;color:var(--muted);margin:0 0 11px;line-height:1.5}
   .banner p b{color:var(--ink)}
-  .banner a{
-    display:block;text-align:center;text-decoration:none;font-size:13px;font-weight:800;
-    padding:11px;border-radius:11px;background:var(--accent);color:#fff;
+  .banner .notify{
+    display:block;width:100%;text-align:center;text-decoration:none;font:inherit;font-size:13px;font-weight:800;
+    padding:11px;border-radius:11px;background:var(--accent);color:#fff;border:0;cursor:pointer;
   }
-  @media (prefers-color-scheme: dark){ .banner a{color:#0B1512} }
+  @media (prefers-color-scheme: dark){ .banner .notify{color:#0B1512} }
 
   /* ── assumptions ── */
   details.assume{
@@ -420,7 +420,7 @@
   <div class="banner">
     <div class="bt">확장판 준비 중</div>
     <p><b>상품 100개 일괄 정산 + 광고비 자동집계 시트</b>(9,000원 상당)를 만들고 있습니다. 필요하면 알려 주세요 — 수요를 보고 먼저 만들겠습니다.</p>
-    <a id="notifyLink" href="prompt:셀러 정산 계산기 확장판(상품 100개 일괄 정산·광고비 자동집계 시트) 나오면 알려줘">출시 알림 신청</a>
+    <button class="notify" id="notifyBtn" type="button">확장판 나오면 알려 주기</button>
   </div>
 
   <details class="assume">
@@ -797,6 +797,14 @@ if (typeof document !== 'undefined') (function(){
     try{ document.execCommand('copy'); done(); }catch(e){ toast('복사가 막혔어요 · 길게 눌러 선택하세요'); }
     document.body.removeChild(ta);
   }
+
+  $('notifyBtn').addEventListener('click', function(){
+    var text = '셀러 정산 계산기 확장판(상품 100개 일괄 정산 + 광고비 자동집계 시트) 나오면 알려 주세요.';
+    var done = function(){ toast('복사했어요 · 받는 곳에 붙여넣어 보내 주세요'); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ legacyCopy(text, done); });
+    } else legacyCopy(text, done);
+  });
 
   $('revApply').addEventListener('click', function(){
     var res = solvePrice(st.revMode === 'net' ? num(st.targetNet) : num(st.targetMargin), st.revMode, st);
