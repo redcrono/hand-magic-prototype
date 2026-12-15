@@ -249,11 +249,14 @@
 
   /* ── 데스크톱(넓은 창)에서는 입력과 결과를 나란히 ── */
   @media (min-width: 900px){
-    .wrap{max-width:960px}
+    .wrap{max-width:980px}
     .hero{padding-top:34px}
-    #panel-calc,#panel-rev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-    #panel-calc > .receipt,#panel-rev > .receipt{grid-column:2;grid-row:1 / span 2}
-    #panel-rev > .hint{grid-column:1 / -1;margin-top:-4px}
+    #panel-calc,#panel-rev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+    #panel-calc > .col-inputs{grid-column:1;grid-row:1}
+    #panel-calc > .receipt{grid-column:2;grid-row:1}
+    #panel-rev > .card{grid-column:1;grid-row:1}
+    #panel-rev > .receipt{grid-column:2;grid-row:1}
+    #panel-rev > .hint{grid-column:1 / -1;grid-row:2;margin-top:0}
     .receipt{padding:20px 20px 22px}
     .r-num{font-size:44px}
   }
@@ -282,6 +285,7 @@
   <!-- ══════════ 마진 계산 ══════════ -->
   <section id="panel-calc">
 
+   <div class="col-inputs">
     <div class="card">
       <div class="row">
         <label for="price">판매가<small>부가세 포함 · 결제 금액</small></label>
@@ -350,6 +354,7 @@
         <div style="height:14px"></div>
       </div>
     </div>
+   </div>
 
     <div class="receipt" id="receipt">
       <div class="stamp">참고용 시뮬레이션</div>
