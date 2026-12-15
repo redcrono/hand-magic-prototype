@@ -3,7 +3,8 @@
 쿠팡·스마트스토어·자사몰 셀러가 **"매출은 맞는데 통장이 안 맞는"** 문제를 3초에 확인하는 웹 계산기.
 판매가·매입원가·판매채널만 넣으면 건당 실제 순수익, 실질 마진율, 손익분기 ROAS, 본전 판매가까지 바로 나옵니다.
 
-- 라이브: https://redcrono.github.io/seller-margin-calc/
+- 라이브: **https://redcrono.github.io/hand-magic-prototype/seller-calc/**
+  (GitHub App 권한상 새 저장소 생성이 막혀, 기존 공개 저장소 `redcrono/hand-magic-prototype`의 `seller-calc/` 폴더로 배포한다. 새 저장소를 만들 수 있게 되면 그대로 옮기면 된다.)
 - 설치·로그인·서버·유료 API 없음. 단일 `index.html`(HTML/CSS/JS 내장) 정적 페이지.
 
 ## 기능
