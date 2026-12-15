@@ -1363,6 +1363,7 @@ function saveQuote(){
   save(K.quotes, state.quotes);
   state.editingId = q.id;
   state.draft.no = q.no;
+  state.draft.__from = q.id;   /* 저장 뒤 고친 내용이 저장본으로 되돌아가지 않게 */
   state.dup = false;
   persistDraft();
   renderFreeBars(); renderHistory(); renderReport(); renderPreview();
