@@ -624,7 +624,7 @@ function inMonth(q, ym){
 /* ---------------- storage ---------------- */
 var FREE_LIMIT = 5;
 /* 피드백 링크: 주소를 넣으면 앱 안의 '의견 보내기' 자리가 한 번에 켜진다. 비어 있으면 전부 숨김 */
-var FEEDBACK_URL = '';
+var FEEDBACK_URL = 'https://forms.gle/f3LXgUXXE9bih2Jp9';
 
 var K = {profile:'fq.profile.v1', presets:'fq.presets.v1', quotes:'fq.quotes.v1', draft:'fq.draft.v1',
   firstNote:'fq.firstnote.v1'};
@@ -1571,7 +1571,7 @@ function showLimit(){
       save(K.quotes, state.quotes);
       closeSheet('sheetLimit');
       renderHistory(); renderReport(); renderFreeBars(); renderPreview();
-      toast('비웠어요. 다시 테스트할 수 있습니다');
+      toast('비웠어요. 처음부터 다시 쓸 수 있습니다');
     });
     list.appendChild(b1);
   }
