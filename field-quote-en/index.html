@@ -311,7 +311,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     </div>
 
     <div class="freebar no-print" id="freeBar"></div>
-    <p class="warn no-print">Quotes stay in this browser. No account required; anonymous page views and quote-completion counts only.</p>
+    <p class="warn no-print">Quotes stay in this browser. No account required; anonymous page views only (no cookies).</p>
   </section>
 
   <!-- ============ quote ============ -->
@@ -782,7 +782,8 @@ if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
 /* an unsaved draft from an older day starts today */
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
 
-/* ---------------- quote-completion tracking (hits.sh q1/q2, anonymous, no cookies) ---------------- */
+/* ---------------- quote-completion tracking (q1/q2): counted in this browser's localStorage only, never sent out.
+   Page views are counted anonymously by Vercel Web Analytics (no cookies). ---------------- */
 function readQTrack(){
   var v = load(K.qtrack, null);
   if (typeof v === 'number') v = {n:v, ids:[]};
@@ -792,18 +793,12 @@ function readQTrack(){
 function isQuoteTracked(id){
   return readQTrack().ids.indexOf(txt(id)) >= 0;
 }
-function fireQTrack(tag){
-  try{
-    var im = new Image(1, 1);
-    im.src = 'https://hits.sh/megamomo.co.kr/field-quote-en-' + tag + '.svg';
-  }catch(e){}
-}
 function updateNextQuoteCard(){
   var n = $('#btnNextQuote');
   if (n) n.hidden = !(state.preview && state.previewDone);
 }
 /* count only when the user actually sends the quote (PNG download, text copy, share, save to history).
-   Several actions on the same quote count once; q1 and q2 are each sent once per browser. */
+   Several actions on the same quote count once; q1 and q2 are each recorded once per browser (nothing is sent out). */
 function trackQuoteDone(q){
   if (!q) return false;
   var id = txt(q.id);
@@ -813,7 +808,6 @@ function trackQuoteDone(q){
   var sent = false;
   if (nx.send){
     try{ localStorage.setItem(K.qtrack, JSON.stringify({n:nx.n, ids:nx.ids})); }catch(e){}
-    fireQTrack(nx.send);
     sent = true;
   }
   if (nx.n > 0){
@@ -2000,21 +1994,13 @@ window.FQ = {
 })();
 </script>
 
-<!-- page-view counter (hits.sh — no signup, no cookies). A 1x1 pixel nobody can see, but the browser really requests it.
-     No quote content (customer, address, amounts) is ever sent — only the page name. display:none is avoided because it can skip the request. -->
-<img src="https://hits.sh/megamomo.co.kr/field-quote-en.svg" alt="" width="1" height="1" loading="eager"
-     style="width:1px;height:1px;opacity:0;position:absolute;left:-9999px;pointer-events:none">
-<script>
-/* count per lead tag too (?c=reddit) — only safe tags are accepted */
-(function(){
-  try{
-    var c = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
-    if (/^[a-z0-9_-]{1,32}$/.test(c)) {
-      var im = new Image(1, 1);
-      im.src = 'https://hits.sh/megamomo.co.kr/field-quote-en-' + c + '.svg';
-    }
-  }catch(e){}
-})();
-</script>
+<!-- page-view counter: Vercel Web Analytics (no cookies, no personal data). No quote content (customer, address,
+     amounts) is ever sent — only the page visit. Hobby (free) has no custom events or UTM reporting, so only page views
+     accumulate (q1/q2 quote completions stay in this browser, and the ?c= tags left in links are not reported). -->
+<!-- This GitHub Pages copy reports into the same Vercel Web Analytics project (megamomo.co.kr) because GitHub Pages
+     cannot serve /_vercel/insights/script.js itself; data-endpoint points the collection at that project.
+     The Vercel copy (repos/MMM/public/field-quote-en) swaps this for the same-origin script tag. -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="https://www.megamomo.co.kr/_vercel/insights/script.js" data-endpoint="https://www.megamomo.co.kr/_vercel/insights"></script>
 </body>
 </html>
