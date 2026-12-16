@@ -1,0 +1,16 @@
+{
+  "name": "Field Quote 60 Seconds",
+  "short_name": "Field Quote",
+  "description": "60 seconds on site: tap items, add tax, copy for SMS/WhatsApp or save a PNG. Lead-source report. No install, no login.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2f7",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
