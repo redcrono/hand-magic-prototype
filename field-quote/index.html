@@ -1918,12 +1918,9 @@ window.FQ = {
 })();
 </script>
 
-<!-- 방문 수 집계: Vercel Web Analytics (쿠키 미사용, 개인정보 저장 없음). 견적 내용(고객명·주소·금액)은 전혀 보내지 않고
-     페이지 방문만 익명으로 센다. 무료 Hobby 플랜은 커스텀 이벤트·UTM 집계가 없어 페이지뷰만 쌓인다
-     (견적 완료 q1/q2는 이 브라우저 안에서만 세고, 링크에 남은 ?c=태그는 통계에 쓰이지 않는다). -->
-<!-- This GitHub Pages copy reports into the same Vercel Web Analytics project (megamomo.co.kr) because GitHub Pages
-     cannot serve /_vercel/insights/script.js itself; data-endpoint points the collection at that project. -->
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="https://www.megamomo.co.kr/_vercel/insights/script.js" data-endpoint="https://www.megamomo.co.kr/_vercel/insights"></script>
+<!-- 방문 수 집계 없음 — 이 GitHub Pages 사본은 통계를 싣지 않는다.
+     방문 수는 Vercel로 배포한 https://www.megamomo.co.kr/field-quote 에서 Vercel Web Analytics(쿠키 미사용)로만
+     익명 집계하고, GitHub Pages에서는 그 수집 엔드포인트를 부를 수 없다(교차 출처 POST가 막힌다).
+     견적 완료(q1/q2)는 어느 사본이든 이 브라우저 안에서만 세고 외부로 보내지 않는다. -->
 </body>
 </html>

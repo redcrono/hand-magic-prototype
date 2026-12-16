@@ -1994,13 +1994,9 @@ window.FQ = {
 })();
 </script>
 
-<!-- page-view counter: Vercel Web Analytics (no cookies, no personal data). No quote content (customer, address,
-     amounts) is ever sent — only the page visit. Hobby (free) has no custom events or UTM reporting, so only page views
-     accumulate (q1/q2 quote completions stay in this browser, and the ?c= tags left in links are not reported). -->
-<!-- This GitHub Pages copy reports into the same Vercel Web Analytics project (megamomo.co.kr) because GitHub Pages
-     cannot serve /_vercel/insights/script.js itself; data-endpoint points the collection at that project.
-     The Vercel copy (repos/MMM/public/field-quote-en) swaps this for the same-origin script tag. -->
-<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-<script defer src="https://www.megamomo.co.kr/_vercel/insights/script.js" data-endpoint="https://www.megamomo.co.kr/_vercel/insights"></script>
+<!-- no page-view counter on this GitHub Pages copy: a browser blocks the cross-origin pageview POST to the
+     Vercel collection endpoint, so nothing would be recorded. Real traffic is counted at
+     https://www.megamomo.co.kr/field-quote-en with Vercel Web Analytics (no cookies).
+     q1/q2 quote completions stay in this browser on either copy and are never sent out. -->
 </body>
 </html>
