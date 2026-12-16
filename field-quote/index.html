@@ -292,7 +292,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     </div>
 
     <div class="freebar no-print" id="freeBar"></div>
-    <p class="warn no-print">이 브라우저에만 저장됩니다. 서버 전송·회원가입 없음.</p>
+    <p class="warn no-print">견적 내용은 이 브라우저에만 저장됩니다. 서버 전송·회원가입 없이, 방문 수만 익명으로 집계됩니다.</p>
   </section>
 
   <!-- ============ 견적서 ============ -->
@@ -1835,6 +1835,23 @@ window.FQ = {
   state: state, drawQuote: drawQuote, quoteText: quoteText, computeTotals: computeTotals,
   reportByChannel: reportByChannel, summarize: summarize
 };
+})();
+</script>
+
+<!-- 방문 수 집계(hits.sh — 가입·쿠키 없음). 화면에는 전혀 보이지 않는 1×1 픽셀이지만 브라우저는 실제로 요청을 보낸다.
+     견적 내용(고객명·주소·금액)은 전혀 전송하지 않고, 경로 이름만 센다. display:none 을 쓰면 요청이 생략될 수 있어 쓰지 않는다. -->
+<img src="https://hits.sh/megamomo.co.kr/field-quote.svg" alt="" width="1" height="1" loading="eager"
+     style="width:1px;height:1px;opacity:0;position:absolute;left:-9999px;pointer-events:none">
+<script>
+/* 채널별 유입(?c=kakao 처럼)도 함께 센다 — 안전한 태그만 받는다 */
+(function(){
+  try{
+    var c = (new URLSearchParams(location.search).get('c') || '').toLowerCase();
+    if (/^[a-z0-9_-]{1,32}$/.test(c)) {
+      var im = new Image(1, 1);
+      im.src = 'https://hits.sh/megamomo.co.kr/field-quote-' + c + '.svg';
+    }
+  }catch(e){}
 })();
 </script>
 </body>
