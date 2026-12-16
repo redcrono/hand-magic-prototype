@@ -214,6 +214,15 @@ details.qtext{margin-top:10px;background:#fff;border-radius:12px;padding:10px 12
 details.qtext summary{font-size:12.5px;font-weight:800;color:#475569;cursor:pointer}
 details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:#334155;margin:8px 0 0;line-height:1.6}
 .empty{text-align:center;color:#94a3b8;font-size:13px;padding:26px 10px;line-height:1.7}
+/* ---------- next quote nudge · history tip ---------- */
+.nextquote{display:block;width:100%;text-align:left;background:#f0fdfa;border:1.5px solid #99f6e4;color:#0f766e;
+ border-radius:13px;padding:12px 13px;margin-top:8px;font-size:13px;font-weight:800;font-family:inherit;
+ line-height:1.5;letter-spacing:-.1px}
+.nextquote[hidden]{display:none}
+.nextquote:active{transform:scale(.985)}
+.historytip{background:#f8fafc;border:1px solid #e6ecf3;border-radius:11px;padding:9px 11px;margin:0 0 9px;
+ font-size:12px;color:#475569;font-weight:600;line-height:1.5}
+.historytip b{color:#0f766e;font-weight:800}
 /* ---------- 좁은 화면(320~360px) ---------- */
 @media (max-width:360px){
   .brand{font-size:15px}
@@ -292,7 +301,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     </div>
 
     <div class="freebar no-print" id="freeBar"></div>
-    <p class="warn no-print">견적 내용은 이 브라우저에만 저장됩니다. 서버 전송·회원가입 없이, 방문 수만 익명으로 집계됩니다.</p>
+    <p class="warn no-print">견적 내용은 이 브라우저에만 저장됩니다. 서버 전송·회원가입 없이, 방문 수와 견적 완료 수만 익명으로 집계됩니다.</p>
   </section>
 
   <!-- ============ 견적서 ============ -->
@@ -310,6 +319,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
       </div>
       <button class="btn" id="btnBackEdit">← 작성으로 돌아가기</button>
     </div>
+    <button class="nextquote no-print" id="btnNextQuote" type="button" hidden>내 정보·품목 칩은 저장돼 있어요 · 다음 현장도 10초 만에 쓰기 (+ 새 견적)</button>
     <details class="qtext no-print" id="textBox">
       <summary>카톡에 붙여넣을 텍스트 보기</summary>
       <pre id="textPreview"></pre>
@@ -319,6 +329,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 
   <!-- ============ 이력 ============ -->
   <section class="view" id="view-history">
+    <p class="historytip no-print" id="historyTip">💡 지난 견적을 <b>복제</b>하면 품목 그대로 5초 만에 새 견적 완성</p>
     <div id="historyList"></div>
     <div class="banner no-print">
       <b>무제한 · 직인/로고 · 팀 공유는 확장판에서</b>
@@ -620,6 +631,19 @@ function summarize(quotes){
 function inMonth(q, ym){
   return String((q || {}).date || '').slice(0, 7) === String(ym || '');
 }
+/* 견적 완료 추적(q1/q2): 같은 견적은 몇 번을 완료해도 한 번만 센다.
+   1번째 견적 q1 · 2번째 견적 q2 · 그 뒤에는 보내지 않는다. */
+var QTRACK_LIMIT = 2;
+function nextQTrack(prev, quoteId){
+  prev = (prev && typeof prev === 'object' && !Array.isArray(prev)) ? prev : {};
+  var n = Math.floor(clampNum(prev.n, 0));
+  var ids = Array.isArray(prev.ids) ? prev.ids.map(txt) : [];
+  var id = txt(quoteId);
+  if (n >= QTRACK_LIMIT || !id || ids.indexOf(id) >= 0) return {n:n, ids:ids, send:''};
+  n += 1;
+  ids.push(id);
+  return {n:n, ids:ids.slice(-10), send: n === 1 ? 'q1' : 'q2'};
+}
 /* ==QUOTE-CORE-END== */
 
 /* ---------------- storage ---------------- */
@@ -628,7 +652,7 @@ var FREE_LIMIT = 5;
 var FEEDBACK_URL = 'https://forms.gle/f3LXgUXXE9bih2Jp9';
 
 var K = {profile:'fq.profile.v1', presets:'fq.presets.v1', quotes:'fq.quotes.v1', draft:'fq.draft.v1',
-  firstNote:'fq.firstnote.v1'};
+  firstNote:'fq.firstnote.v1', qtrack:'fq.qtrack'};
 function load(key, fallback){
   try{
     var raw = localStorage.getItem(key);
@@ -692,6 +716,7 @@ function normalizeDraft(d){
   };
   if (d.no) draft.no = txt(d.no);
   if (d.__from) draft.__from = txt(d.__from);
+  if (d.__id) draft.__id = txt(d.__id);
   if (d.status === 'won') draft.status = 'won';
   return draft;
 }
@@ -703,12 +728,54 @@ var state = {
   editingId: null,
   dup: false,
   preview: null,
+  previewDone: false,
   period: 'all',
   chipEdit: false
 };
 if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
 /* 날짜가 지난 미저장 초안은 오늘 날짜로 */
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
+
+/* ---------------- 견적 완료 추적 (hits.sh q1/q2, 익명·쿠키 없음) ---------------- */
+function readQTrack(){
+  var v = load(K.qtrack, null);
+  if (typeof v === 'number') v = {n:v, ids:[]};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) v = {};
+  return {n: clampNum(v.n, 0), ids: Array.isArray(v.ids) ? v.ids.map(txt) : []};
+}
+function isQuoteTracked(id){
+  return readQTrack().ids.indexOf(txt(id)) >= 0;
+}
+function fireQTrack(tag){
+  try{
+    var im = new Image(1, 1);
+    im.src = 'https://hits.sh/megamomo.co.kr/field-quote-' + tag + '.svg';
+  }catch(e){}
+}
+function updateNextQuoteCard(){
+  var n = $('#btnNextQuote');
+  if (n) n.hidden = !(state.preview && state.previewDone);
+}
+/* 견적서를 실제로 보내는 행동(PNG 다운로드·텍스트 복사·공유·이력 저장)을 했을 때만 센다.
+   같은 견적에 여러 행동을 해도 한 번만, 브라우저당 q1·q2를 각각 1회만 보낸다. */
+function trackQuoteDone(q){
+  if (!q) return false;
+  var id = txt(q.id);
+  if (!id) return false;
+  var st = readQTrack();
+  var nx = nextQTrack(st, id);
+  var sent = false;
+  if (nx.send){
+    try{ localStorage.setItem(K.qtrack, JSON.stringify({n:nx.n, ids:nx.ids})); }catch(e){}
+    fireQTrack(nx.send);
+    sent = true;
+  }
+  if (nx.n > 0){
+    state.previewDone = true;
+    updateNextQuoteCard();
+  }
+  return sent;
+}
 
 function $(sel, root){ return (root || document).querySelector(sel); }
 function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -993,8 +1060,10 @@ function draftToQuote(){
   var editing = state.editingId ? state.quotes.filter(function(x){ return x.id === state.editingId; })[0] : null;
   var no = d.no || (editing && editing.no) || quoteNo(dateS, nextSeq(state.quotes, dateS));
   var items = d.items.filter(function(it){ return String(it.name || '').trim() !== '' || toNum(it.price) > 0; });
+  var newId = editing ? editing.id : (d.__from || d.__id);
+  if (!newId){ newId = 'q' + Date.now().toString(36); d.__id = newId; persistDraft(); }
   var q = {
-    id: editing ? editing.id : (d.__from || ('q' + Date.now().toString(36))),
+    id: newId,
     no: no, date: dateS, validDays: toNum(d.validDays) || 7,
     customer: d.customer || '', site: d.site || '',
     channel: d.channel || '기타', vatMode: d.vatMode || 'none',
@@ -1107,12 +1176,14 @@ function renderPreview(){
     cta.style.marginTop = '4px';
     cta.addEventListener('click', function(){ go('write'); });
     wrap.appendChild(cta);
+    updateNextQuoteCard();
     return;
   }
   wrap.appendChild(quoteCard(q, state.profile));
   $('#textPreview').textContent = quoteText(q, state.profile);
   var isSaved = state.quotes.some(function(x){ return x.id === q.id; });
   $('#btnSaveQuote').textContent = isSaved ? '💾 저장된 견적 업데이트' : '💾 이력에 저장';
+  updateNextQuoteCard();
 }
 
 /* ---------------- PNG (canvas) ---------------- */
@@ -1399,6 +1470,7 @@ function saveQuote(){
   state.draft.__from = q.id;   /* 저장 뒤 고친 내용이 저장본으로 되돌아가지 않게 */
   state.dup = false;
   persistDraft();
+  trackQuoteDone(q);
   renderFreeBars(); renderHistory(); renderReport(); renderPreview();
   toast(idx >= 0 ? '견적을 업데이트했어요' : '이력에 저장했어요');
 }
@@ -1432,6 +1504,7 @@ function renderHistory(){
       state.draft = null;
       ensureDraft();
       state.preview = draftToQuote();
+      state.previewDone = isQuoteTracked(state.preview.id);
       renderWrite();          /* 작성 화면도 새 초안으로 다시 그려야 입력이 반영된다 */
       renderPreview(); go('preview');
     });
@@ -1445,6 +1518,7 @@ function renderHistory(){
       copy.status = 'sent';
       state.editingId = copy.id;
       state.dup = true;
+      state.previewDone = false;
       state.draft = {__from:copy.id, customer:copy.customer, site:copy.site, channel:copy.channel,
         vatMode:copy.vatMode, validDays:copy.validDays, memo:copy.memo, date:copy.date, no:copy.no,
         items:copy.items.map(function(it){ return {name:it.name, qty:it.qty, price:it.price}; })};
@@ -1622,16 +1696,20 @@ $('#fValid').addEventListener('change', function(e){
   state.draft.validDays = toNum(e.target.value) || 7; persistDraft();
 });
 $('#btnAddItem').addEventListener('click', function(){ addItem('', 1, 0); });
-$('#btnNew').addEventListener('click', function(){
+function startNewQuote(){
   state.editingId = null;
   state.dup = false;
   state.preview = null;
+  state.previewDone = false;
   state.draft = newDraft();
   persistDraft();
+  updateNextQuoteCard();
   renderWrite();
   go('write');
   toast('새 견적을 시작합니다');
-});
+}
+$('#btnNew').addEventListener('click', startNewQuote);
+$('#btnNextQuote').addEventListener('click', startNewQuote);
 $('#btnPresetEdit').addEventListener('click', function(){
   state.chipEdit = !state.chipEdit;
   this.classList.toggle('on', state.chipEdit);
@@ -1656,6 +1734,7 @@ function makeQuote(){
   if (!items.length){ toast('품목을 하나 이상 넣어 주세요'); return; }
   if (!state.draft.channel){ showChannelPicker(function(){ makeQuote(); }); return; }
   state.preview = draftToQuote();
+  state.previewDone = isQuoteTracked(state.preview.id);
   renderPreview();
   go('preview');
 }
@@ -1668,8 +1747,9 @@ $('#btnPrint').addEventListener('click', function(){
 });
 $('#btnCopy').addEventListener('click', function(){
   if (!state.preview){ toast('먼저 견적서를 만들어 주세요'); return; }
-  var text = quoteText(state.preview, state.profile);
-  copyText(text);
+  var q = state.preview;
+  var text = quoteText(q, state.profile);
+  copyText(text, function(ok){ if (ok) trackQuoteDone(q); });
 });
 $('#btnShare').addEventListener('click', function(){
   if (!state.preview){ toast('먼저 견적서를 만들어 주세요'); return; }
@@ -1683,6 +1763,7 @@ $('#btnPng').addEventListener('click', function(){
     pngBlob(cv, function(blob){
       if (!blob){ toast('이미지를 만들지 못했어요'); return; }
       downloadBlob(blob, fileName(q));
+      trackQuoteDone(q);
       toast('PNG를 저장했어요. 카톡에서 사진으로 보내세요');
     });
   }catch(err){
@@ -1719,7 +1800,7 @@ $('#fileImport').addEventListener('change', function(e){
     state.quotes = quotes;
     if (presets.length) state.presets = presets;
     state.profile = profile;
-    state.editingId = null; state.dup = false; state.preview = null; state.draft = newDraft();
+    state.editingId = null; state.dup = false; state.preview = null; state.previewDone = false; state.draft = newDraft();
     save(K.quotes, state.quotes); save(K.presets, state.presets); save(K.profile, state.profile); persistDraft();
     closeSheet('sheetProfile');
     renderWrite(); renderHistory(); renderReport(); renderPreview(); go('write');
@@ -1731,10 +1812,10 @@ $('#btnWipe').addEventListener('click', function(){
   if (!confirm('이 브라우저에 저장된 모든 데이터(내 정보·칩·견적)를 지울까요?')) return;
   try{ localStorage.removeItem(K.profile); localStorage.removeItem(K.presets);
     localStorage.removeItem(K.quotes); localStorage.removeItem(K.draft);
-    localStorage.removeItem(K.firstNote); }catch(e){}
+    localStorage.removeItem(K.firstNote); localStorage.removeItem(K.qtrack); }catch(e){}
   state.profile = {company:'', owner:'', phone:'', biz:'', bank:'', acct:'', acctName:''};
   state.presets = DEFAULT_PRESETS.slice();
-  state.quotes = []; state.draft = newDraft(); state.preview = null; state.editingId = null;
+  state.quotes = []; state.draft = newDraft(); state.preview = null; state.previewDone = false; state.editingId = null;
   closeSheet('sheetProfile');
   renderWrite(); renderHistory(); renderReport(); renderPreview(); go('write');
   initFirstNote();
@@ -1782,7 +1863,7 @@ $$('.overlay').forEach(function(ov){
   ov.addEventListener('click', function(e){ if (e.target === ov) ov.hidden = true; });
 });
 
-function copyText(text){
+function copyText(text, onDone){
   function fallback(){
     var ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -1791,11 +1872,13 @@ function copyText(text){
     try{ ok = document.execCommand('copy'); }catch(e){}
     ta.remove();
     toast(ok ? '복사했어요. 카톡에 붙여넣으세요' : '복사가 막혔어요. 텍스트를 길게 눌러 복사해 주세요');
+    if (onDone) onDone(ok);
     return ok;
   }
   if (navigator.clipboard && window.isSecureContext){
     navigator.clipboard.writeText(text).then(function(){
       toast('복사했어요. 카톡에 붙여넣으세요');
+      if (onDone) onDone(true);
     }).catch(fallback);
   } else fallback();
 }
@@ -1803,23 +1886,26 @@ function shareQuote(){
   var q = state.preview;
   var text = quoteText(q, state.profile);
   var cv = drawQuote(q, state.profile);
+  function copied(){ copyText(text, function(ok){ if (ok) trackQuoteDone(q); }); }
   function onFail(err){
     if (err && err.name === 'AbortError') return;   /* 사용자가 공유 취소 */
-    copyText(text);
+    copied();
   }
   pngBlob(cv, function(blob){
     try{
       var file = new File([blob], fileName(q), {type:'image/png'});
       if (navigator.canShare && navigator.canShare({files:[file]})){
-        navigator.share({files:[file], text:text, title:'견적서 ' + q.no}).catch(onFail);
+        navigator.share({files:[file], text:text, title:'견적서 ' + q.no})
+          .then(function(){ trackQuoteDone(q); }).catch(onFail);
         return;
       }
       if (navigator.share){
-        navigator.share({text:text, title:'견적서 ' + q.no}).catch(onFail);
+        navigator.share({text:text, title:'견적서 ' + q.no})
+          .then(function(){ trackQuoteDone(q); }).catch(onFail);
         return;
       }
     }catch(e){}
-    copyText(text);
+    copied();
   });
 }
 
