@@ -1,7 +1,7 @@
 # 🥷 인술 맺기 — 겹쳐 맺는 인(印) 프로토타입
 
 카메라로 **양손을 겹쳐 인(印)을 맺고**, 정해진 순서로 이어 **술법**을 발동하는 나루토 스타일 프로토타입입니다.
-한 손 제스처가 아니라 **두 손을 맞대거나 겹치는 6가지 인**을 MediaPipe Hands로 읽습니다.
+한 손 제스처가 아니라 **두 손을 맞대거나 겹치는 6가지 인**을 MediaPipe Hand Landmarker로 읽습니다.
 단일 HTML 파일(`index.html`) 하나로 동작하며, 서버·빌드 과정이 필요 없습니다.
 
 ![시작 화면](preview.jpg)
@@ -85,7 +85,7 @@ python3 -m http.server 8000
 
 ## 인식 원리 (구현 메모)
 
-- **손 추적:** MediaPipe Hands(`@mediapipe/hands@0.4.1675469240`)를 jsDelivr CDN에서 불러옵니다. `maxNumHands: 2`, 모바일 성능을 위해 `modelComplexity: 0`, 추론은 약 22fps로 스로틀합니다.
+- **손 추적:** MediaPipe Hand Landmarker(`@mediapipe/tasks-vision@0.10.22-rc.20250304`, float16 모델)를 jsDelivr·Google 저장소에서 불러옵니다. 손 추적 테스트 페이지와 같은 설정입니다: `numHands: 2`, `runningMode: VIDEO`, 감지·존재·추적 신뢰도 0.5, GPU가 안 되면 CPU로 전환. 추론은 약 22fps로 스로틀합니다.
 - **겹침 처리 (핵심):** 두 손을 겹치면 MediaPipe가 한 손을 잠깐 놓치는 일이 잦습니다. 그래서
   - 손이 사라져도 **0.62초 동안 마지막 관절 위치를 유지**하고(고스트),
   - 그 사이 두 손의 손바닥 거리·손끝 거리·방향으로 인을 계속 판정합니다.
@@ -137,5 +137,5 @@ play.jpg      # 플레이 화면
 
 ## 크레딧
 
-- 손 추적: [MediaPipe Hands](https://developers.google.com/mediapipe) (Google, Apache-2.0)
+- 손 추적: [MediaPipe Hand Landmarker](https://developers.google.com/mediapipe) (Google, Apache-2.0)
 - 사운드: Web Audio API 실시간 합성

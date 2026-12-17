@@ -587,12 +587,11 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 <script>
 
   /* =========================================================================
      인술 맺기 · 印の術  —  two-handed overlapping hand-seal prototype
-     Single file. MediaPipe Hands + Canvas 2D + Web Audio.
+     Single file. MediaPipe Hand Landmarker (tasks-vision) + Canvas 2D + Web Audio.
      ========================================================================= */
   (function () {
     'use strict';
@@ -958,39 +957,68 @@
       hands = {};
     }
 
+    /* 손 추적: MediaPipe Hand Landmarker (@mediapipe/tasks-vision) — 손 추적 테스트 페이지와 같은 방식 */
+    var HL_CFG = {
+      bundle: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/vision_bundle.mjs',
+      wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm/',
+      model: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+    };
+    var hlLoading = null, hlDelegate = '', hlError = null, lastVT = -1, lastTs = 0;
+
+    function loadLandmarker() {
+      if (mpHands) return Promise.resolve(mpHands);
+      if (hlLoading) return hlLoading;
+      hlError = null;
+      hlLoading = import(HL_CFG.bundle).then(function (mod) {
+        return fetch(HL_CFG.model).then(function (r) {
+          if (!r.ok) throw new Error('model ' + r.status);
+          return r.arrayBuffer();
+        }).then(function (buf) {
+          var fs = { wasmLoaderPath: HL_CFG.wasm + 'vision_wasm_internal.js', wasmBinaryPath: HL_CFG.wasm + 'vision_wasm_internal.wasm' };
+          var order = ['GPU', 'CPU'];
+          function tryNext(i, lastErr) {
+            if (i >= order.length) throw lastErr || new Error('no delegate');
+            return mod.HandLandmarker.createFromOptions(fs, {
+              baseOptions: { modelAssetBuffer: new Uint8Array(buf), delegate: order[i] },
+              runningMode: 'VIDEO', numHands: 2,
+              minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+            }).then(function (m) { hlDelegate = order[i]; mpHands = m; return m; },
+              function (e) { return tryNext(i + 1, e); });
+          }
+          return tryNext(0, null);
+        });
+      }).catch(function (e) {
+        hlError = e;
+        hlLoading = null;
+        throw e;
+      });
+      return hlLoading;
+    }
+
     function initHands() {
-      if (mpHands) return true;
-      if (typeof window.Hands !== 'function') return false;
-      try {
-        mpHands = new window.Hands({
-          locateFile: function (f) { return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + f; }
-        });
-        mpHands.setOptions({
-          maxNumHands: 2,
-          modelComplexity: 0,
-          minDetectionConfidence: 0.5,
-          minTrackingConfidence: 0.45,
-          selfieMode: false
-        });
-        mpHands.onResults(onResults);
-        return true;
-      } catch (e) {
-        mpHands = null;
-        return false;
-      }
+      loadLandmarker().catch(function () {});
+      return true;
     }
 
     function pumpHands() {
-      if (!mpHands || !camOn || !video.videoWidth) return;
+      if (!mpHands || !camOn || !video.videoWidth || video.readyState < 2) return;
       var now = performance.now();
-      if (mpSending || now - lastSend < 42) return;
-      mpSending = true;
+      if (now - lastSend < 42) return;
+      var vt = video.currentTime;
+      if (vt === lastVT) return;
+      lastVT = vt;
       lastSend = now;
-      try {
-        var p = mpHands.send({ image: video });
-        if (p && p.then) p.then(done, done); else done();
-      } catch (e) { done(); }
-      function done() { mpSending = false; }
+      var ts = Math.max(now, lastTs + 1);
+      lastTs = ts;
+      var r = null;
+      try { r = mpHands.detectForVideo(video, ts); } catch (e) { return; }
+      var lms = (r && r.landmarks) || [];
+      var handed = [];
+      for (var i = 0; i < lms.length; i++) {
+        var c = r.handedness && r.handedness[i] && r.handedness[i][0];
+        handed.push({ label: c ? (c.categoryName || c.displayName || '') : '', score: c ? c.score : 0 });
+      }
+      onResults({ multiHandLandmarks: lms, multiHandedness: handed });
     }
 
     function onResults(results) {
@@ -3104,6 +3132,7 @@
         infFps: (M.infFrames / run).toFixed(1),
         drawFps: (M.renderFrames / run).toFixed(0),
         two: M.infFrames ? Math.round(M.infTwo / M.infFrames * 100) : 0,
+        model: 'Hand Landmarker ' + (hlDelegate || '-'),
         ua: navigator.userAgent || ''
       };
     }
@@ -3141,7 +3170,7 @@
       var e = envInfo();
       $('#mEnv').innerHTML =
         '<b>' + e.device + '</b> · 화면 ' + e.screen + ' · 카메라 ' + e.cam + '<br>' +
-        '추론 <b>' + e.infFps + ' fps</b> · 화면 ' + e.drawFps + ' fps · 두 손 동시 인식 <b>' + e.two + '%</b><br>' +
+        '추론 <b>' + e.infFps + ' fps</b> · 화면 ' + e.drawFps + ' fps · 두 손 동시 인식 <b>' + e.two + '%</b> · ' + e.model + '<br>' +
         '성공 = ' + M_WINDOW + '초 안에 그 인으로 확정 · 확신도 = 시도별 최고값(0~100) · 기준 ' + LOCK_CONF + ' / ' + HOLD_TIME + '초' +
         '<div class="ua">' + e.ua.replace(/</g, '&lt;') + '</div>';
       show($('#measureScreen'));
@@ -3170,8 +3199,8 @@
       return '인술 맺기 인식 측정 (' + e.when + ')\n' +
         '전체 ' + okAll + '/' + total + '\n' + lines.join('\n') + '\n' +
         e.device + ' · 화면 ' + e.screen + ' · 카메라 ' + e.cam + '\n' +
-        '추론 ' + e.infFps + 'fps · 화면 ' + e.drawFps + 'fps · 두손 동시 ' + e.two + '%\n' +
-        '기준 LOCK ' + LOCK_CONF + ' HOLD ' + HOLD_TIME + 's 제한 ' + M_WINDOW + 's · v2.1-measure\n' + e.ua;
+        '추론 ' + e.infFps + 'fps · 화면 ' + e.drawFps + 'fps · 두손 동시 ' + e.two + '% · ' + e.model + '\n' +
+        '기준 LOCK ' + LOCK_CONF + ' HOLD ' + HOLD_TIME + 's 제한 ' + M_WINDOW + 's · v2.2-landmarker\n' + e.ua;
     }
 
     function measureCopy() {
@@ -3251,22 +3280,25 @@
       hudOn();
       resetRun();
       setPad(false);
+      initHands();
 
       ensureCamera().then(function () {
         S.camera = true;
-        var ok = initHands();
-        if (!ok) {
-          toast('손 추적 모델을 불러오지 못했습니다 · 인 버튼으로 연습할 수 있어요', 3600);
-          setPad(true);
-          return;
-        }
-        var waited = 0;
+        var waited = 0, slowSaid = false;
         var iv = setInterval(function () {
           waited += 0.4;
+          if (S.mode !== 'play' || !S.camera) { clearInterval(iv); return; }
           if (S.modelReady) {
             clearInterval(iv);
             toast('양손을 카메라에 보여 주세요', 2200);
-          } else if (waited > 9) {
+          } else if (hlError && !hlLoading) {
+            clearInterval(iv);
+            toast('손 추적 모델을 불러오지 못했습니다 · 인 버튼으로 연습할 수 있어요', 3600);
+            setPad(true);
+          } else if (waited > 12 && !slowSaid) {
+            slowSaid = true;
+            toast('손 추적 모델을 받는 중이에요 · 조금만 기다려 주세요', 3200);
+          } else if (waited > 45) {
             clearInterval(iv);
             toast('모델 로딩이 느립니다 · 잠시 후 다시 시도해 주세요', 3200);
           }
@@ -3439,7 +3471,8 @@
 
     /* --------------------------- debug/test API --------------------------- */
     window.HM_DEBUG = {
-      version: '2.1-measure',
+      version: '2.2-landmarker',
+      get delegate() { return hlDelegate; },
       aspect: function () { return frameAspect(); },
       pause: function (p) { S.paused = !!p; },
       inject: function (lmsList, handedList) { ingestHands(lmsList, handedList); },
