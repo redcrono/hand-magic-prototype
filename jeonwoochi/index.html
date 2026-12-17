@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a120c">
+<title>전우치 도술 · 화부</title>
+<style>
+:root{color-scheme:dark;--bg:#1a120c;--paper:#efe3c6;--ink:#1d1510;--red:#c0261d;--gold:#f2c94c;--panel:rgba(28,20,14,.86);--line:#4a3a2a;--mute:#c9b99a;--txt:#f6eedd;--ok:#6fd38a;--bad:#ff7a63}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.serif{font-family:"AppleMyungjo","Apple Myungjo","Nanum Myeongjo","Batang","Noto Serif KR",serif}
+#c{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none}
+#v{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));pointer-events:none;z-index:2}
+#hud .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud .chip b{color:var(--gold)}
+#hud .sp{flex:1}
+.ib{pointer-events:auto;font:inherit;min-width:40px;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:17px;padding:0 8px;cursor:pointer}
+#hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 14px;font-size:15px;z-index:2;max-width:92vw;text-align:center;pointer-events:none;transition:opacity .2s}
+#hint:empty{opacity:0}
+#fireBtn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(60px,calc(env(safe-area-inset-bottom) + 52px));z-index:2;font:inherit;font-size:16px;font-weight:700;border-radius:14px;border:1px solid #7a2a18;background:linear-gradient(#d9472b,#9d2414);color:#fff;padding:10px 14px;cursor:pointer}
+#fireBtn[hidden]{display:none}
+#dbgBox{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 46px);z-index:2;background:rgba(10,7,5,.78);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#e8dcc4;white-space:pre;pointer-events:none;max-width:94vw;overflow:hidden}
+#dbgBox[hidden]{display:none}
+#mcard{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 48px);transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:10px 14px;min-width:270px;max-width:92vw;text-align:center}
+#mcard[hidden]{display:none}
+#mTitle{font-size:13px;color:var(--mute)}
+#mText{font-size:20px;font-weight:700;margin:2px 0}
+#mSub{font-size:13px;color:var(--mute);min-height:1.3em}
+#mBar{height:6px;border-radius:4px;background:#0c0805;overflow:hidden;margin-top:6px}
+#mBar i{display:block;height:100%;width:0;background:var(--gold)}
+#mcard .row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#mcard button{font:inherit;font-size:13px;border-radius:9px;border:1px solid var(--line);background:#2a1e14;color:var(--txt);padding:5px 12px;cursor:pointer}
+.ov{position:fixed;inset:0;background:rgba(20,13,8,.94);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5;overflow:auto;touch-action:pan-y}
+.ov[hidden]{display:none}
+.card{max-width:460px;width:100%;user-select:text;-webkit-user-select:text;margin:auto}
+.card h1{font-size:34px;margin:0 0 2px;line-height:1.15;color:var(--paper)}
+.card h1 span{color:var(--red);text-shadow:0 0 12px rgba(255,90,40,.4)}
+.card h2{font-size:20px;margin:0 0 8px;color:var(--paper)}
+.card p{color:var(--mute);margin:6px 0}
+.steps{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}
+.steps li{background:rgba(239,227,198,.08);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px;color:var(--mute)}
+.steps b{color:var(--txt)}
+.big{display:block;width:100%;font:inherit;font-size:18px;font-weight:700;min-height:52px;border-radius:12px;border:0;margin-top:10px;cursor:pointer}
+.big.main{background:var(--red);color:#fff}
+.big.alt{background:#2a1e14;color:var(--txt);border:1px solid var(--line)}
+#loadMsg{color:var(--gold);min-height:1.4em;margin-top:8px}
+.small{font-size:12px;color:#9c8c70}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:8px 0}
+#thumbs figure{margin:0;background:var(--paper);border-radius:8px;padding:3px;text-align:center;color:#3a2a1a;font-size:11px;line-height:1.2}
+#thumbs canvas{width:100%;aspect-ratio:1;display:block}
+#rDev{white-space:pre-wrap;word-break:break-all}
+#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(20,13,8,.95);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:15px;z-index:9;max-width:90vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#calib{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#calib[hidden]{display:none}
+#calBox{width:min(52vw,52vh);aspect-ratio:1;border:3px dashed rgba(255,255,255,.75);border-radius:18px;transition:border-color .2s}
+#calBox.ok{border-color:var(--ok)}
+#calTxt{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:17px;text-align:center}
+#calSkip{pointer-events:auto;margin-top:10px;font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);background:#2a1e14;color:var(--txt);padding:6px 14px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted autoplay></video>
+
+<div id="hud">
+  <div class="chip serif">화부 <b id="score">0</b></div>
+  <div class="chip" id="hits">맞힘 0</div>
+  <div class="sp"></div>
+  <button class="ib" id="dbgBtn" title="인식 값 보기">🐞</button>
+  <button class="ib" id="sndBtn" title="소리">🔊</button>
+  <button class="ib" id="menuBtn" title="처음 화면">✕</button>
+</div>
+<div id="hint"></div>
+<button id="fireBtn" hidden>🔥 화부</button>
+<div id="dbgBox" hidden></div>
+
+<div id="calib" hidden>
+  <div id="calBox"></div>
+  <div id="calTxt">손을 네모 안에 보여 주세요</div>
+  <button id="calSkip">건너뛰기</button>
+</div>
+
+<div id="mcard" hidden>
+  <div id="mTitle">측정 1/16</div>
+  <div id="mText" class="serif">화부를 그려 주세요</div>
+  <div id="mSub"></div>
+  <div id="mBar"><i></i></div>
+  <div class="row"><button id="mSkip">건너뛰기</button><button id="mStop">그만</button></div>
+</div>
+
+<div class="ov" id="startOv">
+  <div class="card">
+    <h1 class="serif">전우치 도술 · <span>화부</span></h1>
+    <p>검지 끝으로 공중에 동그라미를 한 번 그리면, 부적이 불타며 불덩이가 허수아비에게 날아가요.</p>
+    <ol class="steps">
+      <li><b>① 검지만 펴요.</b> 붓이 켜지고 손끝에 붉은 먹방울이 보여요.</li>
+      <li><b>② 동그라미를 한 바퀴 그려요.</b> 그린 자리가 먹선으로 남아요. 허수아비 가까이 그리면 그쪽으로 날아가요.</li>
+      <li><b>③ 끝을 처음 자리에 이으면 바로 완성!</b> 주먹을 쥐거나 0.4초 멈춰도 완성돼요. 다음 부적은 검지를 접었다 펴고 그려요.</li>
+    </ol>
+    <p class="small">폰은 세워 두고 40~60cm, 웹캠은 60~80cm 떨어져 앉아요. 손은 화면 가운데쪽에서 움직이면 잘 읽혀요.</p>
+    <button class="big main" id="startCam">📷 카메라로 시작</button>
+    <button class="big alt" id="startTouch">✍️ 카메라 없이 (손가락·마우스로 그리기)</button>
+    <button class="big alt" id="startMeasure">📊 측정 모드</button>
+    <div id="loadMsg"></div>
+    <p class="small" id="bestTxt"></p>
+    <p class="small">카메라 영상은 이 기기 안에서만 처리돼요. 손 인식: MediaPipe. <span id="ver"></span></p>
+  </div>
+</div>
+
+<div class="ov" id="resOv" hidden>
+  <div class="card">
+    <h2 class="serif">측정 결과</h2>
+    <table id="rSum"></table>
+    <div id="thumbs"></div>
+    <table id="rTrials"></table>
+    <p class="small" id="rDev"></p>
+    <button class="big main" id="rCopy">결과 복사</button>
+    <button class="big alt" id="rAgain">다시 측정</button>
+    <button class="big alt" id="rExit">나가기</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+const VERSION = '0.1';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const now = () => performance.now();
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const HL = {
+  bundle: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/vision_bundle.mjs',
+  wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm/',
+  model: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+};
+// 시험할 때 ?local=1 이면 같은 폴더의 mp/ 에서 불러옴
+if (new URLSearchParams(location.search).get('local')) { HL.bundle = 'mp/vision_bundle.mjs'; HL.wasm = 'mp/wasm/'; HL.model = 'mp/hand_landmarker.task' }
+
+// ───────────── 설정 ─────────────
+const CFG = {
+  DETECT_MS: 30,        // 손 추론 최소 간격(약 33fps)
+  BRUSH_ON_MS: 110,     // 검지 자세를 이만큼 유지하면 붓이 켜짐
+  BRUSH_OFF_MS: 90,     // 검지 자세가 이만큼 풀리면 획이 끝남
+  CURL_TRIM_MS: 70,     // 주먹을 쥐기 직전 이만큼의 꼬리는 버림
+  REARM_MS: 120,        // 획이 끝난 뒤 검지를 이만큼 접어야 다음 붓
+  STILL_MS: 400,        // 이만큼 멈추면 획이 끝남
+  STILL_R: 0.16,        // 멈춤으로 보는 반경(손바닥 길이 배수)
+  MOVE_START: 0.2,      // 이만큼 움직여야 그리기 시작(손바닥 길이 배수)
+  LOST_JUDGE_MS: 1000,  // 손을 이만큼 놓치면 그린 데까지 판정
+  LOST_HINT_MS: 2000,
+  BOTTOM_DEAD: 0.12,    // 화면 아래 12%에서는 붓이 켜지지 않음
+  MIN_DIAM: 0.85,       // 동그라미 최소 지름(손바닥 길이 배수)
+  MIN_DIAM_VIEW: 0.07,  // 동그라미 최소 지름(화면 짧은 변 배수)
+  CLOSE_SWEEP: 335,     // 이만큼 돌고
+  CLOSE_GAP: 0.38,      // 끝이 처음 자리(반지름 배수) 안으로 오면 바로 완성
+  SWEEP_MIN: 270, SWEEP_MAX: 480, CONS_MIN: 0.72, AR_MIN: 0.33, GAP_MAX: 0.95, Q_MIN: 0.5,
+  GRADE_HI: 0.84, GRADE_MID: 0.68
+};
+const GRADE = {'상': 1.5, '중': 1, '하': 0.6};
+
+// ───────────── 소리 (Web Audio 합성) ─────────────
+let ac = null, master = null, soundOn = true, brushNoise = null;
+function unlockAudio() {
+  try {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC();
+      master = ac.createGain(); master.gain.value = 0.6;
+      const comp = ac.createDynamicsCompressor();
+      master.connect(comp); comp.connect(ac.destination);
+      // 붓 소리: 계속 도는 잡음 → 띠 필터 → 음량
+      const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.9;
+      const g = ac.createGain(); g.gain.value = 0;
+      s.connect(f); f.connect(g); g.connect(master); s.start();
+      brushNoise = {f, g};
+    }
+    if (ac.state !== 'running') ac.resume();
+    const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource();
+    s.buffer = b; s.connect(ac.destination); s.start(0);
+  } catch (e) { console.warn(e) }
+}
+const live = () => soundOn && ac && ac.state === 'running';
+function tone(f, dur = 0.12, type = 'sine', vol = 0.3, slide = 0, delay = 0) {
+  if (!live()) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
+}
+function noise(dur = 0.1, vol = 0.2, hp = 1200, delay = 0, type = 'highpass') {
+  if (!live()) return;
+  const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.5);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type = type; f.frequency.value = hp; g.gain.value = vol;
+  s.buffer = b; s.connect(f); f.connect(g); g.connect(master); s.start(ac.currentTime + delay);
+}
+const SFX = {
+  gong: () => { [[98, .34, 2.2], [196.8, .16, 1.6], [294, .1, 1.2], [412, .07, .9], [523, .04, .6]].forEach(([f, v, d]) => tone(f, d, 'sine', v, 0.985)); noise(0.05, 0.15, 400, 0, 'lowpass') },
+  burn: () => { for (let i = 0; i < 9; i++) noise(0.03 + Math.random() * 0.04, 0.08 + Math.random() * 0.08, 2500, 0.05 + Math.random() * 0.5) },
+  whoosh: () => { noise(0.45, 0.22, 700, 0, 'bandpass'); tone(180, 0.4, 'sawtooth', 0.04, 2.2) },
+  hit: () => { tone(90, 0.3, 'sine', 0.4, 0.5); noise(0.3, 0.25, 500, 0, 'lowpass') },
+  fall: () => { tone(140, 0.4, 'triangle', 0.15, 0.5); noise(0.4, 0.1, 300, 0.1, 'lowpass') },
+  fail: () => tone(200, 0.22, 'sine', 0.12, 0.7),
+  brushOn: () => tone(1200, 0.04, 'sine', 0.05),
+  tick: () => tone(1500, 0.03, 'square', 0.03)
+};
+function brushSound(speed, len) {
+  if (!brushNoise || !ac) return;
+  const t = ac.currentTime, on = live() && speed > 0;
+  brushNoise.g.gain.setTargetAtTime(on ? clamp(speed, 0, 1) * 0.16 : 0, t, 0.04);
+  brushNoise.f.frequency.setTargetAtTime(500 + clamp(len, 0, 3) * 700, t, 0.08);
+}
+
+// ───────────── 화면 ─────────────
+const cv = $('c'), ctx = cv.getContext('2d');
+const vid = $('v');
+let SW = 0, SH = 0, VMIN = 1, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  SW = window.innerWidth; SH = window.innerHeight; VMIN = Math.min(SW, SH);
+  cv.width = Math.round(SW * DPR); cv.height = Math.round(SH * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', () => { resize(); layoutScarecrows() });
+const small = document.createElement('canvas'), sctx = small.getContext('2d');
+let hanji = null;
+function makeHanji() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#efe3c6'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    x.strokeStyle = `rgba(${120 + Math.random() * 60},${100 + Math.random() * 50},${60 + Math.random() * 40},${0.05 + Math.random() * 0.08})`;
+    x.lineWidth = Math.random() * 1.2;
+    const px = Math.random() * 256, py = Math.random() * 256, a = Math.random() * Math.PI, l = 4 + Math.random() * 18;
+    x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * 0.5 + 3, py + Math.sin(a) * l * 0.5, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+  }
+  hanji = ctx.createPattern(c, 'repeat');
+}
+function toast(t, ms = 2600) {
+  const el = $('toast'); el.textContent = t; el.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), ms);
+}
+let hintText = '', hintUntil = 0;
+function hint(t, ms = 0, at = now()) { hintText = t; hintUntil = ms ? at + ms : 0 }
+
+// ───────────── 게임 상태 ─────────────
+const game = {mode: 'menu', score: 0, hits: 0, casts: 0, fails: 0, paused: false, shake: 0, best: +(localStorage.getItem('jw_best') || 0)};
+let scarecrows = [], parts = [], fireballs = [], talismans = [], fades = [], floats = [];
+let lastT = 0;
+
+function spawnScarecrow(i, t, n) {
+  const h = VMIN * 0.21;
+  let best = null;
+  for (let k = 0; k < 30; k++) {
+    let x, y;
+    if (n === 1) { x = SW * 0.5; y = SH * 0.4 }
+    else { x = SW * (0.2 + Math.random() * 0.6); y = SH * (0.34 + Math.random() * 0.32) }
+    const minD = Math.min(...scarecrows.filter((s, j) => j !== i && s).map(s => Math.hypot(s.x - x, s.y - y)), 1e9);
+    if (!best || minD > best.minD) best = {x, y, minD};
+    if (minD > h * 1.5) break;
+  }
+  return {x: best.x, y: best.y, h, hp: 10, maxHp: 10, state: 'in', t0: t, scorch: 0, phase: Math.random() * 6, hitT: -1e9};
+}
+function layoutScarecrows(t = now()) {
+  const n = game.mode === 'measure' ? 1 : 3;
+  scarecrows = [];
+  for (let i = 0; i < n; i++) scarecrows[i] = spawnScarecrow(i, t, n);
+}
+
+// ───────────── 손 인식 (MediaPipe) ─────────────
+let lm = null, loading = null, delegate = '', stream = null, camOn = false, lastVT = -1, lastTs = 0, lastDetect = 0;
+let fps = 0, lastFT = 0, fpsLog = [];
+const abs = u => new URL(u, location.href).href;
+async function fetchBytes(url, on) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('모델 파일을 받지 못했어요 (' + r.status + ')');
+  const tot = +r.headers.get('content-length') || 0;
+  if (!r.body) return new Uint8Array(await r.arrayBuffer());
+  const rd = r.body.getReader(), ps = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; ps.push(value); got += value.length; on(got, tot) }
+  const out = new Uint8Array(got); let o = 0;
+  for (const p of ps) { out.set(p, o); o += p.length }
+  return out;
+}
+async function getModel(say) {
+  if (lm) return lm;
+  if (!loading) loading = (async () => {
+    say('손 인식 모델을 불러오는 중이에요…');
+    const {HandLandmarker} = await import(abs(HL.bundle));
+    const buf = await fetchBytes(abs(HL.model), (g, tot) => say('모델 받는 중 ' + (g / 1048576).toFixed(1) + (tot ? ' / ' + (tot / 1048576).toFixed(1) : '') + ' MB'));
+    say('모델 준비 중이에요…');
+    const fs = {wasmLoaderPath: abs(HL.wasm + 'vision_wasm_internal.js'), wasmBinaryPath: abs(HL.wasm + 'vision_wasm_internal.wasm')};
+    let last = null;
+    for (const d of ['GPU', 'CPU']) {
+      try {
+        const m = await HandLandmarker.createFromOptions(fs, {
+          baseOptions: {modelAssetBuffer: new Uint8Array(buf), delegate: d},
+          runningMode: 'VIDEO', numHands: 2,
+          minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+        });
+        delegate = d; lm = m; return m;
+      } catch (e) { last = e; console.warn('delegate ' + d + ' failed', e) }
+    }
+    throw last;
+  })();
+  try { return await loading } catch (e) { loading = null; throw e }
+}
+async function startCamera(say) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error(window.isSecureContext ? '이 브라우저는 카메라를 지원하지 않아요' : 'https 주소에서만 카메라를 쓸 수 있어요');
+  const model = getModel(say).catch(e => e);
+  say('카메라 켜는 중이에요…');
+  stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}}, audio: false});
+  vid.srcObject = stream;
+  try { await vid.play() } catch (e) { console.warn(e) }
+  const m = await model;
+  if (m instanceof Error) throw m;
+  camOn = true;
+}
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; camOn = false; hands = [];
+}
+function coverRect() {
+  const W = vid.videoWidth || 640, H = vid.videoHeight || 480;
+  const s = Math.max(SW / W, SH / H);
+  return {W, H, s, ox: (SW - W * s) / 2, oy: (SH - H * s) / 2};
+}
+function detect(t) {
+  if (!camOn || !lm || vid.readyState < 2 || !vid.videoWidth) return;
+  if (t - lastDetect < CFG.DETECT_MS) return;
+  const vt = vid.currentTime;
+  if (vt === lastVT) return;
+  lastVT = vt; lastDetect = t;
+  const ts = Math.max(now(), lastTs + 1); lastTs = ts;
+  let r = null;
+  try { r = lm.detectForVideo(vid, ts) } catch (e) { console.error(e); return }
+  if (lastFT) { const f = 1000 / (ts - lastFT); fps = fps ? fps * 0.9 + f * 0.1 : f }
+  lastFT = ts;
+  const L = (r && r.landmarks) || [], Hd = (r && (r.handednesses || r.handedness)) || [];
+  onHands(L, Hd.map(h => h && h[0] ? h[0].categoryName : ''), t);
+}
+
+// 손가락 펴짐 정도(0=접힘, 1=펴짐). 손짓 슬롯·인술 시제품에서 다듬은 식
+function extensions(f) {
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const ang = (a, b, c) => {
+    const v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
+    const m = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y) || 1;
+    return Math.acos(clamp((v1x * v2x + v1y * v2y) / m, -1, 1)) * 180 / Math.PI;
+  };
+  const ps = Math.max(1e-3, d(f[0], f[9]));
+  const thumb = clamp((ang(f[2], f[3], f[4]) - 122) / 46, 0, 1) * 0.55 + clamp((d(f[4], f[17]) / ps - 0.52) / 0.5, 0, 1) * 0.45;
+  const fingers = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].map(([m, pip, dip, tip]) => {
+    const straight = clamp(((ang(f[m], f[pip], f[dip]) + ang(f[pip], f[dip], f[tip])) / 2 - 116) / 54, 0, 1);
+    const reach = clamp((d(f[tip], f[0]) / Math.max(1e-6, d(f[pip], f[0])) - 0.97) / 0.30, 0, 1);
+    return clamp(straight * 0.68 + reach * 0.32, 0, 1);
+  });
+  return [thumb, ...fingers];
+}
+function poseOf(e) {
+  const others = Math.max(e[2], e[3], e[4]);
+  if (e[1] >= 0.55 && others <= 0.45 && e[1] - others >= 0.25) return 'point';
+  if (e[1] <= 0.35 && others <= 0.4) return 'fist';
+  if (e[1] >= 0.5 && e[2] >= 0.55) return 'open';
+  return 'other';
+}
+const pointish = e => e[1] >= 0.45 && e[2] <= 0.55 && e[1] - Math.max(e[2], e[3], e[4]) >= 0.12;
+
+// 손끝 떨림 줄이기 (One Euro 필터)
+function oneEuro(minCut = 1.6, beta = 0.012, dCut = 1.0) {
+  let px = null, dx = 0, lt = 0;
+  const a = (cut, dt) => { const r = 2 * Math.PI * cut * dt; return r / (r + 1) };
+  return {
+    reset() { px = null },
+    f(x, t) {
+      if (px == null) { px = x; lt = t; dx = 0; return x }
+      const dt = Math.max(1e-3, (t - lt) / 1000); lt = t;
+      const ed = (x - px) / dt; dx = dx + a(dCut, dt) * (ed - dx);
+      const cut = minCut + beta * Math.abs(dx);
+      px = px + a(cut, dt) * (x - px); return px;
+    }
+  };
+}
+
+let hands = [];            // 이번 프레임의 손(화면 좌표)
+const handMem = {};        // 손별 평활 값
+let palmPx = 0, lastHandT = 0;
+function onHands(list, labels, t) {
+  const R = coverRect();
+  const out = [];
+  list.forEach((lmk, i) => {
+    if (!lmk || lmk.length < 21) return;
+    const key = labels[i] || ('h' + i);
+    // 거울처럼 좌우 반전해서 화면 좌표로
+    const P = lmk.map(p => ({x: R.ox + (1 - p.x) * R.W * R.s, y: R.oy + p.y * R.H * R.s}));
+    let m = handMem[key];
+    if (!m || t - m.t > 400) m = handMem[key] = {ext: null, fx: oneEuro(), fy: oneEuro(), t};
+    const e = extensions(P);
+    m.ext = m.ext ? m.ext.map((v, k) => v * 0.4 + e[k] * 0.6) : e;
+    m.t = t;
+    const palm = dist(P[0], P[9]);
+    const tip = {x: m.fx.f(P[8].x, t), y: m.fy.f(P[8].y, t)};
+    out.push({key, P, ext: m.ext, pose: poseOf(m.ext), palm, tip});
+  });
+  hands = out;
+  if (out.length) lastHandT = t;
+  const pl = out.length ? out.reduce((s, h) => s + h.palm, 0) / out.length : 0;
+  if (pl) palmPx = palmPx ? palmPx * 0.9 + pl * 0.1 : pl;
+  if (calib.on) calibStep(t);
+  brushHands(t);
+}
+
+// ───────────── 붓 (획 시작·끝) ─────────────
+const br = {state: 'idle', owner: null, cand: null, candSince: 0, offSince: null, needRelease: false, relSince: null, stroke: null, lostSince: null, lastJudge: null, src: 'hand'};
+function newStroke(t, p, src, palm) {
+  return {pts: [{x: p.x, y: p.y, t}], onT: t, startT: null, src, palm, len: 0, speed: 0};
+}
+function addPoint(s, p, t) {
+  const last = s.pts[s.pts.length - 1];
+  const d = dist(last, p);
+  if (d < 0.8) return;
+  const dt = Math.max(1, t - last.t);
+  s.pts.push({x: p.x, y: p.y, t});
+  s.len += d;
+  s.speed = s.speed * 0.7 + (d / dt) * 0.3;
+  if (s.startT == null && dist(s.pts[0], p) > CFG.MOVE_START * s.palm) {
+    // 움직이기 전 머문 점은 버리고, 움직이기 시작한 때를 그리기 시작으로
+    s.startT = t; s.pts = s.pts.slice(-2); s.len = dist(s.pts[0], s.pts[1] || s.pts[0]);
+  }
+}
+function brushHands(t) {
+  if (br.state === 'drawing' && br.src === 'touch') return;
+  const allowed = game.mode === 'play' || game.mode === 'measure';
+  // 획이 끝난 뒤에는 검지를 한 번 접어야 다시 켜짐
+  if (br.needRelease) {
+    const h = hands.find(x => x.key === br.owner) || hands[0];
+    const still = h && pointish(h.ext);
+    if (!still) { if (br.relSince == null) br.relSince = t; if (t - br.relSince >= CFG.REARM_MS) { br.needRelease = false; br.relSince = null } }
+    else br.relSince = null;
+  }
+  if (br.state === 'idle') {
+    if (!allowed || br.needRelease || calib.on) { br.cand = null; return }
+    const h = hands.find(x => x.pose === 'point' && x.tip.y < SH * (1 - CFG.BOTTOM_DEAD));
+    if (!h) { br.cand = null; return }
+    if (br.cand !== h.key) { br.cand = h.key; br.candSince = t }
+    if (t - br.candSince >= CFG.BRUSH_ON_MS) {
+      br.state = 'drawing'; br.owner = h.key; br.src = 'hand'; br.offSince = null; br.lostSince = null;
+      br.stroke = newStroke(t, h.tip, 'hand', Math.max(h.palm, VMIN * 0.05));
+      SFX.brushOn();
+    }
+    return;
+  }
+  if (br.state !== 'drawing') return;
+  const s = br.stroke;
+  const h = hands.find(x => x.key === br.owner);
+  if (!h) {
+    if (br.lostSince == null) br.lostSince = t;
+    if (t - br.lostSince >= CFG.LOST_JUDGE_MS) endStroke(t, '손 놓침');
+    return;
+  }
+  br.lostSince = null;
+  s.palm = s.palm * 0.9 + Math.max(h.palm, VMIN * 0.05) * 0.1;
+  if (pointish(h.ext)) br.offSince = null;
+  else {
+    if (br.offSince == null) br.offSince = t;
+    if (t - br.offSince >= CFG.BRUSH_OFF_MS) {
+      // 주먹을 쥐며 검지 끝이 말려 내려간 꼬리는 버림
+      const cut = br.offSince - CFG.CURL_TRIM_MS;
+      if (s.startT != null && s.pts.length > 4) { const k = s.pts.findIndex(p => p.t > cut); if (k > 2) s.pts = s.pts.slice(0, k) }
+      endStroke(t, h.pose === 'fist' ? '주먹' : '손 모양'); return;
+    }
+    return; // 자세가 풀리는 동안에는 점을 더하지 않음
+  }
+  addPoint(s, h.tip, t);
+  strokeChecks(t);
+}
+function strokeChecks(t) {
+  const s = br.stroke;
+  if (!s || s.startT == null) return;
+  // 1) 끝이 처음 자리로 돌아오면 바로 완성
+  if (s.pts.length >= 10) {
+    const f = sweepInfo(s.pts);
+    if (Math.abs(f.sweep) >= CFG.CLOSE_SWEEP && f.gap <= CFG.CLOSE_GAP) { endStroke(t, '닫힘'); return }
+  }
+  // 2) 0.4초 멈추면 완성
+  if (t - s.startT >= CFG.STILL_MS && s.len > CFG.MIN_DIAM * s.palm) {
+    const last = s.pts[s.pts.length - 1], r = CFG.STILL_R * s.palm;
+    let k = s.pts.length - 1;
+    while (k > 0 && dist(s.pts[k - 1], last) <= r) k--;
+    if (t - s.pts[k].t >= CFG.STILL_MS) { s.pts = s.pts.slice(0, k + 1); endStroke(t, '멈춤'); return }
+  }
+}
+function sweepInfo(pts) {
+  let cx = 0, cy = 0;
+  for (const p of pts) { cx += p.x; cy += p.y }
+  cx /= pts.length; cy /= pts.length;
+  let R = 0;
+  for (const p of pts) R += Math.hypot(p.x - cx, p.y - cy);
+  R = R / pts.length || 1;
+  let sw = 0, pa = Math.atan2(pts[0].y - cy, pts[0].x - cx);
+  for (let i = 1; i < pts.length; i++) {
+    const a = Math.atan2(pts[i].y - cy, pts[i].x - cx);
+    let da = a - pa; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    sw += da; pa = a;
+  }
+  return {sweep: sw * 180 / Math.PI, gap: dist(pts[0], pts[pts.length - 1]) / R, R, cx, cy};
+}
+function endStroke(t, how) {
+  const s = br.stroke;
+  // 주먹·손 모양으로 끝났으면 이미 검지를 접은 때부터 '풀기'로 셈
+  const rel = (how === '주먹' || how === '손 모양') ? br.offSince : null;
+  br.state = 'idle'; br.stroke = null; br.offSince = null; br.lostSince = null;
+  br.needRelease = s && s.src === 'hand'; br.relSince = rel; br.cand = null;
+  brushSound(0, 0);
+  if (!s) return;
+  const j = judge(s.pts, s.palm, VMIN);
+  j.how = how; j.src = s.src;
+  j.startT = s.startT; j.endT = t;
+  j.dur = s.startT != null ? t - s.startT : 0;
+  j.pts = s.pts.map(p => ({x: p.x, y: p.y}));
+  br.lastJudge = j;
+  if (j.silent) { if (s.pts.length > 3) fades.push({pts: s.pts, t0: t, reason: ''}); onJudge(j, t); return }
+  if (j.ok) cast(j, t); else fail(j, t);
+  onJudge(j, t);
+}
+
+// ───────────── 판정: 화부(동그라미 한 번) ─────────────
+function resample(pts, n) {
+  const P = pts.map(p => ({x: p.x, y: p.y}));
+  let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]);
+  const I = L / (n - 1); let D = 0; const out = [P[0]];
+  for (let i = 1; i < P.length; i++) {
+    const d = dist(P[i - 1], P[i]);
+    if (D + d >= I && d > 0) {
+      const k = (I - D) / d, q = {x: P[i - 1].x + k * (P[i].x - P[i - 1].x), y: P[i - 1].y + k * (P[i].y - P[i - 1].y)};
+      out.push(q); P.splice(i, 0, q); D = 0;
+    } else D += d;
+  }
+  while (out.length < n) out.push({...P[P.length - 1]});
+  return out.slice(0, n);
+}
+// 1달러 인식기 계열: 회전·크기·위치를 맞춘 뒤 원 틀과의 평균 거리
+const N1 = 64, SQ = 250;
+function centroid(P) { let x = 0, y = 0; for (const p of P) { x += p.x; y += p.y } return {x: x / P.length, y: y / P.length} }
+function rotateBy(P, a) { const c = centroid(P), co = Math.cos(a), si = Math.sin(a); return P.map(p => ({x: (p.x - c.x) * co - (p.y - c.y) * si + c.x, y: (p.x - c.x) * si + (p.y - c.y) * co + c.y})) }
+function norm1(pts) {
+  let P = resample(pts, N1);
+  const c = centroid(P);
+  P = rotateBy(P, -Math.atan2(c.y - P[0].y, c.x - P[0].x));
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of P) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y) }
+  const w = Math.max(1e-6, x1 - x0), h = Math.max(1e-6, y1 - y0);
+  P = P.map(p => ({x: p.x * SQ / w, y: p.y * SQ / h}));
+  const c2 = centroid(P);
+  return P.map(p => ({x: p.x - c2.x, y: p.y - c2.y}));
+}
+function pathDist(A, B) { let d = 0; for (let i = 0; i < A.length; i++) d += dist(A[i], B[i]); return d / A.length }
+function distAtBest(P, T) {
+  const phi = 0.5 * (-1 + Math.sqrt(5));
+  let a = -Math.PI / 4, b = Math.PI / 4;
+  let x1 = phi * a + (1 - phi) * b, f1 = pathDist(rotateBy(P, x1), T);
+  let x2 = (1 - phi) * a + phi * b, f2 = pathDist(rotateBy(P, x2), T);
+  while (Math.abs(b - a) > 0.035) {
+    if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = phi * a + (1 - phi) * b; f1 = pathDist(rotateBy(P, x1), T) }
+    else { a = x1; x1 = x2; f1 = f2; x2 = (1 - phi) * a + phi * b; f2 = pathDist(rotateBy(P, x2), T) }
+  }
+  return Math.min(f1, f2);
+}
+const CIRCLE_T = [1, -1].map(dir => norm1(Array.from({length: 80}, (_, i) => { const a = dir * i / 79 * 2 * Math.PI; return {x: 100 + 80 * Math.cos(a), y: 100 + 80 * Math.sin(a)} })));
+function judge(raw, palm, vmin) {
+  const pts = raw.filter((p, i) => i === 0 || dist(p, raw[i - 1]) > 0.5);
+  let L = 0; for (let i = 1; i < pts.length; i++) L += dist(pts[i - 1], pts[i]);
+  const minDiam = Math.max(CFG.MIN_DIAM * palm, CFG.MIN_DIAM_VIEW * vmin);
+  const base = {ok: false, silent: false, reason: '', q: 0, grade: '', f: {}};
+  if (pts.length < 8 || L < minDiam * 1.3) return {...base, silent: true, reason: '짧음', f: {len: L, minDiam}};
+  const P = resample(pts, 64);
+  const c = centroid(P);
+  const rad = P.map(p => Math.hypot(p.x - c.x, p.y - c.y));
+  const R = rad.reduce((a, b) => a + b, 0) / rad.length;
+  const rs = Math.sqrt(rad.reduce((a, r) => a + (r - R) * (r - R), 0) / rad.length) / Math.max(1e-6, R);
+  let sxx = 0, syy = 0, sxy = 0;
+  for (const p of P) { const dx = p.x - c.x, dy = p.y - c.y; sxx += dx * dx; syy += dy * dy; sxy += dx * dy }
+  const tr = sxx + syy, det = sxx * syy - sxy * sxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+  const l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
+  const ar = Math.sqrt(l2 / Math.max(1e-9, l1));
+  const sw = sweepInfo(P);
+  const sweep = Math.abs(sw.sweep);
+  // 꺾임 방향이 한쪽으로 고른지 (Z·S 모양 거르기)
+  const S = resample(pts, 32);
+  let tsum = 0, tabs = 0;
+  for (let i = 2; i < S.length; i++) {
+    const a1 = Math.atan2(S[i - 1].y - S[i - 2].y, S[i - 1].x - S[i - 2].x), a2 = Math.atan2(S[i].y - S[i - 1].y, S[i].x - S[i - 1].x);
+    let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    tsum += da; tabs += Math.abs(da);
+  }
+  const cons = Math.abs(tsum) / Math.max(1e-6, tabs);
+  const gap = dist(P[0], P[P.length - 1]) / Math.max(1e-6, R);
+  const diam = 2 * R;
+  const N = norm1(pts);
+  const d1 = Math.min(...CIRCLE_T.map(T => distAtBest(N, T)));
+  const s1 = clamp(1 - d1 / (0.5 * Math.sqrt(2 * SQ * SQ)), 0, 1);
+  const roundS = 1 - clamp((rs - 0.07) / 0.28, 0, 1);
+  const sweepS = 1 - clamp((Math.abs(sweep - 360) - 30) / 120, 0, 1);
+  const closeS = 1 - clamp((gap - 0.15) / 0.7, 0, 1);
+  const arS = clamp((ar - 0.33) / 0.45, 0, 1);
+  const q = 0.40 * s1 + 0.25 * roundS + 0.15 * sweepS + 0.10 * closeS + 0.10 * arS;
+  const f = {len: L, minDiam, diam, R, rs, ar, sweep, cons, gap, s1, roundS, sweepS, closeS, arS, cx: c.x, cy: c.y};
+  let reason = '';
+  if (sweep < CFG.SWEEP_MIN) reason = '덜 닫혔어요';
+  else if (sweep > CFG.SWEEP_MAX) reason = '한 바퀴만 그려요';
+  else if (cons < CFG.CONS_MIN) reason = '한 방향으로 돌려요';
+  else if (diam < minDiam) reason = '조금 더 크게';
+  else if (ar < CFG.AR_MIN) reason = '너무 납작해요';
+  else if (gap > CFG.GAP_MAX) reason = '끝을 처음 자리에 이어요';
+  else if (q < CFG.Q_MIN) reason = '동그랗게 그려요';
+  if (reason) return {...base, reason, q, f};
+  const grade = q >= CFG.GRADE_HI ? '상' : q >= CFG.GRADE_MID ? '중' : '하';
+  return {ok: true, silent: false, reason: '', q, grade, f};
+}
+
+// ───────────── 도술 발동과 효과 ─────────────
+function bbox(pts) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of pts) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y) }
+  return {x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2};
+}
+function cast(j, t) {
+  const b = bbox(j.pts);
+  const w = Math.max(b.w * 1.12, VMIN * 0.12), h = Math.max(b.h * 1.1, w * 1.25);
+  const T = {pts: j.pts, b, x: b.cx, y: b.cy, w, h, t0: t, grade: j.grade, fired: false};
+  talismans.push(T);
+  game.casts++;
+  SFX.gong(); SFX.burn();
+  game.shake = Math.max(game.shake, 0.25);
+  floats.push({x: b.cx, y: b.y0 - VMIN * 0.04, text: '화부 ' + j.grade + (j.grade === '상' ? '!' : ''), col: j.grade === '상' ? '#ffd24a' : j.grade === '중' ? '#ffffff' : '#e8cfa8', t0: t, life: 1100, big: true});
+}
+function fireFrom(T, t) {
+  T.fired = true;
+  const alive = scarecrows.filter(s => s && (s.state === 'stand' || s.state === 'in'));
+  let target = null, bd = 1e9;
+  for (const s of alive) { const d = Math.hypot(s.x - T.x, s.y - s.h * 0.45 - T.y); if (d < bd) { bd = d; target = s } }
+  const tx = target ? target.x : T.x, ty = target ? target.y - target.h * 0.5 : -VMIN * 0.2;
+  const d = Math.hypot(tx - T.x, ty - T.y);
+  fireballs.push({x0: T.x, y0: T.y, x: T.x, y: T.y, tx, ty, target, t0: t, dur: clamp(d / (VMIN * 2.4) * 1000, 220, 650), grade: T.grade, arc: (Math.random() < 0.5 ? -1 : 1) * Math.min(d * 0.2, VMIN * 0.12)});
+  SFX.whoosh();
+}
+function fail(j, t) {
+  game.fails++;
+  fades.push({pts: j.pts, t0: t, reason: j.reason});
+  SFX.fail();
+  const b = bbox(j.pts);
+  floats.push({x: b.cx, y: b.cy, text: '다시', sub: j.reason, col: '#3b2a1c', t0: t, life: 1300, big: true, ink: true});
+}
+function hitScarecrow(s, grade, t) {
+  const dmg = 10 * GRADE[grade];
+  s.hp -= dmg; s.hitT = t; s.scorch = clamp(s.scorch + 0.45 * GRADE[grade], 0, 1);
+  const pts = Math.round(100 * GRADE[grade]);
+  game.score += pts; game.hits++;
+  SFX.hit(); game.shake = Math.max(game.shake, 0.4);
+  burst(s.x, s.y - s.h * 0.5, 28 + 10 * GRADE[grade], VMIN);
+  floats.push({x: s.x, y: s.y - s.h * 1.15, text: '+' + pts, col: '#ffcf4a', t0: t, life: 900});
+  if (s.hp <= 0) { s.state = 'burn'; s.t0 = t; setTimeout(() => SFX.fall(), 500) }
+  if (game.score > game.best) { game.best = game.score; try { localStorage.setItem('jw_best', game.best) } catch (e) {} }
+}
+function burst(x, y, n, sc) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = (0.25 + Math.random()) * sc * 0.9;
+    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sc * 0.2, life: 0, max: 380 + Math.random() * 500, r: sc * (0.006 + Math.random() * 0.012), kind: Math.random() < 0.7 ? 'fire' : 'smoke'});
+  }
+}
+
+// ───────────── 맞춤 단계 ─────────────
+const calib = {on: false, step: 0, since: null, onDone: null};
+function startCalib(done) {
+  calib.on = true; calib.step = 0; calib.since = null; calib.onDone = done;
+  $('calib').hidden = false; $('calTxt').textContent = '손을 네모 안에 보여 주세요';
+}
+function endCalib() { calib.on = false; $('calib').hidden = true; const d = calib.onDone; calib.onDone = null; if (d) d() }
+function calibStep(t) {
+  const box = {x0: SW / 2 - Math.min(SW, SH) * 0.26, x1: SW / 2 + Math.min(SW, SH) * 0.26, y0: SH / 2 - Math.min(SW, SH) * 0.26, y1: SH / 2 + Math.min(SW, SH) * 0.26};
+  const h = hands.find(x => { const c = x.P[9]; return c.x > box.x0 && c.x < box.x1 && c.y > box.y0 && c.y < box.y1 });
+  $('calBox').classList.toggle('ok', !!h);
+  const want = calib.step === 0 ? !!h : !!(h && h.pose === 'point');
+  if (!want) { calib.since = null; return }
+  if (calib.since == null) calib.since = t;
+  if (calib.step === 0 && t - calib.since > 600) {
+    calib.step = 1; calib.since = null; SFX.tick();
+    $('calTxt').textContent = '좋아요! 이제 검지만 펴 보세요';
+  } else if (calib.step === 1 && t - calib.since > 400) {
+    SFX.tick(); $('calTxt').textContent = '준비됐어요. 동그라미를 그려 보세요!';
+    br.needRelease = false;
+    setTimeout(endCalib, 700); calib.step = 2;
+  }
+}
+
+// ───────────── 측정 모드 ─────────────
+const TRIALS = [
+  ...Array.from({length: 10}, () => ({kind: 'circle', text: '화부(동그라미 한 번)를 그려요', ms: 8000})),
+  {kind: 'other', text: '직선 하나를 그어요', ms: 8000},
+  {kind: 'other', text: '지그재그(Z)를 그려요', ms: 8000},
+  {kind: 'other', text: '반원(C)만 그려요', ms: 8000},
+  {kind: 'other', text: '소용돌이를 두 바퀴 그려요', ms: 8000},
+  {kind: 'idle', text: '5초 동안 그리지 말고 손을 편하게 움직여요', sub: '손 흔들기, 손 내리기, 머리 만지기 등', ms: 5000},
+  {kind: 'idle', text: '검지를 편 채 허수아비를 가리키기만 해요', sub: '그리지 말고 손가락으로 가리키며 천천히 옮겨요', ms: 5000}
+];
+const meas = {on: false, i: 0, phase: 'ready', t0: 0, results: [], fpsSum: 0, fpsN: 0, palmSum: 0, palmN: 0, resultUntil: 0, src: ''};
+function startMeasure(t) {
+  game.mode = 'measure'; resetPlay(t);
+  meas.on = true; meas.i = 0; meas.results = []; meas.fpsSum = meas.fpsN = meas.palmSum = meas.palmN = 0;
+  $('mcard').hidden = false; $('resOv').hidden = true;
+  beginTrial(t);
+}
+function beginTrial(t) {
+  meas.phase = 'ready'; meas.t0 = t;
+  const T = TRIALS[meas.i];
+  $('mTitle').textContent = `측정 ${meas.i + 1}/${TRIALS.length}`;
+  $('mText').textContent = T.text;
+  $('mSub').textContent = T.sub || '준비…';
+}
+function finishTrial(t, j, outcome) {
+  const T = TRIALS[meas.i];
+  const r = {i: meas.i + 1, kind: T.kind, text: T.text, outcome, t: Math.round(t - meas.t0)};
+  if (j) Object.assign(r, {ok: j.ok, grade: j.grade, q: +j.q.toFixed(3), reason: j.reason, how: j.how, src: j.src, dur: Math.round(j.dur), pts: j.pts, f: j.f});
+  meas.results.push(r);
+  meas.phase = 'result'; meas.resultUntil = t + 1100;
+  const good = (T.kind === 'circle' && outcome === 'fire') || (T.kind !== 'circle' && outcome !== 'fire');
+  $('mSub').innerHTML = (good ? '<span class="pass">✓ ' : '<span class="fail">✗ ') + ({fire: '발동' + (j ? ` (${j.grade}, ${(j.dur / 1000).toFixed(2)}초)` : ''), reject: '다시' + (j && j.reason ? ': ' + j.reason : ''), timeout: '시간 끝', skip: '건너뜀'}[outcome]) + '</span>';
+}
+function onJudge(j, t) {
+  if (!meas.on || meas.phase !== 'go') return;
+  const T = TRIALS[meas.i];
+  if (j.silent) return;
+  if (T.kind === 'idle') { if (j.ok) finishTrial(t, j, 'fire'); return }
+  finishTrial(t, j, j.ok ? 'fire' : 'reject');
+}
+function measureTick(t) {
+  if (!meas.on) return;
+  if (camOn && fps) { meas.fpsSum += fps; meas.fpsN++ }
+  if (palmPx && hands.length) { meas.palmSum += palmPx; meas.palmN++ }
+  const T = TRIALS[meas.i];
+  let k = 0;
+  if (meas.phase === 'ready') {
+    k = (t - meas.t0) / 900;
+    if (t - meas.t0 >= 900) { meas.phase = 'go'; meas.t0 = t; $('mSub').textContent = T.sub || '지금!'; SFX.tick() }
+  } else if (meas.phase === 'go') {
+    k = 1 - (t - meas.t0) / T.ms;
+    if (br.needRelease && T.kind !== 'idle') $('mSub').textContent = '검지를 한 번 접었다가 다시 펴고 그려요';
+    else if (T.kind !== 'idle' && br.state === 'drawing') $('mSub').textContent = '그리는 중…';
+    if (t - meas.t0 >= T.ms && !(br.state === 'drawing' && br.stroke && br.stroke.startT != null)) finishTrial(t, null, 'timeout');
+  } else if (meas.phase === 'result') {
+    k = 0;
+    if (t >= meas.resultUntil) {
+      meas.i++;
+      if (meas.i >= TRIALS.length) { endMeasure(t); return }
+      beginTrial(t);
+    }
+  }
+  $('mBar').firstElementChild.style.width = Math.round(clamp(k, 0, 1) * 100) + '%';
+}
+function endMeasure(t) {
+  meas.on = false; $('mcard').hidden = true;
+  showResults();
+}
+function summary() {
+  const R = meas.results;
+  const C = R.filter(r => r.kind === 'circle' && r.outcome !== 'skip'), O = R.filter(r => r.kind !== 'circle' && r.outcome !== 'skip');
+  const cOK = C.filter(r => r.outcome === 'fire'), oBad = O.filter(r => r.outcome === 'fire');
+  const durs = cOK.map(r => r.dur).filter(d => d > 0);
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+  const grades = {'상': 0, '중': 0, '하': 0}; cOK.forEach(r => grades[r.grade]++);
+  const hows = {}; R.filter(r => r.how).forEach(r => hows[r.how] = (hows[r.how] || 0) + 1);
+  const reasons = {}; C.filter(r => r.outcome === 'reject').forEach(r => reasons[r.reason] = (reasons[r.reason] || 0) + 1);
+  return {
+    circleN: C.length, circleOK: cOK.length, rate: C.length ? cOK.length / C.length : 0,
+    otherN: O.length, falseN: oBad.length, falseRate: O.length ? oBad.length / O.length : 0,
+    durAvg: avg(durs), durMax: durs.length ? Math.max(...durs) : 0,
+    qAvg: avg(cOK.map(r => r.q)), grades, hows, reasons,
+    fps: meas.fpsN ? meas.fpsSum / meas.fpsN : 0, palm: meas.palmN ? meas.palmSum / meas.palmN : 0
+  };
+}
+function deviceInfo() {
+  const ua = navigator.userAgent;
+  const ios = (ua.match(/OS (\d+)_(\d+)/) || []).slice(1).join('.');
+  return {
+    기기: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '기타',
+    iOS: ios || '-', 화면: `${SW}×${SH} @${(window.devicePixelRatio || 1).toFixed(1)}x`,
+    카메라: camOn ? `${vid.videoWidth}×${vid.videoHeight}` : '없음(터치)', 추론: delegate || '-', 버전: VERSION, UA: ua
+  };
+}
+function showResults() {
+  const s = summary(), pct = v => Math.round(v * 100) + '%';
+  const pf = ok => ok ? '<span class="pass">통과</span>' : '<span class="fail">미달</span>';
+  $('rSum').innerHTML = `
+    <tr><th>항목</th><th>결과</th><th>기준</th></tr>
+    <tr><td>화부 성공률</td><td class="n">${s.circleOK}/${s.circleN} (${pct(s.rate)})</td><td>90% 이상 ${pf(s.circleN && s.rate >= 0.9)}</td></tr>
+    <tr><td>엉뚱한 발동</td><td class="n">${s.falseN}/${s.otherN} (${pct(s.falseRate)})</td><td>5% 이하 ${pf(s.otherN && s.falseRate <= 0.05)}</td></tr>
+    <tr><td>그리기 시작→발동</td><td class="n">평균 ${(s.durAvg / 1000).toFixed(2)}초<br>최대 ${(s.durMax / 1000).toFixed(2)}초</td><td>1.5초 이내 ${pf(s.durMax && s.durMax <= 1500)}</td></tr>
+    <tr><td>획 점수 평균</td><td class="n">${s.qAvg.toFixed(2)}</td><td>상 ${s.grades['상']} · 중 ${s.grades['중']} · 하 ${s.grades['하']}</td></tr>
+    <tr><td>끝낸 방법</td><td colspan="2">${Object.entries(s.hows).map(([k, v]) => k + ' ' + v).join(' · ') || '-'}</td></tr>
+    <tr><td>화부 실패 이유</td><td colspan="2">${Object.entries(s.reasons).map(([k, v]) => k + ' ' + v).join(' · ') || '없음'}</td></tr>
+    <tr><td>프레임 속도</td><td class="n">${s.fps ? s.fps.toFixed(1) + ' fps' : '-'}</td><td>손바닥 ${s.palm ? Math.round(s.palm) + 'px' : '-'}</td></tr>`;
+  const th = $('thumbs'); th.innerHTML = '';
+  meas.results.forEach(r => {
+    const fig = document.createElement('figure'), c = document.createElement('canvas');
+    c.width = c.height = 96; fig.appendChild(c);
+    const good = (r.kind === 'circle' && r.outcome === 'fire') || (r.kind !== 'circle' && r.outcome !== 'fire');
+    const cap = document.createElement('div');
+    cap.textContent = `${r.i}. ${r.outcome === 'fire' ? '발동 ' + r.grade : r.outcome === 'reject' ? '다시' : r.outcome === 'timeout' ? '시간 끝' : '건너뜀'}`;
+    cap.style.color = good ? '#1f6b34' : '#a3261a';
+    fig.appendChild(cap); th.appendChild(fig);
+    drawThumb(c, r.pts, r.outcome === 'fire' ? '#c0261d' : '#1d1510');
+  });
+  $('rTrials').innerHTML = '<tr><th>#</th><th>과제</th><th>결과</th></tr>' + meas.results.map(r => `<tr><td>${r.i}</td><td>${r.text}</td><td>${r.outcome === 'fire' ? '발동 ' + r.grade + ' ' + (r.dur / 1000).toFixed(2) + '초' : r.outcome === 'reject' ? '다시: ' + r.reason : r.outcome === 'timeout' ? '시간 끝' : '건너뜀'}${r.q != null ? ' · 점수 ' + r.q.toFixed(2) : ''}${r.how ? ' · ' + r.how : ''}</td></tr>`).join('');
+  const d = deviceInfo();
+  $('rDev').textContent = Object.entries(d).map(([k, v]) => k + ': ' + v).join('\n');
+  $('resOv').hidden = false;
+}
+function drawThumb(c, pts, col) {
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, c.width, c.height);
+  if (!pts || pts.length < 2) { x.fillStyle = '#9c8c70'; x.font = '12px sans-serif'; x.textAlign = 'center'; x.fillText('획 없음', 48, 52); return }
+  const b = bbox(pts), s = 80 / Math.max(b.w, b.h, 1);
+  x.strokeStyle = col; x.lineWidth = 3; x.lineCap = x.lineJoin = 'round';
+  x.beginPath();
+  pts.forEach((p, i) => { const px = 48 + (p.x - b.cx) * s, py = 48 + (p.y - b.cy) * s; i ? x.lineTo(px, py) : x.moveTo(px, py) });
+  x.stroke();
+  x.fillStyle = '#2f7d46'; x.beginPath(); x.arc(48 + (pts[0].x - b.cx) * s, 48 + (pts[0].y - b.cy) * s, 4, 0, 7); x.fill();
+}
+function resultText() {
+  const s = summary(), d = deviceInfo();
+  const lines = [`전우치 화부 측정 v${VERSION} ${new Date().toISOString()}`,
+    `화부 성공 ${s.circleOK}/${s.circleN} (${Math.round(s.rate * 100)}%) 기준 90%`,
+    `엉뚱한 발동 ${s.falseN}/${s.otherN} (${Math.round(s.falseRate * 100)}%) 기준 5%`,
+    `시작→발동 평균 ${(s.durAvg / 1000).toFixed(2)}s 최대 ${(s.durMax / 1000).toFixed(2)}s 기준 1.5s`,
+    `점수 평균 ${s.qAvg.toFixed(2)} 상${s.grades['상']} 중${s.grades['중']} 하${s.grades['하']}`,
+    `끝낸 방법 ${JSON.stringify(s.hows)} 실패 이유 ${JSON.stringify(s.reasons)}`,
+    `fps ${s.fps.toFixed(1)} 손바닥 ${Math.round(s.palm)}px`, ''];
+  meas.results.forEach(r => {
+    const f = r.f || {};
+    lines.push(`${r.i}. [${r.kind}] ${r.text} → ${r.outcome}${r.grade ? ' ' + r.grade : ''}${r.reason ? ' (' + r.reason + ')' : ''}${r.how ? ' 끝:' + r.how : ''}${r.src ? ' 입력:' + r.src : ''}` +
+      (r.q != null ? ` q=${r.q} dur=${r.dur}ms sweep=${(f.sweep || 0).toFixed(0)} gap=${(f.gap || 0).toFixed(2)} rs=${(f.rs || 0).toFixed(3)} ar=${(f.ar || 0).toFixed(2)} cons=${(f.cons || 0).toFixed(2)} s1=${(f.s1 || 0).toFixed(3)} diam=${Math.round(f.diam || 0)}` : ''));
+  });
+  lines.push('', ...Object.entries(d).map(([k, v]) => k + ': ' + v));
+  return lines.join('\n');
+}
+
+// ───────────── 그리기 ─────────────
+function drawBackground() {
+  ctx.fillStyle = '#efe3c6'; ctx.fillRect(0, 0, SW, SH);
+  if (camOn && vid.videoWidth && vid.readyState >= 2) {
+    const R = coverRect();
+    const w = 96, h = Math.max(1, Math.round(96 * R.H / R.W));
+    if (small.width !== w || small.height !== h) { small.width = w; small.height = h }
+    sctx.save(); sctx.translate(w, 0); sctx.scale(-1, 1); sctx.drawImage(vid, 0, 0, w, h); sctx.restore();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(small, R.ox, R.oy, R.W * R.s, R.H * R.s);
+    ctx.globalAlpha = 0.66; ctx.fillStyle = hanji || '#efe3c6'; ctx.fillRect(0, 0, SW, SH); ctx.globalAlpha = 1;
+  } else {
+    ctx.fillStyle = hanji || '#efe3c6'; ctx.fillRect(0, 0, SW, SH);
+  }
+  // 손이 잘 읽히는 가운데 70% 영역 모서리
+  const mx = SW * 0.15, my = SH * 0.15, L = VMIN * 0.06;
+  ctx.strokeStyle = 'rgba(60,40,25,.25)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  [[mx, my, 1, 1], [SW - mx, my, -1, 1], [mx, SH - my, 1, -1], [SW - mx, SH - my, -1, -1]].forEach(([x, y, sx, sy]) => {
+    ctx.beginPath(); ctx.moveTo(x + sx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * L); ctx.stroke();
+  });
+}
+function drawScarecrow(s, t) {
+  const h = s.h, sway = Math.sin(t / 700 + s.phase) * 0.04;
+  let a = 1, fall = 0, sc = 1;
+  if (s.state === 'in') { const k = clamp((t - s.t0) / 400, 0, 1); sc = 0.6 + 0.4 * k; a = k }
+  if (s.state === 'burn') { const k = clamp((t - s.t0) / 1300, 0, 1); fall = k * k * 1.3; a = 1 - clamp((k - 0.6) / 0.4, 0, 1) }
+  const hitK = clamp(1 - (t - s.hitT) / 250, 0, 1);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.translate(s.x + Math.sin(t / 30) * hitK * h * 0.04, s.y);
+  ctx.rotate(sway + fall * (s.phase > 3 ? 1 : -1));
+  ctx.scale(sc, sc);
+  const dark = s.scorch;
+  const mix = (c1, c2, k) => `rgb(${c1.map((v, i) => Math.round(lerp(v, c2[i], k))).join(',')})`;
+  // 그림자
+  ctx.fillStyle = 'rgba(40,25,10,.18)'; ctx.beginPath(); ctx.ellipse(0, 0, h * 0.28, h * 0.05, 0, 0, 7); ctx.fill();
+  // 기둥
+  ctx.strokeStyle = mix([110, 72, 40], [40, 25, 15], dark); ctx.lineWidth = h * 0.05; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -h * 0.82); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-h * 0.36, -h * 0.62); ctx.lineTo(h * 0.36, -h * 0.6); ctx.stroke();
+  // 짚 몸통
+  const straw = mix([214, 178, 96], [70, 50, 30], dark);
+  ctx.fillStyle = straw;
+  ctx.beginPath(); ctx.moveTo(-h * 0.2, -h * 0.66); ctx.lineTo(h * 0.2, -h * 0.66); ctx.lineTo(h * 0.27, -h * 0.2); ctx.lineTo(-h * 0.27, -h * 0.2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = mix([160, 120, 50], [40, 28, 15], dark); ctx.lineWidth = 1.5;
+  for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * h * 0.05, -h * 0.64); ctx.lineTo(i * h * 0.075, -h * 0.21); ctx.stroke() }
+  // 허리끈과 기운 천 조각
+  ctx.fillStyle = mix([150, 40, 30], [50, 20, 15], dark); ctx.fillRect(-h * 0.23, -h * 0.42, h * 0.46, h * 0.05);
+  ctx.fillStyle = mix([70, 100, 140], [30, 30, 30], dark); ctx.fillRect(h * 0.04, -h * 0.34, h * 0.1, h * 0.08);
+  // 팔 끝 짚
+  ctx.fillStyle = straw;
+  [-1, 1].forEach(d => { ctx.beginPath(); ctx.moveTo(d * h * 0.33, -h * 0.64); ctx.lineTo(d * h * 0.45, -h * 0.68); ctx.lineTo(d * h * 0.45, -h * 0.54); ctx.closePath(); ctx.fill() });
+  // 머리
+  ctx.fillStyle = mix([226, 200, 140], [80, 60, 40], dark);
+  ctx.beginPath(); ctx.arc(0, -h * 0.78, h * 0.12, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2a1c12';
+  ctx.beginPath(); ctx.arc(-h * 0.04, -h * 0.79, h * 0.014, 0, 7); ctx.arc(h * 0.04, -h * 0.79, h * 0.014, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#2a1c12'; ctx.lineWidth = 2; ctx.beginPath();
+  if (t - s.hitT < 900 || s.state === 'burn') ctx.arc(0, -h * 0.73, h * 0.025, 0, 7); else ctx.arc(0, -h * 0.75, h * 0.035, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+  // 삿갓
+  ctx.fillStyle = mix([190, 150, 80], [60, 45, 30], dark);
+  ctx.beginPath(); ctx.moveTo(-h * 0.22, -h * 0.84); ctx.quadraticCurveTo(0, -h * 1.04, h * 0.22, -h * 0.84); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+  // 불타는 중
+  if (s.state === 'burn' || (s.scorch > 0 && t - s.hitT < 600)) {
+    const n = s.state === 'burn' ? 3 : 1;
+    for (let i = 0; i < n; i++) parts.push({x: s.x + (Math.random() - 0.5) * h * 0.4, y: s.y - h * (0.2 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 20, vy: -VMIN * (0.15 + Math.random() * 0.2), life: 0, max: 400 + Math.random() * 400, r: h * (0.03 + Math.random() * 0.04), kind: 'fire'});
+  }
+  // 체력
+  if (s.state === 'stand' && s.hp < s.maxHp) {
+    ctx.fillStyle = 'rgba(30,20,10,.5)'; ctx.fillRect(s.x - h * 0.25, s.y + h * 0.06, h * 0.5, 5);
+    ctx.fillStyle = '#d9472b'; ctx.fillRect(s.x - h * 0.25, s.y + h * 0.06, h * 0.5 * clamp(s.hp / s.maxHp, 0, 1), 5);
+  }
+}
+function inkPath(pts, w, col, alpha = 1) {
+  if (pts.length < 2) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineCap = ctx.lineJoin = 'round';
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const sp = dist(a, b) / Math.max(1, (b.t || 0) - (a.t || 0) || 16);
+    ctx.lineWidth = w * clamp(1.15 - sp / (VMIN * 0.004), 0.55, 1.15);
+    ctx.beginPath();
+    if (i > 1) { const z = pts[i - 2]; ctx.moveTo((z.x + a.x) / 2, (z.y + a.y) / 2); ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2) }
+    else { ctx.moveTo(a.x, a.y); ctx.lineTo((a.x + b.x) / 2, (a.y + b.y) / 2) }
+    ctx.stroke();
+  }
+  const e = pts[pts.length - 1], p = pts[pts.length - 2];
+  ctx.beginPath(); ctx.moveTo((p.x + e.x) / 2, (p.y + e.y) / 2); ctx.lineTo(e.x, e.y); ctx.stroke();
+  ctx.restore();
+}
+function drawStroke(t) {
+  const s = br.stroke;
+  if (!s) return;
+  const w = clamp(VMIN * 0.018, 6, 16);
+  if (s.startT != null) {
+    inkPath(s.pts, w * 2.2, 'rgba(40,25,15,.12)');
+    inkPath(s.pts, w, '#1d1510', 0.92);
+    // 닫힘 안내: 시작점 표시
+    const p0 = s.pts[0];
+    ctx.strokeStyle = 'rgba(192,38,29,.55)'; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.arc(p0.x, p0.y, w * 1.6, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function drawFades(t) {
+  const w = clamp(VMIN * 0.018, 6, 16);
+  fades = fades.filter(f => t - f.t0 < 1000);
+  for (const f of fades) {
+    const k = (t - f.t0) / 1000;
+    inkPath(f.pts, w * (1 + k * 3), 'rgba(40,25,15,1)', 0.25 * (1 - k));
+    inkPath(f.pts, w * (1 + k), '#1d1510', 0.85 * (1 - k));
+  }
+}
+function drawTalismans(t) {
+  talismans = talismans.filter(T => t - T.t0 < 900);
+  for (const T of talismans) {
+    const age = t - T.t0;
+    if (!T.fired && age >= 200) fireFrom(T, t);
+    const pop = clamp(age / 120, 0, 1), burnK = clamp((age - 150) / 600, 0, 1);
+    const x0 = T.x - T.w / 2, y0 = T.y - T.h / 2;
+    const burnY = y0 + T.h * (1 - burnK);
+    ctx.save();
+    ctx.translate(T.x, T.y); ctx.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop); ctx.translate(-T.x, -T.y);
+    ctx.beginPath(); ctx.rect(x0 - 4, y0 - 4, T.w + 8, burnY - y0 + 4); ctx.clip();
+    ctx.globalAlpha = pop;
+    ctx.fillStyle = '#f2c94c'; ctx.fillRect(x0, y0, T.w, T.h);
+    ctx.strokeStyle = '#b8862a'; ctx.lineWidth = 2; ctx.strokeRect(x0 + 4, y0 + 4, T.w - 8, T.h - 8);
+    inkPath(T.pts, clamp(VMIN * 0.016, 5, 14), '#c0261d', 1);
+    ctx.restore();
+    if (burnK > 0 && burnK < 1) {
+      const g = ctx.createLinearGradient(0, burnY - 10, 0, burnY + 6);
+      g.addColorStop(0, 'rgba(255,200,60,0)'); g.addColorStop(0.6, 'rgba(255,120,30,.95)'); g.addColorStop(1, 'rgba(60,20,5,.9)');
+      ctx.fillStyle = g; ctx.fillRect(x0, burnY - 10, T.w, 16);
+      for (let i = 0; i < 3; i++) parts.push({x: x0 + Math.random() * T.w, y: burnY, vx: (Math.random() - 0.5) * 40, vy: -VMIN * (0.2 + Math.random() * 0.3), life: 0, max: 300 + Math.random() * 300, r: VMIN * (0.006 + Math.random() * 0.01), kind: Math.random() < 0.75 ? 'fire' : 'ash'});
+    }
+  }
+}
+function drawFireballs(t) {
+  fireballs = fireballs.filter(F => {
+    const k = clamp((t - F.t0) / F.dur, 0, 1), e = k * k * (3 - 2 * k);
+    const mx = (F.x0 + F.tx) / 2, my = (F.y0 + F.ty) / 2, dx = F.ty - F.y0, dy = -(F.tx - F.x0), dl = Math.hypot(dx, dy) || 1;
+    const cx = mx + dx / dl * F.arc, cy = my + dy / dl * F.arc;
+    F.x = (1 - e) * (1 - e) * F.x0 + 2 * (1 - e) * e * cx + e * e * F.tx;
+    F.y = (1 - e) * (1 - e) * F.y0 + 2 * (1 - e) * e * cy + e * e * F.ty;
+    const r = VMIN * 0.035 * (0.8 + 0.3 * GRADE[F.grade]);
+    for (let i = 0; i < 3; i++) parts.push({x: F.x, y: F.y, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60 - 20, life: 0, max: 250 + Math.random() * 250, r: r * (0.4 + Math.random() * 0.4), kind: 'fire'});
+    const g = ctx.createRadialGradient(F.x, F.y, 0, F.x, F.y, r * 1.8);
+    g.addColorStop(0, 'rgba(255,250,210,1)'); g.addColorStop(0.35, 'rgba(255,190,60,.95)'); g.addColorStop(0.7, 'rgba(230,70,20,.6)'); g.addColorStop(1, 'rgba(200,40,10,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(F.x, F.y, r * 1.8, 0, 7); ctx.fill();
+    if (k >= 1) {
+      if (F.target && (F.target.state === 'stand' || F.target.state === 'in')) hitScarecrow(F.target, F.grade, t);
+      else burst(F.x, F.y, 18, VMIN * 0.7);
+      return false;
+    }
+    return true;
+  });
+}
+function drawParts(t, dt) {
+  const ds = dt / 1000;
+  parts = parts.filter(p => (p.life += dt) < p.max);
+  if (parts.length > 700) parts.splice(0, parts.length - 700);
+  ctx.save(); ctx.globalCompositeOperation = 'source-over';
+  for (const p of parts) {
+    p.x += p.vx * ds; p.y += p.vy * ds; p.vx *= 0.96; p.vy = p.vy * 0.96 - (p.kind === 'fire' ? VMIN * 0.25 * ds : -VMIN * 0.05 * ds);
+    const k = p.life / p.max;
+    if (p.kind === 'fire') {
+      ctx.fillStyle = k < 0.3 ? `rgba(255,${220 - k * 200},80,${1 - k})` : `rgba(${240 - k * 80},${110 - k * 80},20,${(1 - k) * 0.85})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.6), 0, 7); ctx.fill();
+    } else {
+      ctx.fillStyle = p.kind === 'ash' ? `rgba(40,30,25,${(1 - k) * 0.8})` : `rgba(70,60,50,${(1 - k) * 0.35})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + k), 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawFloats(t) {
+  floats = floats.filter(f => t - f.t0 < f.life);
+  for (const f of floats) {
+    const k = (t - f.t0) / f.life;
+    ctx.save(); ctx.globalAlpha = 1 - clamp((k - 0.6) / 0.4, 0, 1);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const size = f.big ? VMIN * 0.075 : VMIN * 0.05;
+    ctx.font = `700 ${size}px AppleMyungjo, "Apple Myungjo", "Nanum Myeongjo", Batang, serif`;
+    const y = f.y - k * VMIN * 0.06;
+    if (!f.ink) { ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,20,10,.75)'; ctx.strokeText(f.text, f.x, y) }
+    ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, y);
+    if (f.sub) { ctx.font = `600 ${VMIN * 0.032}px system-ui, sans-serif`; ctx.fillStyle = '#5a3a22'; ctx.fillText(f.sub, f.x, y + size * 0.8) }
+    ctx.restore();
+  }
+}
+function drawHands(t) {
+  for (const h of hands) {
+    const drawing = br.state === 'drawing' && br.owner === h.key && br.src === 'hand';
+    [4, 8, 12, 16, 20].forEach(i => {
+      const p = i === 8 ? h.tip : h.P[i];
+      const r = i === 8 ? (drawing ? 9 : 7) : 5;
+      ctx.fillStyle = i === 8 && drawing ? '#c0261d' : i === 8 && h.pose === 'point' ? 'rgba(192,38,29,.7)' : 'rgba(29,21,16,.78)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+    });
+    if (drawing) {
+      ctx.strokeStyle = 'rgba(192,38,29,.5)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(h.tip.x, h.tip.y, 15 + Math.sin(t / 90) * 2, 0, 7); ctx.stroke();
+    }
+  }
+}
+function updateScarecrows(t) {
+  scarecrows.forEach((s, i) => {
+    if (!s) return;
+    if (s.state === 'in' && t - s.t0 > 400) s.state = 'stand';
+    if (s.state === 'burn' && t - s.t0 > 1300) { s.state = 'gone'; s.t0 = t }
+    if (s.state === 'gone' && t - s.t0 > 700) scarecrows[i] = spawnScarecrow(i, t, scarecrows.length);
+  });
+}
+function setHint(t) {
+  let msg = '';
+  if (hintUntil && t < hintUntil) msg = hintText;
+  else if (game.mode === 'play' || game.mode === 'measure') {
+    if (calib.on) msg = '';
+    else if (br.state === 'drawing') msg = br.stroke && br.stroke.startT != null ? '동그라미를 한 바퀴! 끝을 처음 자리에 이어요' : (br.src === 'touch' ? '그려요' : '붓이 켜졌어요. 동그라미를 그려요');
+    else if (camOn && !hands.length && t - lastHandT > CFG.LOST_HINT_MS) msg = '손을 화면 가운데에 보여 주세요';
+    else if (br.needRelease) msg = '검지를 한 번 접었다 펴면 새 부적';
+    else if (camOn) msg = '검지만 펴면 붓이 켜져요';
+    else msg = '손가락이나 마우스로 동그라미를 그려요';
+  }
+  const el = $('hint');
+  if (el.textContent !== msg) el.textContent = msg;
+}
+function dbgText(t) {
+  const h = hands.find(x => x.key === br.owner) || hands[0];
+  const j = br.lastJudge, f = (j && j.f) || {};
+  const s = br.stroke;
+  let live = '';
+  if (s && s.pts.length > 5 && s.startT != null) { const w = sweepInfo(s.pts); live = `\n지금 획: 점 ${s.pts.length} 회전 ${w.sweep.toFixed(0)}° 틈 ${w.gap.toFixed(2)}` }
+  return `v${VERSION} ${camOn ? (delegate || '?') + ' ' + fps.toFixed(1) + 'fps' : '터치'} 손 ${hands.length} 손바닥 ${Math.round(palmPx)}px\n` +
+    (h ? `손가락(엄검중약새) ${h.ext.map(v => v.toFixed(2)).join(' ')}  자세 ${h.pose}\n` : '손 없음\n') +
+    `붓 ${br.state}${br.needRelease ? ' (접기 대기)' : ''}${live}\n` +
+    (j ? `지난 획: ${j.silent ? '짧음' : j.ok ? '발동 ' + j.grade : '다시 ' + j.reason} 끝:${j.how} ${(j.dur / 1000).toFixed(2)}s\n` +
+      ` 점수 ${j.q.toFixed(2)} 1$ ${(f.s1 || 0).toFixed(2)} 둥긂 ${(f.rs || 0).toFixed(3)} 회전 ${(f.sweep || 0).toFixed(0)}° 틈 ${(f.gap || 0).toFixed(2)}\n 납작 ${(f.ar || 0).toFixed(2)} 한방향 ${(f.cons || 0).toFixed(2)} 지름 ${Math.round(f.diam || 0)}/${Math.round(f.minDiam || 0)}px` : '');
+}
+function render(t, dt) {
+  ctx.save();
+  if (game.shake > 0) { const a = game.shake * VMIN * 0.02; ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a); game.shake = Math.max(0, game.shake - dt / 400) }
+  drawBackground();
+  scarecrows.forEach(s => s && s.state !== 'gone' && drawScarecrow(s, t));
+  drawFades(t);
+  drawTalismans(t);
+  drawStroke(t);
+  drawFireballs(t);
+  drawParts(t, dt);
+  drawFloats(t);
+  drawHands(t);
+  ctx.restore();
+  // 손가락으로 그릴 때 손끝 표시
+  if (br.state === 'drawing' && br.src === 'touch' && br.stroke) {
+    const p = br.stroke.pts[br.stroke.pts.length - 1];
+    ctx.fillStyle = '#c0261d'; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 7); ctx.fill();
+  }
+}
+let manual = false, dbgOn = false;
+function frame(t) {
+  const dt = clamp(t - (lastT || t), 0, 100); lastT = t;
+  if (!game.paused) {
+    if (camOn && !manual) detect(t);
+    if (br.state === 'drawing' && br.stroke) {
+      const s = br.stroke;
+      brushSound(s.startT != null ? clamp(s.speed / (VMIN * 0.0015), 0, 1) : 0, s.len / Math.max(1, VMIN));
+      // 손 추론이 없는 프레임에도 멈춤·놓침 판정
+      if (br.src === 'hand' && camOn && !manual && t - lastHandT > CFG.LOST_JUDGE_MS) endStroke(t, '손 놓침');
+    }
+    updateScarecrows(t);
+    measureTick(t);
+  }
+  render(t, game.paused ? 0 : dt);
+  setHint(t);
+  $('score').textContent = game.score;
+  $('hits').textContent = '맞힘 ' + game.hits;
+  if (dbgOn) $('dbgBox').textContent = dbgText(t);
+}
+function loop(t) { if (!manual) frame(t); requestAnimationFrame(loop) }
+
+// ───────────── 손가락·마우스로 그리기 ─────────────
+cv.addEventListener('pointerdown', e => {
+  if (game.mode === 'menu' || game.paused || calib.on) return;
+  if (br.state === 'drawing') return;
+  unlockAudio();
+  cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+  const t = now();
+  br.state = 'drawing'; br.src = 'touch'; br.owner = null; br.needRelease = false;
+  br.stroke = newStroke(t, {x: e.clientX, y: e.clientY}, 'touch', VMIN * 0.12);
+});
+cv.addEventListener('pointermove', e => {
+  if (br.state !== 'drawing' || br.src !== 'touch') return;
+  const t = now();
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of evs) addPoint(br.stroke, {x: ev.clientX, y: ev.clientY}, t);
+  strokeChecks(t);
+});
+const touchEnd = () => { if (br.state === 'drawing' && br.src === 'touch') endStroke(now(), '손 뗌') };
+cv.addEventListener('pointerup', touchEnd);
+cv.addEventListener('pointercancel', touchEnd);
+
+// ───────────── 시작·버튼 ─────────────
+function resetPlay(t = now()) {
+  game.score = 0; game.hits = 0; game.casts = 0; game.fails = 0;
+  parts = []; fireballs = []; talismans = []; fades = []; floats = [];
+  br.state = 'idle'; br.stroke = null; br.needRelease = false; br.lastJudge = null;
+  layoutScarecrows(t);
+}
+function startPlay() {
+  game.mode = 'play'; game.paused = false; resetPlay();
+  $('startOv').hidden = true; $('resOv').hidden = true;
+  $('fireBtn').hidden = camOn;
+}
+const loadMsg = t => { $('loadMsg').textContent = t };
+let starting = false;
+async function tryCamera() {
+  try { await startCamera(loadMsg); loadMsg(''); return true }
+  catch (e) {
+    console.warn(e);
+    const msg = e && e.name === 'NotAllowedError' ? '카메라 권한이 거부됐어요' : (e && e.message ? e.message : '카메라를 켜지 못했어요');
+    toast(msg + '. 손가락이나 마우스로 그려서 해 볼 수 있어요.', 4500);
+    stopCamera(); loadMsg(''); return false;
+  }
+}
+$('startCam').addEventListener('click', async () => {
+  if (starting) return; starting = true; unlockAudio();
+  const ok = await tryCamera();
+  starting = false;
+  startPlay();
+  if (ok) startCalib(() => {});
+});
+$('startTouch').addEventListener('click', () => { unlockAudio(); stopCamera(); startPlay() });
+$('startMeasure').addEventListener('click', async () => {
+  if (starting) return; starting = true; unlockAudio();
+  const ok = camOn || await tryCamera();
+  starting = false;
+  $('startOv').hidden = true; $('fireBtn').hidden = true;
+  game.mode = 'measure'; resetPlay();
+  if (ok) startCalib(() => startMeasure(now())); else startMeasure(now());
+});
+$('calSkip').addEventListener('click', () => { br.needRelease = false; endCalib() });
+$('fireBtn').addEventListener('click', () => {
+  unlockAudio();
+  // 버튼 연습: 화면 가운데 아래에 깔끔한 동그라미를 그린 것으로 침
+  const t = now(), r = VMIN * 0.1, cx = SW / 2, cy = SH * 0.68;
+  const pts = Array.from({length: 40}, (_, i) => { const a = -Math.PI / 2 + i / 39 * Math.PI * 2 * 0.97; return {x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), t: t - 600 + i * 15} });
+  const j = judge(pts, VMIN * 0.12, VMIN); j.pts = pts; j.how = '버튼'; j.src = 'button'; j.dur = 0;
+  if (j.ok) cast(j, t);
+});
+$('dbgBtn').addEventListener('click', () => { dbgOn = !dbgOn; $('dbgBox').hidden = !dbgOn });
+$('sndBtn').addEventListener('click', () => { unlockAudio(); soundOn = !soundOn; $('sndBtn').textContent = soundOn ? '🔊' : '🔇'; if (!soundOn) brushSound(0, 0) });
+function toMenu() {
+  meas.on = false; $('mcard').hidden = true; $('resOv').hidden = true;
+  if (calib.on) { calib.onDone = null; endCalib() }
+  game.mode = 'menu'; br.state = 'idle'; br.stroke = null; brushSound(0, 0);
+  stopCamera(); $('fireBtn').hidden = true;
+  $('bestTxt').textContent = game.best ? '최고 점수 ' + game.best : '';
+  $('startOv').hidden = false;
+}
+$('menuBtn').addEventListener('click', toMenu);
+$('mStop').addEventListener('click', () => { if (meas.results.length) endMeasure(now()); else toMenu() });
+$('mSkip').addEventListener('click', () => { if (meas.on && meas.phase !== 'result') finishTrial(now(), null, 'skip') });
+$('rCopy').addEventListener('click', async () => {
+  const txt = resultText();
+  try { await navigator.clipboard.writeText(txt); toast('결과를 복사했어요') }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('결과를 복사했어요') } catch (e2) { toast('복사하지 못했어요') }
+    ta.remove();
+  }
+});
+$('rAgain').addEventListener('click', () => { $('resOv').hidden = true; startMeasure(now()) });
+$('rExit').addEventListener('click', toMenu);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { brushSound(0, 0) } });
+
+$('ver').textContent = 'v' + VERSION;
+$('bestTxt').textContent = game.best ? '최고 점수 ' + game.best : '';
+resize(); makeHanji(); layoutScarecrows();
+requestAnimationFrame(loop);
+
+// 시험용 손잡이
+window.__jw = {
+  CFG, game, br, meas, calib, TRIALS, judge, extensions, poseOf, sweepInfo, summary, resultText,
+  get scarecrows() { return scarecrows }, get hands() { return hands }, get camOn() { return camOn },
+  get fireballs() { return fireballs }, get talismans() { return talismans },
+  setManual(v) { manual = v }, frame, onHands, startPlay, startMeasure, startCalib, endCalib, toMenu, now,
+  setCam(v, w = 640, h = 480) { camOn = v; Object.defineProperty(vid, 'videoWidth', {value: w, configurable: true}); Object.defineProperty(vid, 'videoHeight', {value: h, configurable: true}) },
+  view() { return {SW, SH, VMIN} }
+};
+</script>
+</body>
+</html>
