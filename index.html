@@ -363,10 +363,12 @@
   .mp-dots i.ng{background:var(--vermilion)}
   .mp-dots i.now{background:var(--gold);box-shadow:0 0 8px rgba(243,207,149,.8)}
   .mp-main{display:flex;align-items:center;gap:12px;margin-top:8px}
-  .mp-kan{flex:0 0 58px;height:58px;border-radius:16px;display:grid;place-items:center;
+  .mp-kan{flex:0 0 78px;height:78px;border-radius:16px;position:relative;overflow:hidden;
     font-family:var(--serif);font-size:33px;color:var(--gold);
     border:1px solid rgba(243,207,149,.35);
     background:radial-gradient(circle at 50% 30%,rgba(243,207,149,.18),rgba(243,207,149,.02))}
+  .mp-kan canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .mp-kan b{position:absolute;left:6px;top:3px;font-size:15px;font-weight:700;text-shadow:0 1px 4px #000}
   .mp-body{flex:1;min-width:0}
   .mp-name{font-size:15px;font-weight:800}
   .mp-name small{font-size:10px;color:var(--gold);font-weight:600;margin-left:6px;letter-spacing:.06em}
@@ -379,6 +381,34 @@
   .mp-bar i{display:block;height:100%;width:0;background:var(--chakra);border-radius:3px}
   .mp-bar.prep i{background:var(--gold)}
   .measurebtn{border-color:rgba(127,233,255,.35)!important;color:var(--chakra)!important}
+  .handbtn{border-color:rgba(243,207,149,.35)!important;color:var(--gold)!important}
+  /* 3D 손 모양 */
+  #handScreen{z-index:26}
+  .hcard{padding:18px 16px 16px}
+  .hcard h2{margin:0;font-family:var(--serif);font-size:20px;letter-spacing:.1em}
+  .hcard .hsub{margin:4px 0 0;font-size:8.5px;letter-spacing:.28em;color:var(--dim2)}
+  .hclose{position:absolute;top:14px;right:14px}
+  .hview{position:relative;width:100%;max-width:min(360px,48vh);aspect-ratio:1/1;margin:12px auto 0;border-radius:18px;
+    border:1px solid var(--line);touch-action:none;cursor:grab;overflow:hidden;
+    background:radial-gradient(circle at 50% 42%,rgba(127,233,255,.09),rgba(127,233,255,0) 68%)}
+  .hview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hhint{position:absolute;left:0;right:0;bottom:8px;font-size:10px;color:var(--dim2);pointer-events:none;letter-spacing:.04em}
+  .hseg{display:inline-flex;margin-top:10px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .hseg button{border:none;background:none;color:var(--dim);font-family:var(--sans);font-size:11.5px;font-weight:700;padding:7px 12px;cursor:pointer}
+  .hseg button.on{background:rgba(243,207,149,.14);color:var(--gold)}
+  .hname{margin-top:10px;font-size:16px;font-weight:800}
+  .hname small{font-size:10px;color:var(--gold);font-weight:600;margin-left:6px;letter-spacing:.06em}
+  .hdesc{margin-top:4px;font-size:12px;line-height:1.55;color:var(--dim)}
+  .hlegend{display:flex;gap:14px;justify-content:center;margin-top:7px;font-size:10.5px;color:var(--dim2)}
+  .hlegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .htabs{display:flex;gap:6px;justify-content:center;margin-top:12px}
+  .htabs button{flex:1;max-width:58px;padding:7px 0 6px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--text);font-family:var(--serif);font-size:18px;cursor:pointer}
+  .htabs button span{display:block;font-family:var(--sans);font-size:9.5px;color:var(--dim);margin-top:2px}
+  .htabs button.on{border-color:rgba(243,207,149,.6);background:rgba(243,207,149,.13);color:var(--gold)}
+  .srow{cursor:pointer}
+  .s3d{display:inline-block;margin-top:6px;font-size:10px;font-weight:700;color:var(--gold);letter-spacing:.04em;
+    border:1px solid rgba(243,207,149,.35);border-radius:8px;padding:3px 8px}
 
   /* measure result */
   .mcard{width:min(440px,100%);padding:16px 13px 12px;text-align:left}
@@ -489,7 +519,7 @@
   <div class="mpanel" id="measurePanel" aria-live="polite">
     <div class="mp-top"><span id="mpProg">측정 준비</span><span class="mp-dots" id="mpDots"></span></div>
     <div class="mp-main">
-      <div class="mp-kan" id="mpKan">印</div>
+      <div class="mp-kan"><canvas id="mpHand" aria-hidden="true"></canvas><b id="mpKan">印</b></div>
       <div class="mp-body"><div class="mp-name" id="mpName"></div><div class="mp-desc" id="mpDesc"></div></div>
     </div>
     <div class="mp-msg" id="mpMsg"></div>
@@ -508,6 +538,21 @@
 
 <div id="toast"></div>
 
+<div id="handScreen" class="overlay hidden">
+  <div class="card hcard">
+    <button id="hClose" class="closebtn hclose" type="button" aria-label="닫기">✕</button>
+    <h2>인 모양 · 3D</h2>
+    <p class="hsub">HOW TO FORM EACH SEAL</p>
+    <div class="hview" id="hView"><canvas id="hCanvas"></canvas><div class="hhint">손가락으로 끌어서 돌려 보세요</div></div>
+    <div class="hseg"><button id="hMirror" class="on" type="button">거울로 보기</button><button id="hSelf" type="button">내 눈으로 보기</button></div>
+    <div class="hname" id="hName"></div>
+    <div class="hdesc" id="hDesc"></div>
+    <div class="hlegend"><span><i style="background:#ff965a"></i>오른손</span><span><i style="background:#6ec8ff"></i>왼손</span></div>
+    <div class="htabs" id="hTabs"></div>
+    <button id="hDone" class="ghost" type="button">닫기</button>
+  </div>
+</div>
+
 <div id="startScreen" class="overlay">
   <div class="card">
     <div class="kanji-strip"><span>寅</span><span>午</span><span>未</span><span>巳</span><span>亥</span><span>子</span></div>
@@ -521,6 +566,7 @@
     <div class="seqshow"><i>巳</i><i>未</i><i>寅</i><u>→ 火遁 · 호화구의 술</u></div>
     <button id="camBtn" class="primary" type="button">카메라로 수련 시작</button>
     <button id="measureBtn" class="ghost measurebtn" type="button">📊 인식 측정 모드 (인 6종 × 5회)</button>
+    <button id="handBtn" class="ghost handbtn" type="button">🖐 인 모양 3D로 보기</button>
     <button id="demoBtn" class="ghost" type="button">카메라 없이 연습 (인 버튼)</button>
     <p class="note">카메라는 <b>‘시작’을 누른 뒤에만</b> 켜지고, 영상은 기기 밖으로 전송되지 않습니다.<br>아이폰은 HTTPS(또는 localhost)에서만 카메라가 열립니다.</p>
   </div>
@@ -2813,12 +2859,13 @@
       var html = '';
       for (var i = 0; i < SEALS.length; i++) {
         var s = SEALS[i];
-        html += '<div class="srow">' +
+        html += '<div class="srow" data-seal="' + s.key + '">' +
           '<div class="skan">' + s.kanji + '</div>' +
           '<div class="sbody">' +
           '<div class="sname"><b>' + s.kr + '</b><i>' + s.jp + ' · ' + s.animal + '</i></div>' +
           '<p>' + s.desc + '</p>' +
           '<div class="sstat" id="stat-' + s.key + '"></div>' +
+          '<span class="s3d">🖐 3D로 보기</span>' +
           '</div>' +
           '<div class="sfig">' + s.fig + '</div>' +
           '</div>';
@@ -3014,6 +3061,7 @@
       if (M.phase === 'wait') {
         setTxt('mpProg', '측정 준비');
         setTxt('mpKan', '\u5370');
+        drawHandCanvas($('#mpHand'), null);
         setTxt('mpName', '카메라와 손 추적 준비 중');
         setTxt('mpDesc', '휴대폰을 세워 두고 두 손이 화면 안에 다 들어오게 해 주세요.');
         setHtml('mpDots', '');
@@ -3021,6 +3069,7 @@
       } else {
         setTxt('mpProg', '인 ' + (M.idx + 1) + '/' + SEALS.length + ' · 시도 ' + (M.trial + 1) + '/' + M_TRIALS);
         setTxt('mpKan', seal.kanji);
+        drawHandCanvas($('#mpHand'), seal.key, 28 + Math.sin(tNow * 0.9) * 28, 12, true);
         setHtml('mpName', seal.kr + ' · ' + seal.animal + '<small>' + seal.jp + '</small>');
         setTxt('mpDesc', seal.desc);
         var dots = '';
@@ -3200,7 +3249,7 @@
         '전체 ' + okAll + '/' + total + '\n' + lines.join('\n') + '\n' +
         e.device + ' · 화면 ' + e.screen + ' · 카메라 ' + e.cam + '\n' +
         '추론 ' + e.infFps + 'fps · 화면 ' + e.drawFps + 'fps · 두손 동시 ' + e.two + '% · ' + e.model + '\n' +
-        '기준 LOCK ' + LOCK_CONF + ' HOLD ' + HOLD_TIME + 's 제한 ' + M_WINDOW + 's · v2.2-landmarker\n' + e.ua;
+        '기준 LOCK ' + LOCK_CONF + ' HOLD ' + HOLD_TIME + 's 제한 ' + M_WINDOW + 's · v2.3-hand3d\n' + e.ua;
     }
 
     function measureCopy() {
@@ -3237,6 +3286,7 @@
       el.classList.add('hidden');
     }
     function hideAllOverlays() {
+      closeHandView();
       hide($('#measureScreen'));
       hide($('#startScreen'));
       hide($('#bookScreen'));
@@ -3381,11 +3431,247 @@
       if (S.mode === 'book') S.mode = 'play';
     }
 
+    /* --------------------------- 3D 손 모양 안내 --------------------------- */
+    /* 손 뼈대를 코드로 만들어 캔버스에 그린다. 손 좌표계(오른손): 손목이 원점, 손가락은 +y,
+       손바닥은 +z를 보고, 엄지는 +x 쪽. 단위는 손바닥 길이(손목~중지 뿌리 = 1). */
+    var Hand3D = (function () {
+      var D2R = Math.PI / 180;
+      var MCP = [null, [0.31, 0.93, 0.02], [0.08, 1.0, 0.03], [-0.14, 0.95, 0.02], [-0.33, 0.84, 0.0]];
+      var LEN = [[0.36, 0.30, 0.25], [0.42, 0.25, 0.20], [0.47, 0.28, 0.21], [0.43, 0.26, 0.20], [0.33, 0.20, 0.18]];
+      var SPLAY = [0, 5, 0, -5, -11];
+      var CMC = [0.23, 0.24, 0.07];
+      var THUMB = {
+        open: [[0.72, 0.62, 0.30], [0.55, 0.80, 0.25], [0.45, 0.88, 0.15]],
+        tuck: [[0.35, 0.62, 0.70], [-0.30, 0.45, 0.84], [-0.88, 0.15, 0.45]],
+        side: [[0.30, 0.80, 0.35], [0.12, 0.95, 0.30], [0.05, 0.99, 0.10]]
+      };
+      /* 인마다 두 손 자세. c = [엄지, 검지, 중지, 약지, 새끼] 굽힘(0 펴짐 ~ 1 주먹),
+         t = 엄지 모양, rot = 회전 순서, at/align = 위치. L.mirrorOf면 오른손을 좌우로 뒤집은 모양. */
+      var POSES = {"in":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.09,-1,0]},"L":{"mirrorOf":true}},"o":{"R":{"c":[0,0,1,1,1],"t":"open","spread":0.2,"tdir":[[0.55,0.6,0.45],[0.75,0.62,0.2],[0.8,0.6,0]],"rot":[["z",-38],["x",-20]],"align":{"lm":8,"to":[-0.03,0.55,0]}},"L":{"mirrorOf":true},"zoom":0.72},"mi":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-1,0]},"L":{"c":[0.3,0.15,0.15,0.45,0.55],"t":"open","rot":[["y",180],["z",90]],"at":[0.8,-0.45,0.42]}},"sa":{"R":{"c":[1,1,1,1,1],"t":"tuck","rot":[["y",90],["x",15]],"at":[-0.1,-0.85,0]},"L":{"mirrorOf":true}},"hae":{"R":{"c":[0,0,0,0,0],"t":"side","spread":0,"rot":[["y",90],["x",25]],"at":[-0.08,-1,0]},"L":{"mirrorOf":true}},"ja":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-0.5,0]},"L":{"c":[1,1,1,1,1],"t":"tuck","rot":[["x",-90],["y",90]],"at":[0.55,-0.85,0]}}};
+      var cache = {};
+
+      function norm(v) { var n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; }
+      function rotX(v, a) { var c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }
+      function rotY(v, a) { var c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; }
+      function rotZ(v, a) { var c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; }
+
+      function buildLocal(pose) {
+        var c = pose.c || [0, 0, 0, 0, 0];
+        var pts = [];
+        pts[0] = [0, 0, 0];
+        var tb = pose.tdir || THUMB[pose.t || 'open'];
+        var p = CMC.slice();
+        pts[1] = p;
+        for (var j = 0; j < 3; j++) {
+          var d = norm(tb[j]);
+          p = [p[0] + d[0] * LEN[0][j], p[1] + d[1] * LEN[0][j], p[2] + d[2] * LEN[0][j]];
+          pts[2 + j] = p;
+        }
+        var sp = pose.spread == null ? 0.25 : pose.spread;
+        for (var f = 1; f < 5; f++) {
+          var k = c[f], a = [72 * k, 98 * k, 62 * k], ang = 0, q = MCP[f].slice();
+          pts[f * 4 + 1] = q;
+          var splay = SPLAY[f] * sp * (1 - k * 0.7) * D2R;
+          for (var s = 0; s < 3; s++) {
+            ang += a[s] * D2R;
+            var dir = rotZ([0, Math.cos(ang), Math.sin(ang)], -splay);
+            q = [q[0] + dir[0] * LEN[f][s], q[1] + dir[1] * LEN[f][s], q[2] + dir[2] * LEN[f][s]];
+            pts[f * 4 + 2 + s] = q;
+          }
+        }
+        pts[21] = [0.21, 0.03, 0.03];   // 손목 엄지쪽
+        pts[22] = [-0.25, 0.08, 0.0];   // 손목 새끼쪽
+        return pts;
+      }
+
+      function place(local, h, mirror) {
+        var out = [], i, j;
+        for (i = 0; i < local.length; i++) {
+          var v = local[i].slice();
+          if (mirror) v[0] = -v[0];
+          var r = h.rot || [];
+          for (j = 0; j < r.length; j++) {
+            var a = r[j][1] * D2R;
+            v = r[j][0] === 'x' ? rotX(v, a) : r[j][0] === 'y' ? rotY(v, a) : rotZ(v, a);
+          }
+          out.push(v);
+        }
+        var off = h.at || [0, 0, 0];
+        if (h.align) {
+          var t = out[h.align.lm];
+          off = [h.align.to[0] - t[0], h.align.to[1] - t[1], h.align.to[2] - t[2]];
+        }
+        for (i = 0; i < out.length; i++) out[i] = [out[i][0] + off[0], out[i][1] + off[1], out[i][2] + off[2]];
+        return out;
+      }
+
+      function handsFor(key) {
+        if (cache[key]) return cache[key];
+        var d = POSES[key];
+        if (!d) return null;
+        var R = place(buildLocal(d.R), d.R, false);
+        var L = d.L.mirrorOf ? R.map(function (v) { return [-v[0], v[1], v[2]]; }) : place(buildLocal(d.L), d.L, true);
+        cache[key] = { R: R, L: L };
+        return cache[key];
+      }
+
+      var BONES = [[21, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+        [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 22], [22, 21], [17, 18], [18, 19], [19, 20]];
+      var PALM = [21, 1, 5, 9, 13, 17, 22];
+      var WID = { 21: 0.2, 22: 0.2, 1: 0.17, 2: 0.15, 3: 0.13, 4: 0.12, 5: 0.15, 6: 0.13, 7: 0.115, 8: 0.105, 9: 0.155,
+        10: 0.135, 11: 0.12, 12: 0.11, 13: 0.15, 14: 0.13, 15: 0.115, 16: 0.105, 17: 0.14, 18: 0.115, 19: 0.10, 20: 0.095 };
+      var COLS = { R: [255, 150, 90], L: [110, 200, 255] };
+
+      /* view: { yaw, pitch(도), w, h, mirror(기본 true = 거울처럼, 오른손이 화면 오른쪽) } */
+      function draw(ctx, key, view) {
+        var hs = handsFor(key);
+        if (!hs) return;
+        var W = view.w, H = view.h;
+        var yaw = view.yaw * D2R, pitch = view.pitch * D2R;
+        var sc = (view.scale || Math.min(W, H) * 0.3) * (POSES[key].zoom || 1);
+        var mx = view.mirror === false ? 1 : -1;
+        var camD = 6.5, cy = 0.15;
+        function proj(v) {
+          var p = rotX(rotY([v[0], v[1] - cy, v[2]], yaw), pitch);
+          var k = camD / (camD - p[2]);
+          return { x: W / 2 + mx * p[0] * sc * k, y: H / 2 - p[1] * sc * k, z: p[2], k: k };
+        }
+        var items = [];
+        ['L', 'R'].forEach(function (side) {
+          var P = hs[side].map(proj), col = COLS[side], pz = 0;
+          PALM.forEach(function (i) { pz += P[i].z; });
+          items.push({ z: pz / PALM.length - 0.12, kind: 'palm', P: P, col: col });
+          BONES.forEach(function (b) {
+            var a = P[b[0]], c = P[b[1]];
+            items.push({ z: (a.z + c.z) / 2, kind: 'bone', a: a, c: c, w: WID[b[1]], col: col });
+          });
+          for (var t = 4; t <= 20; t += 4) items.push({ z: P[t].z + 0.01, kind: 'tip', a: P[t], w: WID[t], col: col });
+        });
+        items.sort(function (u, v) { return u.z - v.z; });
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          var sh = Math.max(0.45, Math.min(1.15, 0.8 + it.z * 0.28));
+          var r = Math.round(it.col[0] * sh), g = Math.round(it.col[1] * sh), bl = Math.round(it.col[2] * sh);
+          if (it.kind === 'palm') {
+            var pc = 'rgb(' + Math.round(r * 0.8) + ',' + Math.round(g * 0.8) + ',' + Math.round(bl * 0.8) + ')';
+            ctx.beginPath();
+            for (var n = 0; n < PALM.length; n++) { var q = it.P[PALM[n]]; if (n) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
+            ctx.closePath();
+            ctx.fillStyle = pc; ctx.fill();
+            ctx.lineWidth = sc * 0.14 * it.P[21].k; ctx.strokeStyle = pc; ctx.stroke();
+          } else if (it.kind === 'bone') {
+            var lw = sc * it.w * 1.25 * (it.a.k + it.c.k) / 2;
+            ctx.beginPath(); ctx.moveTo(it.a.x, it.a.y); ctx.lineTo(it.c.x, it.c.y);
+            ctx.lineWidth = lw + 2.2; ctx.strokeStyle = 'rgba(10,12,20,0.85)'; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(it.a.x, it.a.y); ctx.lineTo(it.c.x, it.c.y);
+            ctx.lineWidth = lw; ctx.strokeStyle = 'rgb(' + r + ',' + g + ',' + bl + ')'; ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.arc(it.a.x, it.a.y, sc * it.w * it.a.k * 0.31, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+          }
+        }
+      }
+      return { draw: draw, handsFor: handsFor, has: function (k) { return !!POSES[k]; } };
+    })();
+
+    function drawHandCanvas(cv, key, yaw, pitch, mirror) {
+      if (!cv || !cv.getContext) return;
+      var r = cv.getBoundingClientRect();
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var w = Math.max(1, Math.round((r.width || cv.clientWidth || 100) * dpr));
+      var h = Math.max(1, Math.round((r.height || cv.clientHeight || 100) * dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      var c = cv.getContext('2d');
+      if (!c) return;
+      c.clearRect(0, 0, w, h);
+      if (key) Hand3D.draw(c, key, { yaw: yaw, pitch: pitch, w: w, h: h, mirror: mirror });
+    }
+
+    var HV = { open: false, key: 'in', yaw: 30, pitch: 12, self: false, drag: null, lastUser: -9, raf: 0 };
+
+    function paintHandView() {
+      var seal = SEAL_BY_KEY[HV.key];
+      setHtml('hName', seal.kanji + ' ' + seal.kr + ' · ' + seal.animal + '<small>' + seal.jp + '</small>');
+      setTxt('hDesc', seal.desc);
+      var tabs = '';
+      for (var i = 0; i < SEALS.length; i++) {
+        var s = SEALS[i];
+        tabs += '<button type="button" data-seal="' + s.key + '" class="' + (s.key === HV.key ? 'on' : '') + '">' + s.kanji + '<span>' + s.kr + '</span></button>';
+      }
+      setHtml('hTabs', tabs);
+      $('#hMirror').classList.toggle('on', !HV.self);
+      $('#hSelf').classList.toggle('on', HV.self);
+    }
+    function openHandView(key) {
+      if (key && SEAL_BY_KEY[key]) HV.key = key;
+      HV.open = true;
+      HV.drag = null;
+      HV.lastUser = -9;
+      paintHandView();
+      show($('#handScreen'));
+      cancelAnimationFrame(HV.raf);
+      HV.raf = requestAnimationFrame(handLoop);
+    }
+    function closeHandView() {
+      HV.open = false;
+      HV.drag = null;
+      cancelAnimationFrame(HV.raf);
+      hide($('#handScreen'));
+    }
+    function handLoop(now) {
+      if (!HV.open) return;
+      HV.raf = requestAnimationFrame(handLoop);
+      var t = (now || performance.now()) / 1000;
+      if (!HV.drag && t - HV.lastUser > 2.5) {
+        HV.yaw += (30 + Math.sin(t * 0.6) * 32 - HV.yaw) * 0.04;
+        HV.pitch += (12 - HV.pitch) * 0.04;
+      }
+      drawHandCanvas($('#hCanvas'), HV.key, HV.yaw + (HV.self ? 180 : 0), HV.pitch, !HV.self);
+    }
+    function wireHandView() {
+      var view = $('#hView');
+      view.addEventListener('pointerdown', function (e) {
+        HV.drag = { x: e.clientX, y: e.clientY, yaw: HV.yaw, pitch: HV.pitch, id: e.pointerId };
+        try { view.setPointerCapture(e.pointerId); } catch (er) {}
+      });
+      view.addEventListener('pointermove', function (e) {
+        var d = HV.drag;
+        if (!d || d.id !== e.pointerId) return;
+        HV.yaw = d.yaw + (e.clientX - d.x) * 0.55 * (HV.self ? 1 : -1);
+        HV.pitch = clamp(d.pitch + (e.clientY - d.y) * 0.35, -35, 70);
+      });
+      function end(e) {
+        if (!HV.drag || HV.drag.id !== e.pointerId) return;
+        HV.drag = null;
+        HV.lastUser = performance.now() / 1000;
+      }
+      view.addEventListener('pointerup', end);
+      view.addEventListener('pointercancel', end);
+      $('#hTabs').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('button[data-seal]') : null;
+        if (!b) return;
+        HV.key = b.getAttribute('data-seal');
+        paintHandView();
+      });
+      $('#hMirror').addEventListener('click', function () { HV.self = false; paintHandView(); });
+      $('#hSelf').addEventListener('click', function () { HV.self = true; paintHandView(); });
+      $('#hClose').addEventListener('click', closeHandView);
+      $('#hDone').addEventListener('click', closeHandView);
+      $('#handBtn').addEventListener('click', function () { openHandView(); });
+      $('#sealList').addEventListener('click', function (e) {
+        var row = e.target.closest ? e.target.closest('.srow[data-seal]') : null;
+        if (row) openHandView(row.getAttribute('data-seal'));
+      });
+    }
+
     /* --------------------------- wiring --------------------------- */
     function wire() {
       $('#camBtn').addEventListener('click', function () { S.wantMeasure = false; startCameraFlow(); });
       $('#demoBtn').addEventListener('click', function () { S.wantMeasure = false; startDemoFlow(); });
       $('#measureBtn').addEventListener('click', startMeasureFlow);
+      wireHandView();
       $('#mRetry').addEventListener('click', measureRetry);
       $('#mCopy').addEventListener('click', measureCopy);
       $('#mHome').addEventListener('click', function () { hide($('#measureScreen')); exitToHome(); });
@@ -3471,7 +3757,9 @@
 
     /* --------------------------- debug/test API --------------------------- */
     window.HM_DEBUG = {
-      version: '2.2-landmarker',
+      version: '2.3-hand3d',
+      handView: function () { return { open: HV.open, key: HV.key, self: HV.self }; },
+      openHandView: function (k) { openHandView(k); },
       get delegate() { return hlDelegate; },
       aspect: function () { return frameAspect(); },
       pause: function (p) { S.paused = !!p; },
