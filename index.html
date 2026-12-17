@@ -344,6 +344,62 @@
     background:rgba(255,255,255,.04);color:var(--text);font-size:12px;cursor:pointer;font-family:var(--sans)
   }
 
+  /* ---------- measure mode ---------- */
+  body.measuring .slots,body.measuring .hint,body.measuring .stats,
+  body.measuring #bookBtn,body.measuring #padBtn,body.measuring .pad{display:none!important}
+  body.measuring .topbar{justify-content:flex-end}
+  .mpanel{
+    position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 14px);
+    width:min(380px,94vw);padding:11px 14px 12px;border-radius:18px;
+    border:1px solid var(--line);background:rgba(6,10,18,.86);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    box-shadow:0 14px 34px rgba(0,0,0,.45);display:none;
+  }
+  body.measuring .mpanel{display:block}
+  .mp-top{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;letter-spacing:.06em;color:var(--dim)}
+  .mp-dots{display:flex;gap:5px}
+  .mp-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14)}
+  .mp-dots i.ok{background:#5fe08a}
+  .mp-dots i.ng{background:var(--vermilion)}
+  .mp-dots i.now{background:var(--gold);box-shadow:0 0 8px rgba(243,207,149,.8)}
+  .mp-main{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .mp-kan{flex:0 0 58px;height:58px;border-radius:16px;display:grid;place-items:center;
+    font-family:var(--serif);font-size:33px;color:var(--gold);
+    border:1px solid rgba(243,207,149,.35);
+    background:radial-gradient(circle at 50% 30%,rgba(243,207,149,.18),rgba(243,207,149,.02))}
+  .mp-body{flex:1;min-width:0}
+  .mp-name{font-size:15px;font-weight:800}
+  .mp-name small{font-size:10px;color:var(--gold);font-weight:600;margin-left:6px;letter-spacing:.06em}
+  .mp-desc{font-size:11.5px;color:var(--dim);margin-top:3px;line-height:1.45}
+  .mp-msg{margin-top:9px;font-size:13.5px;font-weight:800;text-align:center;letter-spacing:.02em;color:var(--dim)}
+  .mp-msg.go{color:#fff}
+  .mp-msg.ok{color:#5fe08a}
+  .mp-msg.ng{color:var(--vermilion)}
+  .mp-bar{height:4px;border-radius:3px;background:rgba(255,255,255,.09);margin-top:7px;overflow:hidden}
+  .mp-bar i{display:block;height:100%;width:0;background:var(--chakra);border-radius:3px}
+  .mp-bar.prep i{background:var(--gold)}
+  .measurebtn{border-color:rgba(127,233,255,.35)!important;color:var(--chakra)!important}
+
+  /* measure result */
+  .mcard{width:min(440px,100%);padding:16px 13px 12px;text-align:left}
+  .mcard h2{font-size:19px;text-align:center}
+  .m-sum{text-align:center;margin:2px 0 9px;font-size:11px;color:var(--dim)}
+  .m-sum b{font-size:25px;color:#fff;font-variant-numeric:tabular-nums;margin-right:3px}
+  .mtable{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .mtable th{font-size:9px;font-weight:600;color:var(--dim2);line-height:1.3;padding:0 2px 5px;text-align:center;border-bottom:1px solid var(--line)}
+  .mtable td{padding:6px 2px;text-align:center;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+  .mtable td.k{text-align:left}
+  .mtable td.k b{font-family:var(--serif);font-size:15px;color:var(--gold);margin-right:3px;font-weight:500}
+  .mtable td.cf{font-family:var(--serif);font-size:12px}
+  .mtable .good{color:#5fe08a;font-weight:700}
+  .mtable .mid{color:var(--gold);font-weight:700}
+  .mtable .bad{color:var(--vermilion);font-weight:700}
+  .m-env{margin-top:9px;font-size:9.5px;line-height:1.55;color:var(--dim);word-break:break-all}
+  .m-env b{color:var(--text);font-weight:600}
+  .m-env .ua{color:var(--dim2);margin-top:3px}
+  .m-btns{display:flex;gap:7px;margin-top:10px}
+  .m-btns button{flex:1;margin:0;padding:11px 4px;font-size:12.5px}
+
   /* toast */
   #toast{
     position:fixed;left:50%;top:calc(var(--st) + 128px);transform:translate(-50%,-8px) scale(.97);
@@ -430,6 +486,16 @@
     <div class="cb-line"></div>
   </div>
 
+  <div class="mpanel" id="measurePanel" aria-live="polite">
+    <div class="mp-top"><span id="mpProg">측정 준비</span><span class="mp-dots" id="mpDots"></span></div>
+    <div class="mp-main">
+      <div class="mp-kan" id="mpKan">印</div>
+      <div class="mp-body"><div class="mp-name" id="mpName"></div><div class="mp-desc" id="mpDesc"></div></div>
+    </div>
+    <div class="mp-msg" id="mpMsg"></div>
+    <div class="mp-bar" id="mpBarWrap"><i id="mpBar"></i></div>
+  </div>
+
   <div class="pad hidden" id="sealPad">
     <button type="button" class="pbtn" data-seal="in"><b>寅</b><span>인</span></button>
     <button type="button" class="pbtn" data-seal="o"><b>午</b><span>오</span></button>
@@ -454,6 +520,7 @@
     </p>
     <div class="seqshow"><i>巳</i><i>未</i><i>寅</i><u>→ 火遁 · 호화구의 술</u></div>
     <button id="camBtn" class="primary" type="button">카메라로 수련 시작</button>
+    <button id="measureBtn" class="ghost measurebtn" type="button">📊 인식 측정 모드 (인 6종 × 5회)</button>
     <button id="demoBtn" class="ghost" type="button">카메라 없이 연습 (인 버튼)</button>
     <p class="note">카메라는 <b>‘시작’을 누른 뒤에만</b> 켜지고, 영상은 기기 밖으로 전송되지 않습니다.<br>아이폰은 HTTPS(또는 localhost)에서만 카메라가 열립니다.</p>
   </div>
@@ -500,6 +567,23 @@
     <button id="retryCamBtn" class="primary" type="button">카메라 다시 시도</button>
     <button id="demoFromErrBtn" class="ghost" type="button">인 버튼으로 연습</button>
     <button id="homeFromErrBtn" class="textbtn" type="button">처음으로</button>
+  </div>
+</div>
+
+<div id="measureScreen" class="overlay hidden">
+  <div class="card mcard">
+    <h2>인식 측정 결과</h2>
+    <p class="m-sum" id="mSum"></p>
+    <table class="mtable">
+      <thead><tr><th>인</th><th>성공</th><th>확신도<br>평균·최고</th><th>확정<br>시간</th><th>두 손<br>동시</th><th>잘못<br>잡힌 인</th></tr></thead>
+      <tbody id="mRows"></tbody>
+    </table>
+    <div class="m-env" id="mEnv"></div>
+    <div class="m-btns">
+      <button id="mRetry" class="primary" type="button">다시 측정</button>
+      <button id="mCopy" class="ghost" type="button">결과 복사</button>
+      <button id="mHome" class="ghost" type="button">처음으로</button>
+    </div>
   </div>
 </div>
 
@@ -914,6 +998,7 @@
         S.modelReady = true;
         var lms = (results && results.multiHandLandmarks) || [];
         var handed = (results && results.multiHandedness) || [];
+        measureCountFrame(lms.length);
         ingestHands(lms, handed);
       } catch (e) { /* 프레임 오류는 무시하고 다음 프레임으로 */ }
     }
@@ -1208,6 +1293,7 @@
     function lockSeal(key, conf, fromPad) {
       var seal = SEAL_BY_KEY[key];
       if (!seal) return;
+      if (M.active) { measureLock(key, conf); return; }
 
       if (S.slots.length >= 4) S.slots.shift();
       S.slots.push(key);
@@ -1766,13 +1852,14 @@
       if (S.mode === 'play') {
         if (S.camera) pumpHands();
         S.stageT += dt;
-        if (S.stageT > 30) {
+        if (S.stageT > 30 && !M.active) {
           S.stageT = 0;
           S.stage++;
           toast('수련 단계 ' + S.stage + ' · 표적이 빨라집니다');
         }
         updateSealState(dt);
         updateTargets(dt);
+        if (M.active) measureUpdate(dt);
 
         if (S.comboT > 0) {
           S.comboT -= dt;
@@ -2743,6 +2830,372 @@
       }
     }
 
+    /* --------------------------- measure mode --------------------------- */
+    /* 실기기 인식률 측정: 인 6종을 차례로 M_TRIALS번씩 맺게 하고
+       성공률 · 확신도 · 확정 시간 · 두 손 동시 인식률 · 잘못 잡힌 인을 표로 보여 준다. */
+    var M_TRIALS = 5;        // 인마다 시도 횟수
+    var M_WINDOW = 6.0;      // 한 번 시도에 주는 시간(초)
+    var M_INTRO = 2.6;       // 새 인을 처음 보여 줄 때 준비 시간
+    var M_PREP = 1.4;        // 같은 인 반복 시 준비 시간
+    var M_FEED = 1.0;        // 결과 표시 시간
+    var M = { active: false, phase: 'idle', trials: [] };
+    var mpCache = {};
+
+    function measureCountFrame(n) {
+      if (!M.active || M.phase === 'wait') return;
+      M.infFrames++;
+      if (n >= 2) M.infTwo++;
+      if (M.phase === 'go' && M.cur) {
+        M.cur.inf++;
+        if (n >= 2) M.cur.inf2++;
+      }
+    }
+
+    function measureBegin() {
+      M = {
+        active: true, phase: 'wait', idx: 0, trial: 0, t: 0, trials: [], cur: null,
+        runT: 0, renderFrames: 0, infFrames: 0, infTwo: 0, doneAt: null
+      };
+      mpCache = {};
+      S.targetsOn = false;
+      S.targets = [];
+      S.slots = [];
+      paintSlots();
+      setPad(false);
+      document.body.classList.add('measuring');
+      measurePaint();
+    }
+
+    function measureStop() {
+      M.active = false;
+      S.targetsOn = true;
+      document.body.classList.remove('measuring');
+    }
+
+    function startMeasureFlow() {
+      S.wantMeasure = true;
+      startCameraFlow();
+      if (S.mode === 'play') measureBegin();
+    }
+
+    function measureRetry() {
+      hide($('#measureScreen'));
+      if (!camOn || !S.camera) { startMeasureFlow(); return; }
+      S.mode = 'play';
+      hudOn();
+      resetRun();
+      measureBegin();
+    }
+
+    function measureStartTrial() {
+      M.cur = {
+        seal: SEALS[M.idx].key, ok: false, lockT: null, peak: 0,
+        wrong: [], otherPeak: {}, inf: 0, inf2: 0
+      };
+      M.phase = 'prep';
+      M.t = 0;
+    }
+
+    function measureUpdate(dt) {
+      if (!M.active) return;
+      M.t += dt;
+      if (M.phase === 'wait') {
+        if (S.camera && S.modelReady) measureStartTrial();
+        measurePaint();
+        return;
+      }
+      M.runT += dt;
+      M.renderFrames++;
+      if (M.phase === 'prep') {
+        if (M.t >= (M.trial === 0 ? M_INTRO : M_PREP)) {
+          M.phase = 'go';
+          M.t = 0;
+          AudioFX.ui();
+        }
+      } else if (M.phase === 'go') {
+        var c = M.cur, k = c.seal;
+        c.peak = Math.max(c.peak, S.sm[k] || 0);
+        for (var i = 0; i < SEALS.length; i++) {
+          var o = SEALS[i].key;
+          if (o !== k) c.otherPeak[o] = Math.max(c.otherPeak[o] || 0, S.sm[o] || 0);
+        }
+        if (M.t >= M_WINDOW) measureEndTrial(false);
+      } else if (M.phase === 'feed') {
+        if (M.t >= M_FEED) measureNext();
+      }
+      if (M.active) measurePaint();
+    }
+
+    /* lockSeal 대신 불린다. 술법·슬롯·기록은 건드리지 않는다. */
+    function measureLock(key, conf) {
+      if (M.phase !== 'go' || !M.cur) return;   // 준비 중에 맺은 인은 '시작' 순간에 확정된다
+      S.blockKey = key;
+      S.holdT = 0;
+      S.holdKey = null;
+      S.lastLockAt = tNow;
+      var seal = SEAL_BY_KEY[key];
+      var mid = handMid() || { x: W / 2, y: H * 0.45 };
+      if (key === M.cur.seal) {
+        M.cur.lockT = M.t;
+        M.cur.peak = Math.max(M.cur.peak, conf);
+        S.stamps.push({ x: mid.x, y: mid.y, kanji: seal.kanji, t: 0, max: 0.7 });
+        burst(mid.x, mid.y, 14, '95,224,138', 140 * U, { glow: 1, size: 2 });
+        ring(mid.x, mid.y, 10 * U, 80 * U, 0.45, '95,224,138', 2.2 * U);
+        AudioFX.lockChime();
+        measureEndTrial(true);
+      } else {
+        M.cur.wrong.push(key);
+        ring(mid.x, mid.y, 10 * U, 60 * U, 0.4, '255,83,64', 2 * U);
+        addText(mid.x, mid.y - 30 * U, seal.kanji + ' ' + seal.kr + '로 잡힘', '255,120,100', 15 * U);
+        AudioFX.deny();
+      }
+    }
+
+    function measureEndTrial(ok) {
+      var c = M.cur;
+      c.ok = ok;
+      M.trials.push(c);
+      M.phase = 'feed';
+      M.t = 0;
+      if (!ok) AudioFX.deny();
+    }
+
+    function measureNext() {
+      M.trial++;
+      if (M.trial >= M_TRIALS) { M.trial = 0; M.idx++; }
+      if (M.idx >= SEALS.length) { measureFinish(); return; }
+      measureStartTrial();
+    }
+
+    function setTxt(id, txt) {
+      if (mpCache[id] === txt) return;
+      mpCache[id] = txt;
+      var el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    }
+    function setHtml(id, html) {
+      if (mpCache[id] === html) return;
+      mpCache[id] = html;
+      var el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function measurePaint() {
+      var seal = SEALS[Math.min(M.idx, SEALS.length - 1)];
+      var msg = '', cls = '', bar = 0, barCls = '';
+      if (M.phase === 'wait') {
+        setTxt('mpProg', '측정 준비');
+        setTxt('mpKan', '\u5370');
+        setTxt('mpName', '카메라와 손 추적 준비 중');
+        setTxt('mpDesc', '휴대폰을 세워 두고 두 손이 화면 안에 다 들어오게 해 주세요.');
+        setHtml('mpDots', '');
+        msg = S.camera ? '손 추적 모델을 불러오는 중…' : '카메라를 여는 중…';
+      } else {
+        setTxt('mpProg', '인 ' + (M.idx + 1) + '/' + SEALS.length + ' · 시도 ' + (M.trial + 1) + '/' + M_TRIALS);
+        setTxt('mpKan', seal.kanji);
+        setHtml('mpName', seal.kr + ' · ' + seal.animal + '<small>' + seal.jp + '</small>');
+        setTxt('mpDesc', seal.desc);
+        var dots = '';
+        var done = [];
+        for (var i = 0; i < M.trials.length; i++) if (M.trials[i].seal === seal.key) done.push(M.trials[i]);
+        for (var d = 0; d < M_TRIALS; d++) {
+          var dc = d < done.length ? (done[d].ok ? 'ok' : 'ng') : (d === M.trial && M.phase !== 'feed' ? 'now' : '');
+          dots += '<i class="' + dc + '"></i>';
+        }
+        setHtml('mpDots', dots);
+
+        if (M.phase === 'prep') {
+          var dur = M.trial === 0 ? M_INTRO : M_PREP;
+          msg = M.trial === 0 ? '이 인을 맺을 준비를 하세요' : '손을 풀었다가 다시 맺을 준비';
+          bar = clamp(M.t / dur, 0, 1);
+          barCls = 'prep';
+        } else if (M.phase === 'go') {
+          var left = Math.max(0, Math.ceil(M_WINDOW - M.t));
+          if (S.blockKey === M.cur.seal) msg = '손을 한 번 풀었다가 다시 맺으세요 · ' + left + '초';
+          else msg = '지금 맺으세요! · ' + left + '초';
+          cls = 'go';
+          bar = clamp(1 - M.t / M_WINDOW, 0, 1);
+        } else if (M.phase === 'feed' && M.trials.length) {
+          var last = M.trials[M.trials.length - 1];
+          if (last.ok) { msg = '✓ 확정 · ' + last.lockT.toFixed(1) + '초'; cls = 'ok'; }
+          else {
+            msg = '✗ ' + M_WINDOW + '초 안에 확정 안 됨';
+            if (last.wrong.length) msg += ' (' + SEAL_BY_KEY[last.wrong[0]].kanji + '로 잡힘)';
+            cls = 'ng';
+          }
+          bar = 0;
+        }
+      }
+      setTxt('mpMsg', msg);
+      if (mpCache.msgCls !== cls) { mpCache.msgCls = cls; $('#mpMsg').className = 'mp-msg ' + cls; }
+      if (mpCache.barCls !== barCls) { mpCache.barCls = barCls; $('#mpBarWrap').className = 'mp-bar ' + barCls; }
+      var pct = Math.round(bar * 100);
+      if (mpCache.bar !== pct) { mpCache.bar = pct; $('#mpBar').style.width = pct + '%'; }
+    }
+
+    /* ---------- results ---------- */
+    function measureRows() {
+      var rows = [];
+      for (var i = 0; i < SEALS.length; i++) {
+        var s = SEALS[i];
+        var r = { seal: s, n: 0, ok: 0, peakSum: 0, peakMax: 0, lockSum: 0, inf: 0, inf2: 0, wrong: {}, near: {}, detail: [] };
+        for (var j = 0; j < M.trials.length; j++) {
+          var t = M.trials[j];
+          if (t.seal !== s.key) continue;
+          r.n++;
+          r.peakSum += t.peak;
+          r.peakMax = Math.max(r.peakMax, t.peak);
+          r.inf += t.inf; r.inf2 += t.inf2;
+          if (t.ok) { r.ok++; r.lockSum += t.lockT; }
+          for (var w = 0; w < t.wrong.length; w++) r.wrong[t.wrong[w]] = (r.wrong[t.wrong[w]] || 0) + 1;
+          if (!t.ok) {
+            var bk = null, bv = 0;
+            for (var o in t.otherPeak) if (t.otherPeak[o] > bv) { bv = t.otherPeak[o]; bk = o; }
+            if (bk && bv >= 0.28) r.near[bk] = Math.max(r.near[bk] || 0, bv);
+          }
+          r.detail.push(t.ok ? ('O' + t.lockT.toFixed(1)) : ('X' + (t.wrong.length ? '(' + t.wrong.map(function (k) { return SEAL_BY_KEY[k].kanji; }).join('') + ')' : '')));
+        }
+        rows.push(r);
+      }
+      return rows;
+    }
+
+    function wrongText(r) {
+      var parts = [];
+      for (var k in r.wrong) parts.push(SEAL_BY_KEY[k].kanji + r.wrong[k]);
+      return parts.join(' ');
+    }
+    function nearText(r) {
+      var parts = [];
+      for (var k in r.near) parts.push(SEAL_BY_KEY[k].kanji + ' ' + Math.round(r.near[k] * 100));
+      return parts.join(', ');
+    }
+
+    function deviceText() {
+      var ua = navigator.userAgent || '';
+      var m, dev = '';
+      if (/iPhone/.test(ua)) dev = 'iPhone';
+      else if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) dev = 'iPad';
+      else if (/Android/.test(ua)) dev = 'Android';
+      else if (/Mac OS X/.test(ua)) dev = 'Mac';
+      else if (/Windows/.test(ua)) dev = 'Windows';
+      else dev = navigator.platform || '기기 미상';
+      if ((m = ua.match(/OS (\d+)[_.](\d+)(?:[_.](\d+))? like Mac OS X/))) dev += ' · iOS ' + m[1] + '.' + m[2] + (m[3] ? '.' + m[3] : '');
+      else if ((m = ua.match(/Android ([\d.]+)/))) dev += ' ' + m[1];
+      if (/CriOS\//.test(ua)) dev += ' · Chrome';
+      else if (/FxiOS\//.test(ua)) dev += ' · Firefox';
+      else if ((m = ua.match(/Version\/([\d.]+).*Safari/))) dev += ' · Safari ' + m[1];
+      else if ((m = ua.match(/Chrome\/(\d+)/))) dev += ' · Chrome ' + m[1];
+      return dev;
+    }
+
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    function stampText(d) {
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    }
+
+    function envInfo() {
+      var run = Math.max(0.001, M.runT);
+      return {
+        when: stampText(M.doneAt || new Date()),
+        device: deviceText(),
+        screen: Math.round(W) + '×' + Math.round(H) + ' @' + (window.devicePixelRatio || 1),
+        cam: (video.videoWidth || 0) + '×' + (video.videoHeight || 0),
+        infFps: (M.infFrames / run).toFixed(1),
+        drawFps: (M.renderFrames / run).toFixed(0),
+        two: M.infFrames ? Math.round(M.infTwo / M.infFrames * 100) : 0,
+        ua: navigator.userAgent || ''
+      };
+    }
+
+    function measureFinish() {
+      M.active = false;
+      M.phase = 'done';
+      M.doneAt = new Date();
+      S.targetsOn = true;
+      S.mode = 'result';
+      document.body.classList.remove('measuring');
+      hudOff();
+      var rows = measureRows();
+      var total = 0, okAll = 0;
+      var html = '';
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        total += r.n; okAll += r.ok;
+        var rate = r.n ? r.ok / r.n : 0;
+        var rc = rate >= 0.8 ? 'good' : (rate >= 0.5 ? 'mid' : 'bad');
+        var avg = r.n ? Math.round(r.peakSum / r.n * 100) : 0;
+        var two = r.inf ? Math.round(r.inf2 / r.inf * 100) : 0;
+        var tc = two >= 80 ? '' : (two >= 50 ? 'mid' : 'bad');
+        var wt = wrongText(r);
+        html += '<tr><td class="k"><b>' + r.seal.kanji + '</b>' + r.seal.kr + '</td>' +
+          '<td class="' + rc + '">' + r.ok + '/' + r.n + '</td>' +
+          '<td>' + avg + '·' + Math.round(r.peakMax * 100) + '</td>' +
+          '<td>' + (r.ok ? (r.lockSum / r.ok).toFixed(1) + '초' : '—') + '</td>' +
+          '<td class="' + tc + '">' + two + '%</td>' +
+          '<td class="cf">' + (wt || (r.ok < r.n && nearText(r) ? '<span style="font-family:var(--sans);font-size:10px;color:var(--dim2)">(' + nearText(r) + ')</span>' : '—')) + '</td></tr>';
+      }
+      $('#mRows').innerHTML = html;
+      var pctAll = total ? Math.round(okAll / total * 100) : 0;
+      $('#mSum').innerHTML = '<b>' + okAll + '/' + total + '</b> 성공 (' + pctAll + '%) · ' + stampText(M.doneAt);
+      var e = envInfo();
+      $('#mEnv').innerHTML =
+        '<b>' + e.device + '</b> · 화면 ' + e.screen + ' · 카메라 ' + e.cam + '<br>' +
+        '추론 <b>' + e.infFps + ' fps</b> · 화면 ' + e.drawFps + ' fps · 두 손 동시 인식 <b>' + e.two + '%</b><br>' +
+        '성공 = ' + M_WINDOW + '초 안에 그 인으로 확정 · 확신도 = 시도별 최고값(0~100) · 기준 ' + LOCK_CONF + ' / ' + HOLD_TIME + '초' +
+        '<div class="ua">' + e.ua.replace(/</g, '&lt;') + '</div>';
+      show($('#measureScreen'));
+      AudioFX.start();
+    }
+
+    function measureText() {
+      if (!M.trials || !M.trials.length) return '';
+      var rows = measureRows();
+      var e = envInfo();
+      var okAll = 0, total = 0;
+      var lines = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        okAll += r.ok; total += r.n;
+        var avg = r.n ? Math.round(r.peakSum / r.n * 100) : 0;
+        var two = r.inf ? Math.round(r.inf2 / r.inf * 100) : 0;
+        lines.push(r.seal.kanji + ' ' + r.seal.kr + ': ' + r.ok + '/' + r.n +
+          ' · 확신도 ' + avg + '/' + Math.round(r.peakMax * 100) +
+          ' · 시간 ' + (r.ok ? (r.lockSum / r.ok).toFixed(1) + 's' : '-') +
+          ' · 두손 ' + two + '%' +
+          (wrongText(r) ? ' · 잘못 ' + wrongText(r) : '') +
+          (nearText(r) ? ' · 근접 ' + nearText(r) : '') +
+          ' · [' + r.detail.join(' ') + ']');
+      }
+      return '인술 맺기 인식 측정 (' + e.when + ')\n' +
+        '전체 ' + okAll + '/' + total + '\n' + lines.join('\n') + '\n' +
+        e.device + ' · 화면 ' + e.screen + ' · 카메라 ' + e.cam + '\n' +
+        '추론 ' + e.infFps + 'fps · 화면 ' + e.drawFps + 'fps · 두손 동시 ' + e.two + '%\n' +
+        '기준 LOCK ' + LOCK_CONF + ' HOLD ' + HOLD_TIME + 's 제한 ' + M_WINDOW + 's · v2.1-measure\n' + e.ua;
+    }
+
+    function measureCopy() {
+      var txt = measureText();
+      function done() { toast('측정 결과를 복사했어요 · 메시지에 붙여 넣으면 돼요', 2400); }
+      function fallback() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.top = '-1000px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, txt.length);
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) done(); else toast('복사하지 못했어요 · 화면을 캡처해 주세요', 2400);
+        } catch (e) { toast('복사하지 못했어요 · 화면을 캡처해 주세요', 2400); }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(done, fallback);
+      } else fallback();
+    }
+
     /* --------------------------- flow --------------------------- */
     function hudOn() {
       var el = $('#hud');
@@ -2755,6 +3208,7 @@
       el.classList.add('hidden');
     }
     function hideAllOverlays() {
+      hide($('#measureScreen'));
       hide($('#startScreen'));
       hide($('#bookScreen'));
       hide($('#errorScreen'));
@@ -2838,6 +3292,7 @@
     }
 
     function exitToHome() {
+      measureStop();
       stopCamera();
       S.mode = 'start';
       S.camera = false;
@@ -2856,6 +3311,7 @@
 
     function showCameraError(err) {
       var code = err && err.code;
+      measureStop();
       S.camera = false;
       S.demo = false;
       stopCamera();
@@ -2895,15 +3351,20 @@
 
     /* --------------------------- wiring --------------------------- */
     function wire() {
-      $('#camBtn').addEventListener('click', startCameraFlow);
-      $('#demoBtn').addEventListener('click', startDemoFlow);
+      $('#camBtn').addEventListener('click', function () { S.wantMeasure = false; startCameraFlow(); });
+      $('#demoBtn').addEventListener('click', function () { S.wantMeasure = false; startDemoFlow(); });
+      $('#measureBtn').addEventListener('click', startMeasureFlow);
+      $('#mRetry').addEventListener('click', measureRetry);
+      $('#mCopy').addEventListener('click', measureCopy);
+      $('#mHome').addEventListener('click', function () { hide($('#measureScreen')); exitToHome(); });
 
       $('#retryCamBtn').addEventListener('click', function () {
         hide($('#errorScreen'));
-        startCameraFlow();
+        if (S.wantMeasure) startMeasureFlow(); else startCameraFlow();
       });
       $('#demoFromErrBtn').addEventListener('click', function () {
         hide($('#errorScreen'));
+        S.wantMeasure = false;
         startDemoFlow();
       });
       $('#homeFromErrBtn').addEventListener('click', function () {
@@ -2978,7 +3439,7 @@
 
     /* --------------------------- debug/test API --------------------------- */
     window.HM_DEBUG = {
-      version: '2.0',
+      version: '2.1-measure',
       aspect: function () { return frameAspect(); },
       pause: function (p) { S.paused = !!p; },
       inject: function (lmsList, handedList) { ingestHands(lmsList, handedList); },
@@ -3021,7 +3482,14 @@
       },
       seals: function () {
         return SEALS.map(function (s) { return { key: s.key, kanji: s.kanji, kr: s.kr }; });
-      }
+      },
+      measure: function () {
+        return {
+          active: !!M.active, phase: M.phase, idx: M.idx, trial: M.trial, t: Math.round((M.t || 0) * 100) / 100,
+          trials: (M.trials || []).map(function (t) { return { seal: t.seal, ok: t.ok, lockT: t.lockT, wrong: t.wrong.slice(), peak: Math.round(t.peak * 100) / 100 }; })
+        };
+      },
+      measureText: function () { return measureText(); }
     };
 
     /* --------------------------- boot --------------------------- */
