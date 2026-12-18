@@ -45,7 +45,8 @@ const HELPER = `
   // 쉬는 손: 두 손을 벌려 편 모양
   const restHands = () => { const h = H3.handsFor('hae'); return {R: h.R.map(v => [v[0] + 0.9, v[1] - 0.2, v[2]]), L: h.L.map(v => [v[0] - 0.9, v[1] - 0.2, v[2]])} };
   const fistsApart = () => { const h = H3.handsFor('sa'); return {R: h.R.map(v => [v[0] + 1.2, v[1], v[2]]), L: h.L.map(v => [v[0] - 1.2, v[1], v[2]])} };
-  const shape = k => k === 'rest' ? restHands() : k === 'fists' ? fistsApart() : H3.handsFor(k);
+  // 巳·寅은 지금 고른 인 모양(나란히·손끝·원래)으로 바꿔 그려요
+  const shape = k => k === 'rest' ? restHands() : k === 'fists' ? fistsApart() : H3.handsFor(J.poseKey(k));
   const mix = (a, b, k) => ({R: a.R.map((v, i) => v.map((x, j) => x + (b.R[i][j] - x) * k)), L: a.L.map((v, i) => v.map((x, j) => x + (b.L[i][j] - x) * k))});
   window.__sim = {
     get T() { return T },
@@ -119,7 +120,7 @@ const HELPER = `
       const rows = [];
       for (const yaw of [-0.3, 0, 0.3]) for (const s of [0.09, 0.13, 0.17]) {
         const img = pts => pts.slice(0, 21).map(v => { const c = Math.cos(yaw), si = Math.sin(yaw), x = v[0] * c + v[2] * si, z = -v[0] * si + v[2] * c; return {x: 0.5 - x * s / (4 / 3), y: 0.62 - v[1] * s, z: -z * s} });
-        const r = J.sealScores(J.handFeat(img(hs.R), 4 / 3), J.handFeat(img(hs.L), 4 / 3), false).out;
+        const r = J.sealScores(J.handFeat(img(hs.R), 4 / 3), J.handFeat(img(hs.L), 4 / 3), false, 'orig').out;
         const best = Object.entries(r).sort((a, b) => b[1] - a[1])[0];
         rows.push({best: best[0], v: +best[1].toFixed(2), sa: +r.sa.toFixed(2), in: +r.in.toFixed(2)});
       }
@@ -132,10 +133,45 @@ const HELPER = `
   ok(sc.in.every(r => r.best === 'in' && r.v >= 0.56), '寅 모양은 어느 각도·크기에서나 寅으로 잡힘');
   ok(['o', 'mi', 'hae'].every(k => sc[k].every(r => !['sa', 'in'].includes(r.best))), '午·未·亥는 巳·寅으로 잘못 잡히지 않음');
 
+  // ── 1b. v0.7 덜 겹치는 인 모양 (나란히 = 기본, 손끝 맞대기) ──
+  ok(await page.evaluate(() => window.__jw.style === 'side' && document.querySelector('#styles button.on').dataset.st === 'side'), '처음 열면 추천 모양 "나란히"가 골라져 있음');
+  const vs = await page.evaluate(() => {
+    const J = window.__jw, H3 = J.Hand3D, out = {};
+    const run = (k, st) => {
+      const hs = H3.handsFor(k), rows = [];
+      for (const yaw of [-0.3, 0, 0.3]) for (const s of [0.09, 0.13, 0.17]) {
+        const img = pts => pts.slice(0, 21).map(v => { const c = Math.cos(yaw), si = Math.sin(yaw), x = v[0] * c + v[2] * si, z = -v[0] * si + v[2] * c; return {x: 0.5 - x * s / (4 / 3), y: 0.62 - v[1] * s, z: -z * s} });
+        const A = img(hs.R), B = img(hs.L), ps = Math.hypot((A[0].x - A[9].x) * 4 / 3, A[0].y - A[9].y);
+        let gap = 9; for (const a of A) for (const b of B) gap = Math.min(gap, Math.hypot((a.x - b.x) * 4 / 3, a.y - b.y) / ps);
+        const r = J.sealScores(J.handFeat(A, 4 / 3), J.handFeat(B, 4 / 3), false, st).out;
+        const best = Object.entries(r).sort((a, b) => b[1] - a[1])[0];
+        rows.push({best: best[0], v: +best[1].toFixed(2), sa: +r.sa.toFixed(2), in: +r.in.toFixed(2), gap: +gap.toFixed(2)});
+      }
+      return rows;
+    };
+    for (const st of ['side', 'tip']) {
+      const S = J.STYLES[st];
+      out[st] = {sa: run(S.sa, st), in: run(S.in, st), origSa: run('sa', st), origIn: run('in', st), o: run('o', st), mi: run('mi', st), hae: run('hae', st)};
+    }
+    out.orig = {sa: run('sa', 'orig'), in: run('in', 'orig')};
+    return out;
+  });
+  for (const st of ['side', 'tip']) console.log(`     ${st}: 巳 ` + vs[st].sa.map(r => r.best + ' ' + r.v).join(', ') + ' / 寅 ' + vs[st].in.map(r => r.best + ' ' + r.v).join(', '));
+  const gapOf = rows => Math.min(...rows.map(r => r.gap));
+  console.log(`     두 손 사이 가장 가까운 곳(손바닥 길이 단위): 나란히 巳 ${gapOf(vs.side.sa)} 寅 ${gapOf(vs.side.in)} / 손끝 巳 ${gapOf(vs.tip.sa)} 寅 ${gapOf(vs.tip.in)} / 원래 巳 ${gapOf(vs.orig.sa)} 寅 ${gapOf(vs.orig.in)}`);
+  for (const [st, nm] of [['side', '나란히'], ['tip', '손끝 맞대기']]) {
+    ok(vs[st].sa.every(r => r.best === 'sa' && r.v >= 0.56), nm + ': 巳 모양이 어느 각도·크기에서나 巳로 잡힘');
+    ok(vs[st].in.every(r => r.best === 'in' && r.v >= 0.56), nm + ': 寅 모양이 어느 각도·크기에서나 寅으로 잡힘');
+    ok(['o', 'mi', 'hae'].every(k => vs[st][k].every(r => !['sa', 'in'].includes(r.best) || r.v < 0.56)), nm + ': 午·未·亥는 巳·寅으로 잡히지 않음');
+  }
+  ok(vs.side.origSa.every(r => r.sa < 0.37) && vs.side.origIn.every(r => r.in < 0.37), '나란히: 원래처럼 두 손을 포개면 巳·寅으로 치지 않음 (겹침을 피하게)');
+  ok(gapOf(vs.side.sa) >= 0.3 && gapOf(vs.side.in) >= 0.3, '나란히: 두 손이 어디서도 닿지 않음 (손바닥 0.3개 이상 떨어짐)');
+  ok(gapOf(vs.tip.sa) > gapOf(vs.orig.sa) && gapOf(vs.tip.in) > gapOf(vs.orig.in), '손끝 맞대기: 원래 인보다 두 손이 덜 겹침');
+
   // ── 2. 가짜 두 손으로 플레이 ──
   const play = await page.evaluate(() => {
     const J = window.__jw, S = window.__sim;
-    J.setManual(true); J.setCam(true); J.startPlay(); S.reset();
+    J.setManual(true); J.setCam(true); J.setStyle('orig'); J.startPlay(); S.reset();
     const out = {};
     const settle = () => S.idle(1500);
     const one = (frames, o) => { const b = {casts: J.game.casts, fails: J.game.fails, hits: J.game.hits}; S.run(frames, o); settle(); const j = J.seal.lastJ; return {cast: J.game.casts - b.casts, fail: J.game.fails - b.fails, hits: J.game.hits - b.hits, grade: j && j.grade, reason: j && j.reason, dur: j && Math.round(j.dur), q: j && +j.q.toFixed(2)} };
@@ -265,6 +301,50 @@ const HELPER = `
   ok(ch.lowered.cast === 0 && ch.lowered.fail === 0, '맞잡았다가 한 손을 내리고 남은 손으로 주먹 → 두 손가락은 안 나감');
   ok(ch.both3.cast === 3, '겹친 채 이어 맺기: 두 손이 다 보일 때 세 번 모두 발동 (' + ch.both3.cast + '/3)');
 
+  // ── 2d. v0.7 변형 인으로 플레이 (나란히·손끝 맞대기) ──
+  const va = await page.evaluate(() => {
+    const J = window.__jw, S = window.__sim, out = {};
+    const settle = () => S.idle(1500);
+    const one = (frames, o) => { const b = {casts: J.game.casts, fails: J.game.fails, lock: J.seal.lastLock}; J.seal.stat = {n: 0, merged: 0, dup: 0}; let two = 0, n = 0; const fr = frames.map(f => f); S.run(fr, o); two = J.seal.pairN; settle(); const j = J.seal.lastJ; return {cast: J.game.casts - b.casts, fail: J.game.fails - b.fails, locked: J.seal.lastLock !== b.lock, grade: j && j.grade, merged: J.seal.stat.merged} };
+    for (const st of ['side', 'tip']) {
+      J.setStyle(st); S.idle(800);
+      const r = out[st] = {};
+      r.rest = one(S.hold('rest', 60));
+      r.basic = one(S.cast());
+      r.again = one(S.cast());
+      r.small = one(S.cast(), {s: 0.085, jit: 0.0025});
+      r.turned = one(S.cast(), {yaw: 0.3});
+      r.inOnly = one([...S.hold('rest', 6), ...S.morph('rest', 'in', 6), ...S.hold('in', 20), ...S.morph('in', 'rest', 6), ...S.hold('rest', 8)]);
+      r.reverse = one([...S.hold('rest', 6), ...S.morph('rest', 'in', 6), ...S.hold('in', 14), ...S.morph('in', 'sa', 8), ...S.hold('sa', 14), ...S.morph('sa', 'rest', 6), ...S.hold('rest', 8)]);
+      r.others = ['o', 'mi', 'hae', 'ja'].map(k => one([...S.hold('rest', 6), ...S.morph('rest', k, 6), ...S.hold(k, 30), ...S.morph(k, 'rest', 6), ...S.hold('rest', 8)]).cast);
+      // 원래처럼 포갠 두 손으로는 안 나감 (고른 모양으로만)
+      r.origShape = one([...S.hold('rest', 6), ...Array.from({length: 20}, () => ({h: J.Hand3D.handsFor('sa')})), ...Array.from({length: 20}, () => ({h: J.Hand3D.handsFor('in')})), ...S.hold('rest', 8)]);
+      // 손을 내리지 않고 巳 → 寅 → 巳 → 寅 세 번 (v0.6에서 겹친 손이 잘 끊기던 동작)
+      const cycle = () => [...S.hold('sa', 20), ...S.morph('sa', 'in', 8), ...S.hold('in', 16), ...S.morph('in', 'sa', 8)];
+      r.chain3 = one([...S.hold('rest', 6), ...S.morph('rest', 'sa', 6), ...cycle(), ...cycle(), ...cycle(), ...S.morph('sa', 'rest', 6), ...S.hold('rest', 10)]);
+      // 巳·寅 내내 두 손이 따로 잡혀 있음 (가려진 손 이어 보기를 쓰지 않음)
+      S.run([...S.hold('rest', 4), ...S.morph('rest', 'sa', 6), ...S.hold('sa', 8)]);
+      r.twoSa = J.seal.pairN === 2 && !J.seal.merged && !J.seal.dup;
+      S.run([...S.morph('sa', 'in', 8), ...S.hold('in', 4)]);
+      r.twoIn = J.seal.pairN === 2 && !J.seal.merged && !J.seal.dup;
+      S.run(S.hold('rest', 10)); settle();
+    }
+    J.setStyle('side');
+    return out;
+  });
+  console.log('     ' + JSON.stringify(va));
+  for (const [st, nm] of [['side', '나란히'], ['tip', '손끝 맞대기']]) {
+    const r = va[st];
+    ok(r.rest.cast === 0 && r.rest.fail === 0, nm + ': 두 손을 벌려 편 채로는 아무 일 없음');
+    ok(r.basic.cast === 1 && r.again.cast === 1, nm + ': 巳 → 寅으로 화부 발동, 다시 해도 발동 (' + r.basic.grade + ')');
+    ok(r.small.cast === 1 && r.turned.cast === 1, nm + ': 작게 잡힌 손, 조금 돌린 손도 발동');
+    ok(r.inOnly.cast === 0 && r.reverse.cast === 0, nm + ': 寅만, 거꾸로 寅 → 巳는 안 나감');
+    ok(r.others.every(c => c === 0), nm + ': 午·未·亥·子는 발동 안 함');
+    ok(r.origShape.cast === 0, nm + ': 원래처럼 포갠 손으로는 안 나감');
+    ok(r.chain3.cast === 3 && r.chain3.merged === 0, nm + ': 손을 내리지 않고 세 번 이어 맺어도 세 번 모두 발동 (' + r.chain3.cast + '/3, 가려진 손 이어 보기 ' + r.chain3.merged + '번)');
+    ok(r.twoSa && r.twoIn, nm + ': 巳·寅 모두 두 손이 따로 잡힘');
+  }
+
   // 巳가 찍힌 순간, 부적이 타는 순간, 맞힌 순간 화면 찍기
   await page.evaluate(() => { const S = window.__sim; S.run([...S.hold('rest', 4), ...S.morph('rest', 'sa', 6), ...S.hold('sa', 14)]) });
   await shot(page, '02-sa');
@@ -303,6 +383,15 @@ const HELPER = `
 
   // ── 4. 카메라 없이: 巳·寅 버튼 ──
   const pad = await open(1280, 720, false);
+  // 인 모양 고르기: 누르면 그림·설명이 바뀌고 다시 열어도 남음
+  await pad.click('#styles button[data-st="tip"]');
+  const stA = await pad.evaluate(() => ({st: window.__jw.style, cap: document.getElementById('g1t').textContent, step: document.getElementById('st1').textContent}));
+  await pad.reload({waitUntil: 'load'}); await pad.waitForFunction(() => window.__jw); await pad.evaluate(HELPER);
+  const stB = await pad.evaluate(() => ({st: window.__jw.style, on: document.querySelector('#styles button.on').dataset.st}));
+  await shot(pad, '00-style-tip');
+  ok(stA.st === 'tip' && stA.cap === '손가락 끝 맞대기' && /손끝만/.test(stA.step), '"손끝 맞대기"를 누르면 그림 설명과 순서 글이 바뀜');
+  ok(stB.st === 'tip' && stB.on === 'tip', '고른 인 모양이 다시 열어도 남아 있음');
+  await pad.click('#styles button[data-st="side"]');
   await pad.click('#startTouch');
   ok(await pad.evaluate(() => window.__jw.game.mode === 'play' && !document.getElementById('pad').hidden), '카메라 없이 시작하면 巳·寅 버튼이 보임');
   await pad.click('#padSa'); await new Promise(x => setTimeout(x, 250)); await pad.click('#padIn'); await new Promise(x => setTimeout(x, 1400));

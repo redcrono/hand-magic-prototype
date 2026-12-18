@@ -93,6 +93,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gd canvas{width:120px;height:100px;display:block;background:rgba(0,0,0,.18);border:2px solid #4a3a60}
 .gd b{color:var(--gold);font-size:18px}
 .gd .ar{font-size:22px;color:var(--gold)}
+#styles{display:flex;gap:6px;margin:10px 0 2px}
+#styles button{flex:1;font:inherit;font-size:13px;line-height:1.25;min-height:44px;border:var(--px) solid #4a3a60;background:rgba(0,0,0,.2);color:var(--mute);cursor:pointer;padding:4px 2px}
+#styles button.on{border-color:var(--gold);background:#4a3a66;color:var(--txt)}
+#styles small{display:block;font-size:11px;color:var(--gold)}
+#styleNote{font-size:12px;color:var(--mute);margin:2px 0 0;text-align:center}
 @media (max-width:560px){#mcard{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px)}}
 </style>
 </head>
@@ -139,16 +144,22 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <canvas id="hero" class="pix" width="96" height="48"></canvas>
     <h1 class="serif">전우치 도술 · <span>화부</span></h1>
     <p>두 손으로 인(印)을 맺어 부적을 태워요. 巳 다음에 寅을 맺으면 불덩이가 허수아비에게 날아가요.</p>
+    <div id="styles" role="group" aria-label="인 모양 고르기">
+      <button data-st="side">나란히<small>추천</small></button>
+      <button data-st="tip">손끝 맞대기<small>&nbsp;</small></button>
+      <button data-st="orig">원래 인<small>두 손 겹침</small></button>
+    </div>
+    <p id="styleNote"></p>
     <div class="gd">
-      <figure><canvas id="g0" width="240" height="200"></canvas><b>巳</b> 두 주먹 맞잡기</figure>
+      <figure><canvas id="g0" width="240" height="200"></canvas><b>巳</b> <span id="g0t">두 주먹 나란히</span></figure>
       <span class="ar">→</span>
-      <figure><canvas id="g1" width="240" height="200"></canvas><b>寅</b> 검지·중지 나란히</figure>
+      <figure><canvas id="g1" width="240" height="200"></canvas><b>寅</b> <span id="g1t">두 손가락 나란히</span></figure>
     </div>
     <ol class="steps">
-      <li><b>① 巳(사): 두 주먹을 맞잡아요.</b> 오른쪽 위 칸에 巳가 찍히고, 손 둘레에 빨간 시계가 돌아요.</li>
-      <li><b>② 3초 안에 寅(인): 두 손 검지·중지를 세워 나란히 붙여요.</b> 바로 화부가 나가요. 두 인이 또렷할수록 상·중·하 중 높은 등급이에요.</li>
+      <li><b>① 巳(사): <span id="st0">두 주먹을 맞잡아요.</span></b> 오른쪽 위 칸에 巳가 찍히고, 손 둘레에 빨간 시계가 돌아요.</li>
+      <li><b>② 3초 안에 寅(인): <span id="st1">두 손 검지·중지를 세워 나란히 붙여요.</span></b> 바로 화부가 나가요. 두 인이 또렷할수록 상·중·하 중 높은 등급이에요.</li>
       <li><b>③ 다음 화부는 다시 巳부터.</b> 손을 떼지 않고 바로 이어 맺어도 돼요. 불덩이는 두 손에서 가장 가까운 허수아비로 날아가요.</li>
-      <li>손이 겹쳐 한 손이 가려져도 이어서 봐요. 가려진 손 자리에 점선 동그라미가 떠요.</li>
+      <li id="st2">손이 겹쳐 한 손이 가려져도 이어서 봐요. 가려진 손 자리에 점선 동그라미가 떠요.</li>
     </ol>
     <p class="small">폰은 세워 두고 50~70cm, 웹캠은 70~90cm 떨어져 앉아요. 두 손이 다 화면에 들어오게 해요.</p>
     <button class="big main" id="startCam">📷 카메라로 시작</button>
@@ -175,7 +186,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '0.6';
+const VERSION = '0.7';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -867,7 +878,12 @@ function onHands(list, labels, t) {
       };
       /* 인마다 두 손 자세. c = [엄지, 검지, 중지, 약지, 새끼] 굽힘(0 펴짐 ~ 1 주먹),
          t = 엄지 모양, rot = 회전 순서, at/align = 위치. L.mirrorOf면 오른손을 좌우로 뒤집은 모양. */
-      var POSES = {"in":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.09,-1,0]},"L":{"mirrorOf":true}},"o":{"R":{"c":[0,0,1,1,1],"t":"open","spread":0.2,"tdir":[[0.55,0.6,0.45],[0.75,0.62,0.2],[0.8,0.6,0]],"rot":[["z",-38],["x",-20]],"align":{"lm":8,"to":[-0.03,0.55,0]}},"L":{"mirrorOf":true},"zoom":0.72},"mi":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-1,0]},"L":{"c":[0.3,0.15,0.15,0.45,0.55],"t":"open","rot":[["y",180],["z",90]],"at":[0.8,-0.45,0.42]}},"sa":{"R":{"c":[1,1,1,1,1],"t":"tuck","rot":[["y",90],["x",15]],"at":[-0.1,-0.85,0]},"L":{"mirrorOf":true}},"hae":{"R":{"c":[0,0,0,0,0],"t":"side","spread":0,"rot":[["y",90],["x",25]],"at":[-0.08,-1,0]},"L":{"mirrorOf":true}},"ja":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-0.5,0]},"L":{"c":[1,1,1,1,1],"t":"tuck","rot":[["x",-90],["y",90]],"at":[0.55,-0.85,0]}}};
+      var POSES = {"in":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.09,-1,0]},"L":{"mirrorOf":true}},"o":{"R":{"c":[0,0,1,1,1],"t":"open","spread":0.2,"tdir":[[0.55,0.6,0.45],[0.75,0.62,0.2],[0.8,0.6,0]],"rot":[["z",-38],["x",-20]],"align":{"lm":8,"to":[-0.03,0.55,0]}},"L":{"mirrorOf":true},"zoom":0.72},"mi":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-1,0]},"L":{"c":[0.3,0.15,0.15,0.45,0.55],"t":"open","rot":[["y",180],["z",90]],"at":[0.8,-0.45,0.42]}},"sa":{"R":{"c":[1,1,1,1,1],"t":"tuck","rot":[["y",90],["x",15]],"at":[-0.1,-0.85,0]},"L":{"mirrorOf":true}},"hae":{"R":{"c":[0,0,0,0,0],"t":"side","spread":0,"rot":[["y",90],["x",25]],"at":[-0.08,-1,0]},"L":{"mirrorOf":true}},"ja":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-0.5,0]},"L":{"c":[1,1,1,1,1],"t":"tuck","rot":[["x",-90],["y",90]],"at":[0.55,-0.85,0]}},
+        /* v0.7 덜 겹치는 변형: _s = 나란히(두 손 사이를 띄움), _t = 손끝만 맞댐 */
+        "sa_s":{"R":{"c":[1,1,1,1,1],"t":"tuck","rot":[["x",-12]],"at":[-0.6,-0.65,0]},"L":{"mirrorOf":true},"zoom":1.12},
+        "in_s":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["x",-8]],"at":[-0.6,-0.95,0]},"L":{"mirrorOf":true},"zoom":1.0},
+        "sa_t":{"R":{"c":[1,1,1,1,1],"t":"tuck","rot":[["z",-90],["x",-12]],"align":{"lm":10,"to":[-0.05,0.15,0]}},"L":{"mirrorOf":true},"zoom":1.05},
+        "in_t":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["z",-28],["x",-8]],"align":{"lm":8,"to":[-0.035,0.62,0]}},"L":{"mirrorOf":true},"zoom":0.95}};
       var cache = {};
 
       function norm(v) { var n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; }
@@ -1002,6 +1018,22 @@ const SEAL_KEYS = ['in', 'o', 'mi', 'sa', 'hae', 'ja'];
 const SEAL_NAME = {in: '寅', o: '午', mi: '未', sa: '巳', hae: '亥', ja: '子'};
 const SEAL_HOW = {sa: '두 주먹 맞잡기', in: '검지·중지 나란히', o: '검지 끝 맞대기', mi: '한 손 세로, 한 손 가로', hae: '손바닥 마주 붙이기', ja: '주먹 위에 두 손가락'};
 const FIRE_SEQ = ['sa', 'in'];   // 화부 = 巳 → 寅
+// v0.7 인 모양 고르기: 두 손이 완전히 겹치면 카메라가 한 손을 놓쳐서, 덜 겹치는 변형을 둬요.
+// side = 나란히(추천, 두 손 사이가 떠 있어 늘 두 손으로 잡힘), tip = 손끝만 맞댐, orig = 원래 인(두 손 겹침)
+const STYLES = {
+  side: {name: '나란히', sa: 'sa_s', in: 'in_s', how: {sa: '두 주먹 나란히', in: '두 손가락 나란히'},
+    step: {sa: '두 주먹을 쥐고 옆으로 나란히 세워요.', in: '두 손 검지·중지를 세워 옆으로 나란히 세워요.'},
+    note: '두 손을 겹치지 않고 옆으로 나란히 둬요. 손바닥이 화면을 보게 하면 가장 잘 잡혀요.', hint: '손 사이를 주먹 반 개쯤 띄워도 돼요'},
+  tip: {name: '손끝 맞대기', sa: 'sa_t', in: 'in_t', how: {sa: '주먹 끝 맞대기', in: '손가락 끝 맞대기'},
+    step: {sa: '두 주먹을 옆으로 눕혀 손가락 마디끼리 맞대요.', in: '두 손 검지·중지를 세워 손끝만 맞대 세모를 만들어요.'},
+    note: '손끝만 닿고 손바닥과 손목은 떨어져 있어요.', hint: '손목은 벌리고 손끝만 붙여요'},
+  orig: {name: '원래 인', sa: 'sa', in: 'in', how: {sa: '두 주먹 맞잡기', in: '검지·중지 나란히'},
+    step: {sa: '두 주먹을 맞잡아요.', in: '두 손 검지·중지를 세워 나란히 붙여요.'},
+    note: '두 손이 겹쳐서 한 손을 놓칠 때가 있어요.', hint: '손이 겹쳐 한 손이 가려져도 이어서 봐요. 가려진 손 자리에 점선 동그라미가 떠요.'}
+};
+let sealStyle = (() => { try { const v = localStorage.getItem('jw_style'); return STYLES[v] ? v : 'side' } catch (e) { return 'side' } })();
+const poseKey = k => (k === 'sa' || k === 'in') ? STYLES[sealStyle][k] : k;
+const howOf = k => (k === 'sa' || k === 'in') ? STYLES[sealStyle].how[k] : SEAL_HOW[k];
 const ramp = (x, lo, hi) => { let d = hi - lo; if (Math.abs(d) < 1e-6) d = 1e-6; return clamp((x - lo) / d, 0, 1) };
 const invRamp = (x, lo, hi) => 1 - ramp(x, lo, hi);
 const band = (x, lo, hi, s = 0.3) => x >= lo && x <= hi ? 1 : x < lo ? clamp(1 - (lo - x) / s, 0, 1) : clamp(1 - (x - hi) / s, 0, 1);
@@ -1017,7 +1049,7 @@ function handFeat(lms, aspect) {
   const n = [v1[1] * v2[2] - v1[2] * v2[1], v1[2] * v2[0] - v1[0] * v2[2], v1[0] * v2[1] - v1[1] * v2[0]], nn = Math.hypot(...n) || 1;
   return {fp: f, palmSize: Math.max(0.01, d(f[0], f[9])), ext, palmF, wristF: {x: f[0].x, y: f[0].y}, axis: {x: ax / an, y: ay / an}, normal: n.map(v => v / nn)};
 }
-function sealScores(A, B, ghost) {
+function sealScores(A, B, ghost, style = sealStyle) {
   const out = {in: 0, o: 0, mi: 0, sa: 0, hae: 0, ja: 0};
   if (!A || !B) return {out, info: null};
   const dd = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -1048,6 +1080,20 @@ function sealScores(A, B, ghost) {
   // 子: 주먹 위에 두 손가락
   const ab = Math.min(fA, tfB), ba = Math.min(fB, tfA), tfH = ba >= ab ? A : B, fH = ba >= ab ? B : A;
   out.ja = clamp(Math.max(ab, ba) * band(palmD, 0, 1.2, 0.5) * (0.72 + 0.28 * band(dd(tfH.fp[8], fH.palmF) / ps, 0, 1.85, 0.7)) * g, 0, 1);
+  // v0.7 변형 巳·寅: 고른 모양으로만 따져요 (원래 인처럼 겹친 손은 잡지 않음)
+  const fistMix = Math.min(fA, fB) * 0.72 + (fA + fB) / 2 * 0.28, twoMix = (tfA + tfB) / 2, vMin = Math.min(pVert(A), pVert(B));
+  const level = band(Math.abs(A.palmF.y - B.palmF.y) / ps, 0, 0.6, 0.6);
+  if (style === 'side') {
+    // 나란히: 두 손 사이가 손바닥 0.8~2.6개, 높이가 비슷
+    out.sa = clamp(fistMix * band(palmD, 0.8, 2.6, 0.5) * (0.4 + 0.6 * level) * g, 0, 1);
+    out.in = clamp(twoMix * band(palmD, 0.75, 2.8, 0.5) * (0.45 + 0.55 * vMin) * (0.5 + 0.5 * ramp(axisDot, 0.3, 0.8)) * (0.4 + 0.6 * level) * g, 0, 1);
+  } else if (style === 'tip') {
+    // 손끝 맞대기: 巳는 가로 주먹이 마주 봄, 寅은 두 손가락 끝만 붙고 손목은 벌어짐
+    out.sa = clamp(fistMix * band(palmD, 0.6, 1.6, 0.45) * (0.3 + 0.7 * ramp(-axisDot, 0.2, 0.8)) * g, 0, 1);
+    out.in = clamp(twoMix * band(dMin, 0, 0.7, 0.5) * band(wristD, 1.3, 3.6, 0.6) * (0.4 + 0.6 * band(axisDot, 0.1, 0.85, 0.3)) * (0.45 + 0.55 * vMin) * g, 0, 1);
+  }
+  // 변형 寅은 검지 끝이 닿아 午와 닮아서, 중지까지 펴져 있으면 午가 아니라고 봐요
+  if (style !== 'orig') out.o *= invRamp(Math.min(A.ext[2], B.ext[2]), 0.45, 0.85);
   return {out, info: {wristD, palmD, dIdx, dMid, axisDot, nDot}};
 }
 
@@ -1214,7 +1260,7 @@ function lockSeal(key, conf, t, src) {
       SFX.stamp(1);
       cast(j, t); onJudge(j, t);
     } else {
-      const j = {ok: false, grade: '', q: conf, reason: c ? '巳부터 다시 (3초 지남)' : '먼저 巳 (두 주먹)', how, src, seq: '寅', at, dur: 0};
+      const j = {ok: false, grade: '', q: conf, reason: c ? '巳부터 다시 (3초 지남)' : '먼저 巳 (' + howOf('sa') + ')', how, src, seq: '寅', at, dur: 0};
       seal.chain = null; seal.lastJ = j;
       fail(j, t); onJudge(j, t);
     }
@@ -1292,7 +1338,7 @@ function calibStep(t) {
   if (calib.since == null) calib.since = t;
   if (calib.step === 0 && t - calib.since > 600) {
     calib.step = 1; calib.since = null; SFX.tick();
-    $('calTxt').textContent = '좋아요! 이제 巳: 두 주먹을 맞잡아요';
+    $('calTxt').textContent = '좋아요! 이제 巳: ' + STYLES[sealStyle].step.sa;
   } else if (calib.step === 1 && t - calib.since > 300) {
     SFX.stamp(0); $('calTxt').textContent = '준비됐어요. 손을 풀고 巳 → 寅으로 화부!';
     seal.blockKey = 'sa'; // 지금 쥔 주먹은 세지 않고, 풀었다가 다시 맺어요
@@ -1302,8 +1348,8 @@ function calibStep(t) {
 
 // ───────────── 측정 모드 ─────────────
 const TRIALS = [
-  ...Array.from({length: 10}, () => ({kind: 'cast', text: '巳 → 寅으로 화부를 맺어요', sub: '두 주먹 맞잡기 → 검지·중지 나란히', ms: 8000})),
-  {kind: 'other', text: '寅만 맺어요 (巳 없이)', sub: '검지·중지를 나란히 세워 붙여요', ms: 6000},
+  ...Array.from({length: 10}, () => ({kind: 'cast', text: '巳 → 寅으로 화부를 맺어요', get sub() { return howOf('sa') + ' → ' + howOf('in') }, ms: 8000})),
+  {kind: 'other', text: '寅만 맺어요 (巳 없이)', get sub() { return STYLES[sealStyle].step.in }, ms: 6000},
   {kind: 'other', text: '거꾸로 寅 → 巳', sub: '寅 먼저, 그다음 두 주먹', ms: 6000},
   {kind: 'other', text: '亥: 두 손바닥을 마주 붙여요', sub: '합장하듯 3초 동안', ms: 5000},
   {kind: 'other', text: '손뼉을 세 번 쳐요', ms: 5000},
@@ -1392,7 +1438,7 @@ function deviceInfo() {
   return {
     기기: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '기타',
     iOS: ios || '-', 화면: `${SW}×${SH} @${(window.devicePixelRatio || 1).toFixed(1)}x`,
-    카메라: camOn ? `${vid.videoWidth}×${vid.videoHeight}` : '없음(버튼)', 추론: delegate || '-', 버전: VERSION, UA: ua
+    카메라: camOn ? `${vid.videoWidth}×${vid.videoHeight}` : '없음(버튼)', 추론: delegate || '-', 버전: VERSION, 인모양: STYLES[sealStyle].name, UA: ua
   };
 }
 function outText(r) { return r.outcome === 'fire' ? '발동 ' + r.grade : r.outcome === 'reject' ? '안 나감' : r.outcome === 'timeout' ? (r.kind === 'cast' ? '시간 끝' : '안 나감') : '건너뜀' }
@@ -1464,8 +1510,8 @@ function updateSealUI(t) {
   const key = seal.chain ? 'in' : 'sa';
   const W = guideCv.width, H = guideCv.height;
   guideX.clearRect(0, 0, W, H);
-  Hand3D.draw(guideX, key, {yaw: 20 + Math.sin(t / 800) * 16, pitch: 10, w: W, h: H, scale: Math.min(W, H) * 0.32});
-  setText('guideTxt', `${SEAL_NAME[key]} · ${SEAL_HOW[key]}`);
+  Hand3D.draw(guideX, poseKey(key), {yaw: 20 + Math.sin(t / 800) * 16, pitch: 10, w: W, h: H, scale: Math.min(W, H) * 0.32});
+  setText('guideTxt', `${SEAL_NAME[key]} · ${howOf(key)}`);
   $('meter').firstElementChild.style.width = Math.round(clamp(camOn ? seal.sm[key] : 0, 0, 1) * 100) + '%';
   setText('nowTxt', !camOn ? '' : seal.pairN < 2 ? '두 손을 보여 주세요' : seal.merged && !seal.best ? '손 겹침 · 이어 보는 중' : seal.best ? `지금 ${SEAL_NAME[seal.best]} ${Math.round(seal.bestV * 100)}%` : '인 모양을 찾는 중');
 }
@@ -1473,7 +1519,7 @@ function drawStartGuides() {
   [['g0', 'sa'], ['g1', 'in']].forEach(([id, k]) => {
     const c = $(id), x = c.getContext('2d');
     x.clearRect(0, 0, c.width, c.height);
-    Hand3D.draw(x, k, {yaw: 24, pitch: 10, w: c.width, h: c.height, scale: Math.min(c.width, c.height) * 0.32});
+    Hand3D.draw(x, poseKey(k), {yaw: 24, pitch: 10, w: c.width, h: c.height, scale: Math.min(c.width, c.height) * 0.32});
   });
 }
 
@@ -1683,10 +1729,10 @@ function setHint(t) {
     if (calib.on) msg = '';
     else if (!camOn) msg = seal.chain ? '이제 寅 버튼!' : '巳 → 寅 버튼을 차례로 눌러요';
     else if (!hands.length && t - lastHandT > CFG.LOST_HINT_MS) msg = '두 손을 화면 가운데에 보여 주세요';
-    else if (seal.chain) msg = '좋아요! 이제 寅: 검지·중지 나란히!';
+    else if (seal.chain) msg = '좋아요! 이제 寅: ' + howOf('in') + '!';
     else if (seal.blockKey === 'in' && t - seal.lastLock < 2500) msg = '다음 화부는 다시 巳부터';
     else if (hands.length === 1 && !seal.merged) msg = '두 손을 함께 보여 주세요';
-    else msg = '巳: 두 주먹 맞잡기 → 寅으로 화부';
+    else msg = '巳: ' + howOf('sa') + ' → 寅으로 화부';
   }
   const el = $('hint');
   if (el.textContent !== msg) el.textContent = msg;
@@ -1840,12 +1886,25 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { bru
 
 $('ver').textContent = 'v' + VERSION;
 $('bestTxt').textContent = game.best ? '최고 점수 ' + game.best : '';
-resize(); makeHanji(); layoutScarecrows(); drawStartGuides();
+function setStyle(v) {
+  if (!STYLES[v]) return;
+  sealStyle = v;
+  try { localStorage.setItem('jw_style', v) } catch (e) {}
+  const S = STYLES[v];
+  document.querySelectorAll('#styles button').forEach(b => b.classList.toggle('on', b.dataset.st === v));
+  setText('styleNote', S.note);
+  setText('g0t', S.how.sa); setText('g1t', S.how.in);
+  setText('st0', S.step.sa); setText('st1', S.step.in); setText('st2', S.hint);
+  resetSeal();
+  drawStartGuides();
+}
+document.querySelectorAll('#styles button').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.st)));
+resize(); makeHanji(); layoutScarecrows(); setStyle(sealStyle);
 requestAnimationFrame(loop);
 
 // 시험용 손잡이
 window.__jw = {
-  CFG, game, seal, meas, calib, TRIALS, extensions, poseOf, sealScores, handFeat, lockSeal, Hand3D, SEAL_NAME, FIRE_SEQ, summary, resultText,
+  CFG, game, seal, meas, calib, TRIALS, STYLES, setStyle, poseKey, get style() { return sealStyle }, extensions, poseOf, sealScores, handFeat, lockSeal, Hand3D, SEAL_NAME, FIRE_SEQ, summary, resultText,
   get scarecrows() { return scarecrows }, get hands() { return hands }, get camOn() { return camOn },
   get fireballs() { return fireballs }, get talismans() { return talismans },
   setManual(v) { manual = v }, frame, onHands, startPlay, startMeasure, startCalib, endCalib, toMenu, now,
