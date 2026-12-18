@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전우치 도트 그림 시안</title>
+<style>
+@font-face{font-family:Galmuri11;src:url(fonts/Galmuri11.woff2) format('woff2')}
+@font-face{font-family:Galmuri11;font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;background:#2b2140;color:#fff4e6;font-family:Galmuri11,system-ui,sans-serif}
+main{max-width:540px;margin:0 auto;padding:20px 14px 40px}
+h1{font-size:20px;margin:6px 0 8px;font-weight:700}
+p{line-height:1.6;font-size:14px;margin:4px 0 16px;color:#e8dcf2}
+.card{background:#3b2f57;border:3px solid #1c1530;margin:0 0 20px;padding:12px;box-shadow:4px 4px 0 #1c1530}
+.card h2{font-size:17px;margin:0 0 4px;font-weight:700}
+.card p{margin:0 0 10px;font-size:13px}
+canvas{display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #1c1530;background:#000}
+.sprites{display:flex;gap:8px;margin-top:8px;align-items:flex-end}
+.sprites canvas{width:auto;border:0;background:transparent}
+footer{font-size:12px;color:#bfb0d6;line-height:1.7}
+</style>
+</head>
+<body>
+<main>
+<h1>전우치 도트 그림 시안</h1>
+<p>세 가지 다른 도트 그림체예요. 마음에 드는 것 하나를 골라 주세요. 부적을 들면 불덩이가 허수아비로 날아가요.</p>
+
+<section class="card"><h2>A. 몽글 도트</h2>
+<p>둥근 얼굴에 반짝이는 큰 눈, 볼터치가 있는 파스텔 도트예요. 테두리도 진한 검정 대신 부드러운 색이에요.</p>
+<canvas id="cA"></canvas><div class="sprites" id="sA"></div></section>
+
+<section class="card"><h2>B. 콩알 도트</h2>
+<p>콩알만 한 몸에 머리가 거의 전부인 작은 도트예요. 칸이 커서 단순하고 또렷해요.</p>
+<canvas id="cB"></canvas><div class="sprites" id="sB"></div></section>
+
+<section class="card"><h2>C. 반짝 스티커 도트</h2>
+<p>조금 더 크고 자세한 도트에 명암을 넣고, 흰 스티커 테두리를 둘렀어요. 색이 진해서 작은 화면에서도 잘 보여요.</p>
+<canvas id="cC"></canvas><div class="sprites" id="sC"></div></section>
+
+<footer>그림은 모두 이 시제품을 위해 새로 그렸어요. 게임에서는 카메라 화면, 손끝, 붓 선은 지금처럼 매끄럽게 그리고, 캐릭터와 불덩이만 도트로 그려요.</footer>
+</main>
+<script>
+'use strict';
+// ---------- tiny pixel raster engine ----------
+const hx = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('') };
+class G {
+  constructor(w, h, k, ox, oy) { Object.assign(this, { w, h, k, ox, oy }); this.c = new Array(w * h).fill(0); this.tf = null }
+  at(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h ? 0 : this.c[y * this.w + x] }
+  f(test, col, only) {
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      let u = (x + .5 - this.ox) / this.k, v = (y + .5 - this.oy) / this.k;
+      if (this.tf) [u, v] = this.tf(u, v);
+      if (!test(u, v)) continue;
+      const i = y * this.w + x;
+      if (only && !only(this.c[i])) continue;
+      this.c[i] = col;
+    }
+    return this;
+  }
+}
+const E = (cx, cy, rx, ry) => (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+const Rc = (a, b, c, d) => (x, y) => x >= a && x < c && y >= b && y < d;
+const Cap = (ax, ay, bx, by, r) => (x, y) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2 <= r * r };
+const AND = (...f) => (x, y) => f.every(g => g(x, y));
+const OR = (...f) => (x, y) => f.some(g => g(x, y));
+const NOT = f => (x, y) => !f(x, y);
+const Y = (a, b) => (x, y) => y >= a && y < b;
+const caret = (cx, cy, w) => (x, y) => Math.abs(x - cx) < w && Math.abs(y - (cy + Math.abs(x - cx) * .9)) < .62;
+const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], N8 = N4.concat([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+function outline(g, ink, soft) {
+  const o = g.c.slice();
+  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+    if (g.at(x, y)) continue;
+    let n = 0; for (const [dx, dy] of N4) { n = g.at(x + dx, y + dy); if (n) break }
+    if (n) o[y * g.w + x] = soft ? mix(n, ink, soft) : ink;
+  }
+  g.c = o; return g;
+}
+function sticker(g, col, passes) {
+  for (let k = 0; k < passes; k++) {
+    const o = g.c.slice(), nb = k % 2 ? N8 : N4;
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+      if (g.at(x, y)) continue;
+      if (nb.some(([dx, dy]) => g.at(x + dx, y + dy))) o[y * g.w + x] = col;
+    }
+    g.c = o;
+  }
+  return g;
+}
+function merge(a, b) { for (let i = 0; i < a.c.length; i++) if (b.c[i]) a.c[i] = b.c[i]; return a }
+function toC(g, solid) {
+  const c = document.createElement('canvas'); c.width = g.w; c.height = g.h;
+  const x = c.getContext('2d');
+  for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) { const col = g.c[j * g.w + i]; if (!col) continue; x.fillStyle = solid || col; x.fillRect(i, j, 1, 1) }
+  return c;
+}
+
+// ---------- A / C character (32-unit design) ----------
+function heroAC(st, P, o) {
+  const k = o.k, pad = o.pad, W = Math.ceil(34 * k) + pad * 2, H = Math.ceil(37 * k) + pad * 2;
+  const mk = () => { const g = new G(W, H, k, pad + k, pad); if (st.sq) g.tf = (u, v) => [16 + (u - 16) / 1.08, 35.2 + (v - 35.2) / .92]; return g };
+  const g = mk();
+  const head = E(16, 15.5, 12, 10), body = AND(E(16, 28.6, 8, 5), Y(24, 99));
+  g.f(OR(E(12.5, 33.6, 2.6, 1.6), E(19.5, 33.6, 2.6, 1.6)), P.shoe);
+  g.f(body, P.robe);
+  if (o.shade) g.f(AND(body, Y(31.2, 99)), P.robeSh);
+  g.f(AND(body, (x, y) => y < 27.6 && Math.abs(Math.abs(x - 16) - (y - 24) * 1.1) < .75), P.collar);
+  g.f(AND(body, Y(27.6, 29.2)), P.belt);
+  g.f(E(19.3, 29.8, 1.1, 1.5), P.belt2);
+  g.f(head, P.skin);
+  if (o.shade) g.f(AND(head, NOT(E(14.9, 14.4, 11.6, 9.8))), P.skinSh);
+  const hair = AND(head, OR((x, y) => y < 10.2 + 1.3 * Math.cos((x - 16) * 1.25), (x, y) => Math.abs(x - 16) > 9.4 && y < 17.5));
+  g.f(hair, P.hair);
+  if (o.shade) g.f(AND(hair, Y(7.5, 8.5), (x) => x > 9 && x < 14), P.hairHi);
+  g.f(E(16, 7.3, 14.6, 1.75), P.hat);
+  g.f(AND(E(16, 4.2, 5.4, 3.8), Y(0, 6.8)), P.hat);
+  g.f(AND(E(16, 4.2, 5.4, 3.8), Y(5, 6.2)), P.hatHi);
+  if (o.shade) g.f(Rc(12.6, 2, 13.8, 4.4), P.hatHi);
+  // face
+  const eL = E(10.5, 16, 2.3, 2.8), eR = E(21.5, 16, 2.3, 2.8);
+  if (st.pose === 'happy') {
+    g.f(OR(caret(10.5, 15.6, 2.3), caret(21.5, 15.6, 2.3)), P.eye);
+  } else if (st.blink) {
+    g.f(OR(Rc(8, 17, 13, 18), Rc(19, 17, 24, 18)), P.eye);
+  } else {
+    g.f(OR(eL, eR), P.eye);
+    g.f(AND(OR(eL, eR), Y(18, 99)), P.eye2);
+    g.f(OR(Rc(9, 14, 11, 16), Rc(20, 14, 22, 16)), P.hl);
+    g.f(OR(Rc(11, 17, 12, 18), Rc(22, 17, 23, 18)), P.hl);
+  }
+  g.f(OR(E(7, 20.1, 2.3, 1.15), E(25, 20.1, 2.3, 1.15)), P.blush);
+  if (st.pose === 'happy') { g.f(AND(E(16, 20.2, 2.3, 2.2), Y(20.2, 99)), P.mouth); g.f(AND(E(16, 20.2, 2.3, 2.2), Y(21.6, 99)), P.tongue) }
+  else if (st.pose === 'cast') g.f(E(16, 21.2, 1.2, 1.3), P.mouth);
+  else g.f(OR(Rc(14.2, 20.2, 15.2, 21.2), Rc(16.8, 20.2, 17.8, 21.2), Rc(15.2, 21.1, 16.8, 22)), P.mouth);
+  outline(g, P.ink, o.soft);
+  // arms layer
+  const a = mk();
+  if (st.pose === 'happy') {
+    a.f(OR(E(7.2, 24.4, 2.4, 2.7), E(24.8, 24.4, 2.4, 2.7)), P.robe);
+    a.f(OR(E(6.4, 22, 1.5, 1.4), E(25.6, 22, 1.5, 1.4)), P.skin);
+  } else {
+    a.f(E(8.3, 28.6, 2.5, 2.7), P.robe); a.f(E(7.6, 30.9, 1.5, 1.3), P.skin);
+    if (st.pose === 'cast') {
+      a.f(Rc(24.4, 9.4, 30.6, 18.4), P.paper);
+      if (o.shade) a.f(Rc(24.4, 9.4, 25.4, 18.4), P.paperSh);
+      a.f(AND(E(27.5, 13.4, 2.1, 2.1), NOT(E(27.5, 13.4, 1.05, 1.05))), P.seal);
+      a.f(Rc(27, 10.4, 28, 16.6), P.seal);
+      a.f(Cap(22.4, 26.6, 26.6, 20.6, 2.2), P.robe);
+      a.f(E(27, 19.4, 1.65, 1.55), P.skin);
+    } else { a.f(E(23.7, 28.6, 2.5, 2.7), P.robe); a.f(E(24.4, 30.9, 1.5, 1.3), P.skin) }
+  }
+  outline(a, P.ink, o.soft);
+  merge(g, a);
+  if (o.sticker) sticker(g, '#ffffff', 2);
+  return { g, footY: 35.2 * k + pad, cx: pad + 17 * k, tal: [pad + 28.5 * k, pad + 13 * k] };
+}
+function scareAC(st, P, o) {
+  const k = o.k, pad = o.pad, W = Math.ceil(32 * k) + pad * 2, H = Math.ceil(37 * k) + pad * 2;
+  const g = new G(W, H, k, pad + k, pad);
+  g.f(Rc(14, 24, 16.2, 36.5), P.pole);
+  if (o.shade) g.f(Rc(15.2, 24, 16.2, 36.5), P.poleSh);
+  g.f(Rc(1.5, 19, 28.5, 22.4), P.straw);
+  g.f(OR(E(1.6, 20.7, 1.9, 2.6), E(28.4, 20.7, 1.9, 2.6)), P.strawLt);
+  const body = E(15, 25, 6.2, 5.2);
+  g.f(body, P.straw);
+  if (o.shade) g.f(AND(body, NOT(E(14.2, 24.2, 5.8, 4.8))), P.strawSh);
+  g.f(AND(body, Y(26.4, 27.6)), P.rope);
+  g.f(Rc(16.6, 22.2, 19.4, 25.4), P.patch);
+  const head = E(15, 14, 6.9, 6.3);
+  g.f(head, P.sack);
+  if (o.shade) g.f(AND(head, NOT(E(14.2, 13.4, 6.5, 5.9))), P.sackSh);
+  const hat = (x, y) => y >= 1.6 && y <= 9.6 && Math.abs(x - 15) <= (y - 1.6) * 1.45 + .4;
+  g.f(hat, P.hatS);
+  g.f(AND(hat, Y(8.4, 9.7)), P.hatBand);
+  if (st.dizzy) {
+    g.f(OR(AND(E(12.5, 14.2, 1.4, 1.4), NOT(E(12.5, 14.2, .6, .6))), AND(E(17.5, 14.2, 1.4, 1.4), NOT(E(17.5, 14.2, .6, .6)))), P.face);
+    g.f(E(15, 18, 1.2, 1.1), P.face);
+  } else {
+    g.f(OR(Rc(12, 13, 13.2, 15.4), Rc(16.8, 13, 18, 15.4)), P.face);
+    g.f(OR(Rc(12, 13, 12.6, 13.6), Rc(16.8, 13, 17.4, 13.6)), P.hlS);
+    g.f(OR(Rc(12.4, 17, 13.4, 18), Rc(13.4, 17.8, 16.6, 18.8), Rc(16.6, 17, 17.6, 18)), P.face);
+  }
+  g.f(OR(E(10.4, 16.6, 1.4, .85), E(19.6, 16.6, 1.4, .85)), P.blushS);
+  outline(g, P.ink, o.soft);
+  if (o.sticker) sticker(g, '#ffffff', 2);
+  return { g, footY: 36.5 * k + pad, cx: pad + 16 * k, mid: [pad + 16 * k, pad + 24 * k] };
+}
+function fireAC(f, P, o) {
+  const k = o.k, pad = o.pad, W = Math.ceil(22 * k) + pad * 2, H = Math.ceil(16 * k) + pad * 2;
+  const g = new G(W, H, k, pad + k, pad + k);
+  const tl = 1.2 + f * 1.6;
+  g.f((x, y) => x < 12 && x > tl && Math.abs(y - 7 - Math.sin(x * .9 + f * 2.5) * .7) < (x - tl) * .46, P.f3);
+  g.f(E(13, 7, 5.6, 5.6), P.f1);
+  g.f(E(13.5, 6.5, 3.7, 3.7), P.f2);
+  g.f(Rc(14, 3.4, 16, 4.4), P.fHi);
+  g.f(OR(Rc(12, 5.6, 13.2, 7.8), Rc(15.4, 5.6, 16.6, 7.8)), P.fEye);
+  g.f(OR(Rc(12, 5.6, 12.6, 6.2), Rc(15.4, 5.6, 16, 6.2)), '#ffffff');
+  g.f(OR(Rc(13.2, 8.8, 14, 9.6), Rc(14, 9.4, 14.8, 10.2), Rc(14.8, 8.8, 15.6, 9.6)), P.fEye);
+  outline(g, P.fInk, o.soft ? .55 : 0);
+  if (o.sticker) sticker(g, '#ffffff', 1);
+  return { g, c: [pad + 14 * k, pad + 8 * k] };
+}
+
+// ---------- B (bean, 18-unit design) ----------
+function heroB(st, P) {
+  const W = 23, H = 23, pad = 1;
+  const mk = () => { const g = new G(W, H, 1, pad + 1, pad + 1); if (st.sq) g.tf = (u, v) => [9 + (u - 9) / 1.1, 19 + (v - 19) / .9]; return g };
+  const g = mk();
+  const bean = E(9, 10.6, 8.3, 7.6);
+  g.f(OR(Rc(5, 18, 7, 19), Rc(11, 18, 13, 19)), P.shoe);
+  g.f(bean, P.skin);
+  g.f(AND(bean, Y(14.5, 99)), P.robe);
+  g.f(AND(bean, Y(13.6, 14.5)), P.belt);
+  g.f(AND(bean, (x, y) => y < 6.6 + .8 * Math.cos((x - 9) * 1.7)), P.hair);
+  g.f(E(9, 4.3, 8.8, 1.05), P.hat);
+  g.f(AND(E(9, 2.6, 3.4, 2.4), Y(0, 4)), P.hat);
+  g.f(Rc(7, 1, 8, 2), P.hatHi);
+  if (st.pose === 'happy') g.f(OR(Rc(5, 9, 7, 10), Rc(4, 10, 5, 11), Rc(7, 10, 8, 11), Rc(11, 9, 13, 10), Rc(10, 10, 11, 11), Rc(13, 10, 14, 11)), P.eye);
+  else if (st.blink) g.f(OR(Rc(5, 10, 7, 11), Rc(11, 10, 13, 11)), P.eye);
+  else { g.f(OR(Rc(5, 9, 7, 11), Rc(11, 9, 13, 11)), P.eye); g.f(OR(Rc(5, 9, 6, 10), Rc(11, 9, 12, 10)), P.hl) }
+  g.f(OR(Rc(3, 11, 5, 12), Rc(13, 11, 15, 12)), P.blush);
+  if (st.pose === 'happy') { g.f(Rc(7, 11, 11, 12), P.mouth); g.f(Rc(8, 12, 10, 13), P.tongue) }
+  else if (st.pose === 'cast') g.f(Rc(8, 11, 10, 13), P.mouth);
+  else g.f(Rc(8, 12, 10, 13), P.mouth);
+  outline(g, P.ink, 0);
+  const a = mk();
+  if (st.pose === 'happy') { a.f(OR(E(1.8, 11.4, 1.5, 1.7), E(16.2, 11.4, 1.5, 1.7)), P.robe) }
+  else {
+    a.f(E(1.9, 15.4, 1.5, 1.7), P.robe);
+    if (st.pose === 'cast') {
+      a.f(Rc(15, 2, 20, 9), P.paper);
+      a.f(AND(Rc(16, 3, 19, 6), NOT(Rc(17, 4, 18, 5))), P.seal); a.f(Rc(17, 6, 18, 8), P.seal);
+      a.f(Cap(15, 14.4, 17.4, 10.6, 1.3), P.robe);
+    } else a.f(E(16.1, 15.4, 1.5, 1.7), P.robe);
+  }
+  outline(a, P.ink, 0);
+  merge(g, a);
+  return { g, footY: 20, cx: 10, tal: [18.5, 6] };
+}
+function scareB(st, P) {
+  const g = new G(21, 23, 1, 1.5, 1);
+  g.f(Rc(8, 14, 10, 21), P.pole);
+  g.f(Rc(1, 11, 17, 13), P.straw);
+  g.f(OR(E(.6, 12, 1.2, 1.7), E(17.4, 12, 1.2, 1.7)), P.strawLt);
+  g.f(E(9, 15, 3.8, 3.3), P.straw);
+  g.f(Rc(9, 14, 11, 16), P.patch);
+  g.f(E(9, 8.4, 4.6, 4.1), P.sack);
+  g.f((x, y) => y >= .5 && y <= 5 && Math.abs(x - 9) <= (y - .5) * 1.5 + .4, P.hatS);
+  if (st.dizzy) g.f(OR(Rc(6, 8, 8, 9), Rc(10, 8, 12, 9), Rc(8, 10, 10, 11)), P.face);
+  else { g.f(OR(Rc(7, 8, 8, 10), Rc(10, 8, 11, 10)), P.face); g.f(Rc(8, 10.6, 10, 11.4), P.face) }
+  g.f(OR(Rc(5, 10, 6, 11), Rc(12, 10, 13, 11)), P.blushS);
+  outline(g, P.ink, 0);
+  return { g, footY: 22, cx: 10.5, mid: [10.5, 15] };
+}
+function fireB(f, P) {
+  const g = new G(14, 10, 1, 1, 1);
+  const tl = .6 + f;
+  g.f((x, y) => x < 7 && x > tl && Math.abs(y - 4) < (x - tl) * .5, P.f3);
+  g.f(E(8, 4, 3.4, 3.4), P.f1);
+  g.f(E(8.4, 3.6, 2.1, 2.1), P.f2);
+  g.f(OR(Rc(7, 3, 8, 5), Rc(9, 3, 10, 5)), P.fEye);
+  outline(g, P.fInk, 0);
+  return { g, c: [9, 5] };
+}
+
+// ---------- palettes ----------
+const PA = { skin: '#ffe2cf', hair: '#463151', hat: '#3f3657', hatHi: '#7a6c9e', robe: '#fffaf3', robeSh: '#ece2f4', collar: '#d9c9ec', belt: '#ff8597', belt2: '#e5607a', shoe: '#6a5070', eye: '#33253d', eye2: '#6a5694', hl: '#ffffff', blush: '#ffb3c0', mouth: '#c95f75', tongue: '#ff9fae', paper: '#ffdf73', paperSh: '#f2c552', seal: '#e8505a', ink: '#5a3550',
+  pole: '#b08560', straw: '#f5c96d', strawLt: '#fbe1a0', rope: '#d99a52', patch: '#ff9aa6', sack: '#fde6b4', hatS: '#f0b765', hatBand: '#e08f4f', face: '#6b4636', hlS: '#ffffff', blushS: '#ffb6a6',
+  f1: '#ff8148', f2: '#ffc35a', f3: '#ffad5e', fHi: '#fff1b0', fEye: '#5a2a22', fInk: '#c94a30' };
+const PB = { skin: '#ffdcc6', hair: '#3a2840', hat: '#3a2840', hatHi: '#6d5a88', robe: '#ffffff', belt: '#ff6f86', shoe: '#3a2840', eye: '#2a1d30', hl: '#ffffff', blush: '#ff9fb0', mouth: '#b8455f', tongue: '#ff8fa3', paper: '#ffd95e', seal: '#e5484d', ink: '#2f2133',
+  pole: '#9c6b45', straw: '#ffc95c', strawLt: '#ffe08f', patch: '#ff6f86', sack: '#ffe9b3', hatS: '#f3a84a', face: '#5a3a2a', blushS: '#ff9f8f',
+  f1: '#ff7a3a', f2: '#ffd25a', f3: '#ffa64d', fEye: '#4a2020', fInk: '#2f2133' };
+const PC = { skin: '#ffd9c2', skinSh: '#f7b9a4', hair: '#2c2142', hairHi: '#5d4c8a', hat: '#2a2545', hatHi: '#6f67b0', robe: '#ffffff', robeSh: '#d4e2ff', collar: '#a8c2ff', belt: '#ff4d6d', belt2: '#d22f52', shoe: '#2a2545', eye: '#1f1530', eye2: '#4c45a8', hl: '#ffffff', blush: '#ff8fa8', mouth: '#d23c5e', tongue: '#ff8aa0', paper: '#ffd23f', paperSh: '#f0b21f', seal: '#e8303f', ink: '#21162b',
+  pole: '#a06a3e', poleSh: '#7e5030', straw: '#ffbf3c', strawSh: '#e79a24', strawLt: '#ffe07a', rope: '#c8762a', patch: '#ff4d6d', sack: '#ffe3a3', sackSh: '#f4c879', hatS: '#ffa53a', hatBand: '#e5642a', face: '#4a2a1e', hlS: '#ffffff', blushS: '#ff8f7f',
+  f1: '#ff6a2a', f2: '#ffc93a', f3: '#ff9a3a', fHi: '#fff3a0', fEye: '#4a1a14', fInk: '#21162b' };
+
+// ---------- styles ----------
+const STY = {
+  A: { W: 128, H: 80, gy: 70, hx: 10, sx: 82, o: { k: 1, pad: 1, soft: .62 }, P: PA, hero: heroAC, scare: scareAC, fire: fireAC,
+    bg(x, t) {
+      const W = 128, gy = 70;
+      x.fillStyle = '#fdf1e0'; x.fillRect(0, 0, W, 80);
+      x.fillStyle = '#fbe6cf'; x.fillRect(0, 38, W, 2); x.fillRect(0, 42, W, 1);
+      x.fillStyle = '#f7dcc0'; for (let i = 0; i < W; i++) { const h = 5 + Math.round(3 * Math.sin(i * .08) + 2 * Math.sin(i * .21)); x.fillRect(i, gy - 12 - h, 1, h + 12) }
+      x.fillStyle = '#f0cfae'; x.fillRect(0, gy - 3, W, 20);
+      x.fillStyle = '#f6dcc0'; for (let i = 0; i < W; i += 2) x.fillRect(i + ((i / 2) % 2), gy - 3, 1, 1);
+      x.fillStyle = '#e6bf9c'; for (const [a, b] of [[6, 75], [30, 78], [54, 73], [74, 77], [104, 75], [120, 72]]) x.fillRect(a, b, 2, 1);
+      x.fillStyle = '#a9d27c'; for (const a of [3, 46, 70, 118]) { x.fillRect(a, gy - 4, 1, 2); x.fillRect(a + 2, gy - 5, 1, 3); x.fillRect(a + 4, gy - 4, 1, 2) }
+      cloud(x, 14 + ((t * 3) % 160) - 30, 11, '#ffffff', '#f3dcd0'); cloud(x, 92 - ((t * 2) % 40), 18, '#ffffff', '#f3dcd0');
+    }, shadow: '#e7c4a4', spark: ['#ffffff', '#ffe27a', '#ff9db0'] },
+  B: { W: 96, H: 60, gy: 51, hx: 9, sx: 62, P: PB, hero: heroB, scare: scareB, fire: fireB,
+    bg(x, t) {
+      x.fillStyle = '#d8f3ea'; x.fillRect(0, 0, 96, 60);
+      x.fillStyle = '#c3ead8'; for (let i = 0; i < 96; i++) { const h = 5 + Math.round(3 * Math.sin(i * .11 + 1)); x.fillRect(i, 46 - h, 1, h + 6) }
+      x.fillStyle = '#a5db93'; x.fillRect(0, 49, 96, 11);
+      x.fillStyle = '#8cca7c'; x.fillRect(0, 49, 96, 1);
+      x.fillStyle = '#ffffff'; for (const a of [18, 48, 84]) { x.fillRect(a, 54, 1, 1) } x.fillStyle = '#ffd35a'; for (const a of [30, 76]) x.fillRect(a, 56, 1, 1);
+      x.fillStyle = '#ffffff'; const cx = 70 - ((t * 2) % 20); x.fillRect(cx, 8, 8, 2); x.fillRect(cx + 2, 6, 4, 2);
+    }, shadow: '#8cca7c', spark: ['#ffffff', '#ffe066', '#ff8fa3'] },
+  C: { W: 176, H: 110, gy: 95, hx: 8, sx: 110, o: { k: 1.25, pad: 3, shade: true, sticker: true }, P: PC, hero: heroAC, scare: scareAC, fire: fireAC,
+    bg(x, t) {
+      const W = 176, gy = 95;
+      x.fillStyle = '#b9e4ff'; x.fillRect(0, 0, W, 110);
+      x.fillStyle = '#cdeeff'; x.fillRect(0, 50, W, 3); x.fillRect(0, 56, W, 2);
+      cloud(x, 24 + ((t * 3) % 220) - 40, 15, '#ffffff', '#9ccdf0', 1.3); cloud(x, 124 - ((t * 2) % 40), 26, '#ffffff', '#9ccdf0', 1.1);
+      x.fillStyle = '#a8e08f'; for (let i = 0; i < W; i++) { const h = 7 + Math.round(4 * Math.sin(i * .06) + 2 * Math.sin(i * .17)); x.fillRect(i, gy - 14 - h, 1, h + 14) }
+      x.fillStyle = '#88cf6f'; x.fillRect(0, gy - 4, W, 24);
+      x.fillStyle = '#b7ea9c'; x.fillRect(0, gy - 4, W, 2);
+      x.fillStyle = '#6fb85a'; for (const [a, b] of [[8, 102], [44, 107], [76, 100], [100, 106], [144, 103], [166, 108]]) x.fillRect(a, b, 3, 1);
+      for (const [a, b, c] of [[38, gy - 1, '#ff8fb0'], [86, gy, '#ffffff'], [160, gy - 1, '#ffd23f']]) { x.fillStyle = c; x.fillRect(a, b, 1, 1); x.fillRect(a - 1, b + 1, 3, 1); x.fillRect(a, b + 2, 1, 1); x.fillStyle = '#ffe07a'; x.fillRect(a, b + 1, 1, 1) }
+    }, shadow: '#6fb85a', spark: ['#ffffff', '#ffe23f', '#ff6f9a'] },
+};
+function cloud(x, cx, cy, c, sh, s = 1) {
+  cx = Math.round(cx);
+  x.fillStyle = sh; x.fillRect(cx, cy + Math.round(3 * s), Math.round(18 * s), 1);
+  x.fillStyle = c; x.fillRect(cx, cy, Math.round(18 * s), Math.round(3 * s)); x.fillRect(cx + Math.round(3 * s), cy - Math.round(3 * s), Math.round(8 * s), Math.round(3 * s)); x.fillRect(cx + Math.round(9 * s), cy - Math.round(2 * s), Math.round(6 * s), Math.round(2 * s));
+}
+function star(x, px, py, s, c) {
+  px = Math.round(px); py = Math.round(py); x.fillStyle = c;
+  x.fillRect(px, py - s, 1, 2 * s + 1); x.fillRect(px - s, py, 2 * s + 1, 1);
+  if (s > 1) { x.fillRect(px - 1, py - 1, 3, 3) }
+}
+const cache = new Map();
+function spr(key, make) { if (!cache.has(key)) { const r = make(); r.cv = toC(r.g); r.white = toC(r.g, '#ffffff'); cache.set(key, r) } return cache.get(key) }
+
+function frame(id, t) {
+  const S = STY[id], cv = document.getElementById('c' + id), x = cv.getContext('2d');
+  if (cv.width !== S.W) { cv.width = S.W; cv.height = S.H }
+  x.imageSmoothingEnabled = false;
+  S.bg(x, t);
+  const T = t % 3.2;
+  const pose = T >= .45 && T < 1.05 ? 'cast' : T >= 1.55 && T < 2.65 ? 'happy' : 'idle';
+  let hop = 0, sq = false;
+  if (pose === 'happy') { const p = (T - 1.55) / .5; hop = Math.round((S.o ? 4 * S.o.k : 3) * Math.abs(Math.sin(p * Math.PI))); sq = hop === 0 }
+  else sq = Math.floor(T / .32) % 2 === 1;
+  const blink = (T > 2.85 && T < 2.97) || (T > .15 && T < .25);
+  const st = { pose, sq, blink };
+  const H = spr(id + 'h' + pose + sq + blink, () => S.hero(st, S.P, S.o));
+  const hxp = S.hx, hyp = S.gy - Math.round(H.footY) - hop;
+  // shadows
+  x.fillStyle = S.shadow;
+  const shw = Math.round(H.g.w * .5 - hop);
+  x.fillRect(hxp + Math.round(H.cx - shw / 2), S.gy - 1, shw, 2);
+  const dizzy = T >= 1.42 && T < 2.4;
+  const SC = spr(id + 's' + dizzy, () => S.scare({ dizzy }, S.P, S.o));
+  const shake = T >= 1.42 && T < 1.7 ? (Math.floor(T * 30) % 2 ? 1 : -1) : 0;
+  const sxp = S.sx + shake, syp = S.gy - Math.round(SC.footY) + 1;
+  const ssw = Math.round(SC.g.w * .4); x.fillRect(S.sx + Math.round(SC.cx - ssw / 2), S.gy - 1, ssw, 2);
+  if (S.o && S.o.sticker) { x.globalAlpha = .18; x.drawImage(toShadow(SC), sxp + 2, syp + 2); x.drawImage(toShadow(H), hxp + 2, hyp + 2); x.globalAlpha = 1 }
+  x.drawImage(SC.cv, sxp, syp);
+  if (T >= 1.42 && T < 1.56 && Math.floor(T * 28) % 2 === 0) { x.globalAlpha = .85; x.drawImage(SC.white, sxp, syp); x.globalAlpha = 1 }
+  x.drawImage(H.cv, hxp, hyp);
+  // fireball
+  if (T >= .62 && T < 1.42) {
+    const p = (T - .62) / .8, f = Math.floor(T * 12) % 2;
+    const F = spr(id + 'f' + f, () => S.fire(f, S.P, S.o));
+    const ax = hxp + H.tal[0], ay = hyp + H.tal[1], bx = S.sx + SC.mid[0], by = syp + SC.mid[1];
+    const fx = ax + (bx - ax) * p, fy = ay + (by - ay) * p - Math.sin(p * Math.PI) * S.H * .14;
+    for (let i = 1; i <= 3; i++) { const q = Math.max(0, p - i * .06); const tx = ax + (bx - ax) * q, ty = ay + (by - ay) * q - Math.sin(q * Math.PI) * S.H * .14; x.fillStyle = i === 1 ? S.P.f2 : S.P.f3; const s = 3 - i + (S.o ? Math.round(S.o.k) : 0); x.fillRect(Math.round(tx - s / 2), Math.round(ty - s / 2), s, s) }
+    x.drawImage(F.cv, Math.round(fx - F.c[0]), Math.round(fy - F.c[1]));
+  }
+  // sparkles
+  if (T >= 1.42 && T < 2.1) {
+    const p = (T - 1.42) / .68, cx = S.sx + SC.mid[0], cy = syp + SC.mid[1] - SC.g.h * .15, R = SC.g.h * (.25 + p * .35);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + .3; const s = p < .7 ? (i % 2 ? 1 : 2) : 1; if (p > .85 && i % 2) continue; star(x, cx + Math.cos(a) * R, cy + Math.sin(a) * R * .8, s, S.spark[i % 3]) }
+  }
+  // happy hearts
+  if (pose === 'happy') { const p = (T - 1.55) / 1.1; const hy = hyp - 2 - Math.round(p * 8); x.globalAlpha = p > .8 ? .5 : 1; heart(x, hxp + Math.round(H.g.w * .82), hy, S.spark[2], S.o ? Math.round(S.o.k) : 1); x.globalAlpha = 1 }
+}
+const shadows = new Map();
+function toShadow(r) { if (!shadows.has(r)) shadows.set(r, toC(r.g, '#2b1d4a')); return shadows.get(r) }
+function heart(x, px, py, c, s) {
+  x.fillStyle = c;
+  const H = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+  const sm = ['##.##', '#####', '.###.', '..#..'];
+  const m = s > 1 ? H : sm;
+  m.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') x.fillRect(px + i, py + j, 1, 1) }));
+}
+function sheet(id) {
+  const S = STY[id], box = document.getElementById('s' + id);
+  const poses = [{ pose: 'idle' }, { pose: 'idle', blink: true }, { pose: 'cast' }, { pose: 'happy' }];
+  const sc = id === 'B' ? 4 : id === 'A' ? 3 : 2;
+  for (const st of poses) { const r = S.hero(st, S.P, S.o), c = toC(r.g); c.style.width = c.width * sc + 'px'; box.appendChild(c) }
+  const r = S.scare({}, S.P, S.o), c = toC(r.g); c.style.width = c.width * sc + 'px'; box.appendChild(c);
+  const f = S.fire(0, S.P, S.o), fc = toC(f.g); fc.style.width = fc.width * sc + 'px'; box.appendChild(fc);
+}
+['A', 'B', 'C'].forEach(sheet);
+let t0 = performance.now(), frozen = null;
+function loop(now) { const t = frozen != null ? frozen : (now - t0) / 1000; for (const id of ['A', 'B', 'C']) frame(id, t); requestAnimationFrame(loop) }
+window.__drawAt = t => { frozen = t; for (const id of ['A', 'B', 'C']) frame(id, t) };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
