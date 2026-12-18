@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작은 마법사 전우치 다듬기</title>
+<style>
+@font-face{font-family:Galmuri11;src:url(fonts/Galmuri11.woff2) format('woff2')}
+@font-face{font-family:Galmuri11;font-weight:700;src:url(fonts/Galmuri11-Bold.woff2) format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;background:#2b2140;color:#fff4e6;font-family:Galmuri11,system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 12px 40px}
+h1{font-size:20px;margin:6px 0 8px;font-weight:700}
+p{line-height:1.6;font-size:14px;margin:4px 0 16px;color:#e8dcf2}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#3b2f57;border:3px solid #1c1530;padding:8px;box-shadow:4px 4px 0 #1c1530;min-width:0}
+.card.wide{grid-column:1/-1}
+.card h2{font-size:14px;margin:0 0 6px;font-weight:700;line-height:1.4}
+.card h2 b{display:inline-block;background:#ffd36e;color:#2b2140;min-width:22px;text-align:center;margin-right:6px}
+.stage{background:#fdf1e0;border:3px solid #1c1530;display:flex;justify-content:center;padding:8px 0 4px}
+.strip{background:#fdf1e0;border:3px solid #1c1530;border-top:0;display:flex;justify-content:space-around;align-items:flex-end;padding:4px 2px 6px}
+.strip canvas{margin:0 auto}
+footer{font-size:12px;color:#bfb0d6;line-height:1.7;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>작은 마법사 전우치, 한 가지씩 바꿔 보기</h1>
+<p>0번이 지난번 작은 마법사 그대로예요. 1번부터는 딱 한 가지만 바꿨고, 8번은 셋을 합친 거예요. 모두 숨 쉬듯 살짝 뛰고, 소매가 흔들리고, 가끔 눈을 깜빡여요. 마음에 드는 번호를 여러 개 골라 주셔도 돼요.</p>
+<div class="grid" id="grid"></div>
+<footer>아래 작은 그림은 부적 던지기와 맞혔을 때 기뻐하는 모습이에요. 그림은 모두 이 시제품을 위해 새로 그렸어요.</footer>
+</main>
+<script>
+const V=[['base','지금 그대로'],['shine','눈에 반짝임'],['cat','입을 고양이 입(ω)으로'],['noblush','볼터치 빼기'],['hat','갓을 작고 동글게'],['mint','도포를 민트색으로'],['head','머리 크게, 몸 짧게'],['brown','윤곽선을 갈색으로'],['mix','반짝 눈 + 고양이 입 + 머리 크게']];
+const FR=['idle','blink','sway','cast','happy'];
+const IM={};let left=0;
+function load(src){left++;const i=new Image();i.onload=()=>{if(--left===0)start()};i.src=src;return i}
+for(const [k] of V){IM[k]={};for(const f of FR)IM[k][f]=load(`small/${k}-${f}.png`)}
+IM.scare=[load('small/scare-0.png'),load('small/scare-1.png')];IM.fire=[load('small/fire-0.png'),load('small/fire-1.png')];
+const Z=5,live=[];
+function cv(w,h,z){const c=document.createElement('canvas');c.width=w*z;c.height=h*z;const x=c.getContext('2d');x.imageSmoothingEnabled=false;return [c,x]}
+function build(){
+  const g=document.getElementById('grid');
+  V.forEach(([k,label],i)=>{
+    const card=document.createElement('section');card.className='card'+(i===V.length-1?' wide':'');
+    card.innerHTML=`<h2><b>${i}</b>${label}</h2>`;
+    const st=document.createElement('div');st.className='stage';const [c,x]=cv(28,33,Z);st.appendChild(c);card.appendChild(st);
+    const sp=document.createElement('div');sp.className='strip';
+    for(const f of ['cast','happy']){const [c2,x2]=cv(28,32,2);x2.drawImage(IM[k][f],0,0,56,64);sp.appendChild(c2)}
+    card.appendChild(sp);g.appendChild(card);live.push({k,x});
+  });
+  const card=document.createElement('section');card.className='card wide';
+  card.innerHTML='<h2><b>+</b>허수아비와 불덩이 <span style="font-weight:400;font-size:12px;color:#cbbbe6">같은 스타일 그대로</span></h2>';
+  const st=document.createElement('div');st.className='stage';st.style.gap='18px';st.style.alignItems='flex-end';
+  const [c1,x1]=cv(29,31,4),[c2,x2]=cv(29,31,4),[c3,x3]=cv(14,14,5);
+  x1.drawImage(IM.scare[0],0,0,116,124);x2.drawImage(IM.scare[1],0,0,116,124);
+  st.append(c1,c2,c3);card.appendChild(st);g.appendChild(card);live.push({fire:x3});
+}
+function draw(t){
+  for(const L of live){
+    if(L.fire){L.fire.clearRect(0,0,70,70);L.fire.drawImage(IM.fire[Math.floor(t*6)%2],0,0,70,70);continue}
+    const cyc=t%5.2;let f,dy=0;
+    if(cyc>4.0&&cyc<4.5)f='cast';else if(cyc>=4.5)f='happy';
+    else{const beat=Math.floor(cyc/0.45)%2;f=beat?'sway':'idle';dy=beat?0:1;if(cyc%2.6>2.42)f='blink'}
+    if(f==='happy')dy=(cyc>4.6&&cyc<4.9)?-1:0;
+    L.x.clearRect(0,0,28*Z,33*Z);L.x.drawImage(IM[L.k][f],0,(1+dy)*Z,28*Z,32*Z);
+  }
+}
+let t0=0;
+function start(){build();window.__ready=true;window.__drawAt=draw;function loop(ts){if(!t0)t0=ts;draw((ts-t0)/1000);requestAnimationFrame(loop)}requestAnimationFrame(loop)}
+</script>
+</body>
+</html>
