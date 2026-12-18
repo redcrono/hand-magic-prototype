@@ -60,12 +60,20 @@ const HELPER = `
           const L = [], lb = [];
           if (fr.only !== 'L') { L.push(toImg(fr.h.R, oo)); lb.push('Right') }
           if (fr.only !== 'R') { L.push(toImg(fr.h.L, oo)); lb.push('Left') }
+          // 겹침 흉내: dup 이면 한 손이 두 번 잡힘(두 손 추적이 한 손에 붙음), labels 로 왼·오 표시를 바꿈
+          if (fr.dup) { L.length = 0; lb.length = 0; const h = fr.h[fr.dup]; L.push(toImg(h, oo), toImg(h, oo)); lb.push('Right', 'Right') }
+          if (fr.labels) fr.labels.forEach((x, i) => { if (i < lb.length) lb[i] = x });
+          if (fr.order === 'swap') { L.reverse(); lb.reverse() }
           J.onHands(L, lb, T);
         }
         J.frame(T);
       }
     },
     hold(k, n, extra = {}) { const h = shape(k); return Array.from({length: n}, () => Object.assign({h}, extra)) },
+    // 왼손만 옆으로 dxL 만큼 옮긴 모양 (손바닥 길이 단위)
+    shiftL(k, dxL) { const h = shape(k); return {R: h.R, L: h.L.map(v => [v[0] - dxL, v[1], v[2]])} },
+    // 프레임 목록에 같은 옵션 덧붙이기
+    tag(frames, extra) { return frames.map(f => Object.assign({}, f, extra)) },
     morph(a, b, n) { const A = shape(a), B = shape(b); return Array.from({length: n}, (_, i) => ({h: mix(A, B, (i + 1) / (n + 1))})) },
     // 자연스러운 화부 한 번: 쉼 → 巳 → 寅 → 쉼
     cast(o = {}) {
@@ -170,6 +178,49 @@ const HELPER = `
   ok(play.none.cast === 0 && play.none.fail === 0, '손이 없으면 아무 일 없음');
   ok(play.hits >= 4 && play.score > 0, '불덩이가 허수아비를 맞힘 (맞힘 ' + play.hits + ', 점수 ' + play.score + ')');
   ok(await page.evaluate(() => { const c = document.getElementById('guide'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return !document.getElementById('sealUI').hidden && n > 2000 }), '오른쪽 위 안내판에 다음 인 그림이 보임');
+
+  // ── 2b. 두 손이 겹칠 때 (실제 카메라에서 흔한 일) ──
+  const ov = await page.evaluate(() => {
+    const J = window.__jw, S = window.__sim;
+    const out = {};
+    const settle = () => S.idle(1500);
+    const one = (frames, o) => { const b = {casts: J.game.casts, fails: J.game.fails, lock: J.seal.lastLock}; S.run(frames, o); settle(); const j = J.seal.lastJ; return {cast: J.game.casts - b.casts, fail: J.game.fails - b.fails, locked: J.seal.lastLock !== b.lock, grade: j && j.grade, q: j && +j.q.toFixed(2)} };
+    const start = [...S.hold('rest', 6), ...S.morph('rest', 'sa', 6)];
+    const end = [...S.morph('in', 'rest', 6), ...S.hold('rest', 10)];
+    // 巳에서 한 손이 다른 손에 가려 1.3초 동안 한 손만 보이고, 寅도 한 손만 보임
+    out.hidden = one([...start, ...S.hold('sa', 3), ...S.hold('sa', 40, {only: 'R'}), ...S.tag(S.morph('sa', 'in', 8), {only: 'R'}), ...S.hold('in', 16, {only: 'R'}), ...end]);
+    // 寅에서 두 추적이 한 손에 달라붙음 (같은 손이 두 번 잡힘)
+    out.dupIn = one([...start, ...S.hold('sa', 12), ...S.morph('sa', 'in', 8), ...S.hold('in', 16, {dup: 'R'}), ...end]);
+    // 巳·寅 내내 겹쳐서 같은 손 두 번 + 가끔 한 손만
+    out.dupAll = one([...start, ...S.hold('sa', 2), ...S.hold('sa', 14, {dup: 'L'}), ...S.hold('sa', 6, {only: 'L'}), ...S.tag(S.morph('sa', 'in', 8), {dup: 'L'}), ...S.hold('in', 16, {dup: 'L'}), ...end]);
+    // 왼·오 표시가 프레임마다 뒤바뀌고 한 손씩 번갈아 놓침
+    out.flip = one([...start, ...S.hold('sa', 14).map((f, i) => Object.assign({}, f, i % 2 ? {labels: ['Left', 'Right']} : {}, i % 5 === 3 ? {only: 'L'} : {})), ...S.morph('sa', 'in', 8).map((f, i) => Object.assign({}, f, i % 2 ? {order: 'swap'} : {})), ...S.hold('in', 16).map((f, i) => Object.assign({}, f, {labels: ['Left', 'Left']}, i % 4 === 1 ? {only: 'R'} : {})), ...end]);
+    // ── 잘못 나가면 안 되는 경우 ──
+    // 한 손이 화면 밖으로 나간 뒤 남은 한 손으로 주먹 → 두 손가락
+    const away = d => ({h: S.shiftL('rest', d)});
+    out.leave = one([...S.hold('rest', 8), ...Array.from({length: 10}, (_, i) => away(0.4 * (i + 1))), ...S.hold('in', 1).map(() => ({h: S.shiftL('rest', 4.4), only: 'R'})), ...Array.from({length: 40}, () => ({h: S.shiftL('sa', 4.4), only: 'R'})), ...Array.from({length: 40}, () => ({h: S.shiftL('in', 4.4), only: 'R'})), ...S.hold('rest', 10)]);
+    // 처음부터 한 손만: 주먹 → 두 손가락
+    out.single = one([...S.hold('sa', 40, {only: 'R'}), ...S.hold('in', 40, {only: 'R'}), ...S.hold('rest', 10, {only: 'R'})]);
+    // 처음부터 한 손이 두 번 잡힘(추적이 한 손에 붙음): 주먹 → 두 손가락
+    out.dupSingle = one([...S.hold('sa', 40, {dup: 'R'}), ...S.hold('in', 40, {dup: 'R'}), ...S.hold('rest', 10, {only: 'R'})]);
+    // 손바닥을 맞댄 亥에서 한 손이 가려져도 巳·寅이 아님
+    out.haeHidden = one([...S.hold('rest', 6), ...S.morph('rest', 'hae', 6), ...S.hold('hae', 4), ...S.hold('hae', 40, {only: 'R'}), ...S.hold('rest', 10)]);
+    // 巳를 실제 두 손으로 맞잡으면 두 손 모두 따로 잡혀 있음 (한 손으로 합쳐 버리지 않음)
+    S.run([...S.hold('rest', 4), ...S.morph('rest', 'sa', 6), ...S.hold('sa', 6)]);
+    out.saTwo = J.seal.pairN === 2 && !J.seal.merged;
+    S.run(S.hold('rest', 10)); settle();
+    return out;
+  });
+  console.log('     ' + JSON.stringify(ov));
+  ok(ov.hidden.cast === 1, '겹침: 한 손이 가려진 채 巳 → 寅이어도 발동 (' + ov.hidden.grade + ')');
+  ok(ov.dupIn.cast === 1, '겹침: 寅에서 같은 손이 두 번 잡혀도 발동 (' + ov.dupIn.grade + ')');
+  ok(ov.dupAll.cast === 1, '겹침: 巳·寅 내내 같은 손이 두 번 잡혀도 발동 (' + ov.dupAll.grade + ')');
+  ok(ov.flip.cast === 1, '겹침: 왼·오 표시가 뒤바뀌어도 발동 (' + ov.flip.grade + ')');
+  ok(ov.leave.cast === 0 && !ov.leave.locked, '한 손이 화면 밖으로 나가면 남은 한 손으로는 안 나감');
+  ok(ov.single.cast === 0 && !ov.single.locked, '한 손만으로는 巳·寅이 안 잡힘');
+  ok(ov.dupSingle.cast === 0 && !ov.dupSingle.locked, '한 손이 두 번 잡혀도 두 손으로 치지 않음');
+  ok(ov.haeHidden.cast === 0 && !ov.haeHidden.locked, '亥에서 한 손이 가려져도 巳·寅이 아님');
+  ok(ov.saTwo, '진짜 두 주먹 巳는 두 손으로 따로 잡힘');
 
   // 巳가 찍힌 순간, 부적이 타는 순간, 맞힌 순간 화면 찍기
   await page.evaluate(() => { const S = window.__sim; S.run([...S.hold('rest', 4), ...S.morph('rest', 'sa', 6), ...S.hold('sa', 14)]) });
