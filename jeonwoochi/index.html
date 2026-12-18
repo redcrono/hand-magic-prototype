@@ -147,7 +147,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <ol class="steps">
       <li><b>① 巳(사): 두 주먹을 맞잡아요.</b> 오른쪽 위 칸에 巳가 찍히고, 손 둘레에 빨간 시계가 돌아요.</li>
       <li><b>② 3초 안에 寅(인): 두 손 검지·중지를 세워 나란히 붙여요.</b> 바로 화부가 나가요. 두 인이 또렷할수록 상·중·하 중 높은 등급이에요.</li>
-      <li><b>③ 다음 화부는 손을 한 번 풀고 巳부터.</b> 불덩이는 두 손에서 가장 가까운 허수아비로 날아가요.</li>
+      <li><b>③ 다음 화부는 다시 巳부터.</b> 손을 떼지 않고 바로 이어 맺어도 돼요. 불덩이는 두 손에서 가장 가까운 허수아비로 날아가요.</li>
       <li>손이 겹쳐 한 손이 가려져도 이어서 봐요. 가려진 손 자리에 점선 동그라미가 떠요.</li>
     </ol>
     <p class="small">폰은 세워 두고 50~70cm, 웹캠은 70~90cm 떨어져 앉아요. 두 손이 다 화면에 들어오게 해요.</p>
@@ -175,7 +175,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '0.5';
+const VERSION = '0.6';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -198,7 +198,7 @@ const CFG = {
   SEAL_MIN: 0.28,       // 이보다 낮으면 '인 없음'
   SEAL_GAP: 240,        // 두 인 확정 사이 최소 간격(ms)
   HAND_GRACE: 620,      // 손을 놓쳐도 이만큼(ms)은 마지막 모양으로 봄
-  MERGE_MS: 3500,       // 두 손이 붙어 한 손이 가려지면 이만큼(ms)은 가려진 손이 있다고 봄
+  MERGE_MS: 15000,      // 두 손이 붙어 한 손이 가려지면, 보이는 손이 계속 잡히는 동안 최대 이만큼(ms) 가려진 손이 있다고 봄
   MERGE_D: 1.6,         // 가려진 손이 남은 손에서 손바닥 길이 몇 배 안에 있어야 '겹침'으로 봄
   DUP_D: 0.28,          // 두 손의 21점이 모두 이만큼(손바닥 길이 배) 안에서 겹치면 같은 손이 두 번 잡힌 것
   CHAIN_MS: 3000,       // 巳를 맺고 이 안에 寅을 맺어야 화부
@@ -1089,7 +1089,8 @@ function sealFeed(list, labels, t) {
   } else {
     const used = {};
     const pairs = [];
-    dets.forEach((d, i) => keys.forEach(k => pairs.push({i, k, c: cost(d, k)})));
+    // 손이 하나만 잡히면 방금까지 보이던 손에 먼저 붙여요 (가려진 손과 번갈아 바뀌지 않게)
+    dets.forEach((d, i) => keys.forEach(k => pairs.push({i, k, c: cost(d, k) + (seal.mem[k].frame === seal.seq - 1 ? 0 : 0.6)})));
     pairs.sort((a, b) => a.c - b.c).forEach(p => { if (asg[p.i] == null && !used[p.k] && p.c < 3) { asg[p.i] = p.k; used[p.k] = 1 } });
     dets.forEach((d, i) => {
       if (asg[i] != null) return;
@@ -1109,7 +1110,10 @@ function sealFeed(list, labels, t) {
   for (const k in seal.mem) {
     const h = seal.mem[k];
     if (!h || h.frame !== seal.seq - 1) continue;
-    h.lossNear = t - h.lastSeen < 250 && Object.values(seal.mem).some(o => o && o !== h && o.frame === seal.seq && near(h, o));
+    const bk = Object.keys(seal.mem).find(j => j !== k && seal.mem[j] && seal.mem[j].frame === seal.seq && near(h, seal.mem[j])), o = bk && seal.mem[bk];
+    h.lossNear = t - h.lastSeen < 250 && !!o;
+    // 가려진 손은 보이는 손에 붙어 함께 움직인다고 봐요 (사라질 때의 간격을 그대로)
+    if (h.lossNear) { h.buddy = bk; h.mergeT = t; h.off = {x: h.f.palmF.x - o.f.palmF.x, y: h.f.palmF.y - o.f.palmF.y, mx: h.mid.x - o.mid.x, my: h.mid.y - o.mid.y} }
   }
   sealStep(t);
 }
@@ -1124,8 +1128,21 @@ function pairHands(t) {
     if (!h) continue;
     h.ghost = h.frame !== seal.seq;
     // 겹침: 가려진 손의 마지막 자리가 지금 보이는 손 바로 옆이면 그 뒤에 숨어 있다고 봐요
-    h.merged = h.ghost && !!h.lossNear && live.some(o => near(h, o));
-    if (t - h.lastSeen > (h.merged ? CFG.MERGE_MS : CFG.HAND_GRACE)) { delete seal.mem[k]; continue }
+    // 겹침: 막 사라질 때 다른 손 바로 옆이었고, 그 손이 지금도 잡히는 동안은 계속 숨어 있다고 봐요.
+    // (v0.5는 3.5초가 지나면 끊겨서, 겹친 채 巳 → 寅 → 巳 → 寅 이어 맺으면 놓쳤어요)
+    h.merged = false;
+    const b = h.buddy && seal.mem[h.buddy];
+    if (h.ghost && h.lossNear && b && b.frame === seal.seq) {
+      h.f = Object.assign({}, h.f, {palmF: {x: b.f.palmF.x + h.off.x, y: b.f.palmF.y + h.off.y}});
+      h.mid = {x: b.mid.x + h.off.mx, y: b.mid.y + h.off.my};
+      h.mergeT = t; h.merged = true;
+      // 보이는 손을 활짝 편 채 0.8초가 지나면 두 손을 뗀 것으로 보고 겹침을 끝내요 (손 하나를 내린 경우)
+      const openNow = (b.f.ext[1] + b.f.ext[2] + b.f.ext[3] + b.f.ext[4]) / 4 > 0.6;
+      if (!openNow) h.openSince = 0; else if (!h.openSince) h.openSince = t;
+      if (h.openSince && t - h.openSince > 800) { delete seal.mem[k]; continue }
+    }
+    const alive = h.merged ? t - h.lastSeen <= CFG.MERGE_MS : t - (h.lossNear && h.mergeT ? Math.max(h.lastSeen, h.mergeT) : h.lastSeen) <= CFG.HAND_GRACE;
+    if (!alive) { delete seal.mem[k]; continue }
     arr.push(h);
   }
   arr.sort((a, b) => (a.ghost - b.ghost) || (b.f.palmSize - a.f.palmSize));
@@ -1667,7 +1684,7 @@ function setHint(t) {
     else if (!camOn) msg = seal.chain ? '이제 寅 버튼!' : '巳 → 寅 버튼을 차례로 눌러요';
     else if (!hands.length && t - lastHandT > CFG.LOST_HINT_MS) msg = '두 손을 화면 가운데에 보여 주세요';
     else if (seal.chain) msg = '좋아요! 이제 寅: 검지·중지 나란히!';
-    else if (seal.blockKey === 'in' && t - seal.lastLock < 2500) msg = '손을 풀고 巳부터 다시';
+    else if (seal.blockKey === 'in' && t - seal.lastLock < 2500) msg = '다음 화부는 다시 巳부터';
     else if (hands.length === 1 && !seal.merged) msg = '두 손을 함께 보여 주세요';
     else msg = '巳: 두 주먹 맞잡기 → 寅으로 화부';
   }

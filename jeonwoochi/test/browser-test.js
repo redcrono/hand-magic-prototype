@@ -222,6 +222,49 @@ const HELPER = `
   ok(ov.haeHidden.cast === 0 && !ov.haeHidden.locked, '亥에서 한 손이 가려져도 巳·寅이 아님');
   ok(ov.saTwo, '진짜 두 주먹 巳는 두 손으로 따로 잡힘');
 
+  // ── 2c. 손을 겹친 채 떼지 않고 巳 → 寅 → 巳 → 寅 이어 맺기 ──
+  const ch = await page.evaluate(() => {
+    const J = window.__jw, S = window.__sim, H3 = J.Hand3D;
+    const out = {};
+    const settle = () => S.idle(1500);
+    const one = (frames, o) => { const b = {casts: J.game.casts, fails: J.game.fails}; S.run(frames, o); settle(); return {cast: J.game.casts - b.casts, fail: J.game.fails - b.fails, merged: J.seal.stat.merged} };
+    const H = k => S.hold(k, 1)[0].h;
+    // 한 바퀴: 巳 쥐고 → 寅 → (떼지 않고) 다시 巳 쪽으로
+    const cycle = (fr) => [...S.hold('sa', 20).map(fr), ...S.morph('sa', 'in', 8).map(fr), ...S.hold('in', 16).map(fr), ...S.morph('in', 'sa', 8).map(fr)];
+    const head = [...S.hold('rest', 6), ...S.morph('rest', 'sa', 6), ...S.hold('sa', 3)];
+    const tail = [...S.morph('sa', 'rest', 6), ...S.hold('rest', 10)];
+    const onlyR = f => Object.assign({}, f, {only: 'R'});
+    // 1) 한 손이 내내 가려진 채 세 번 (5초 넘게 겹침)
+    out.hidden3 = one([...head, ...cycle(onlyR), ...cycle(onlyR), ...cycle(onlyR), ...tail]);
+    // 2) 같은데 손이 화면에서 조금씩 옆으로 움직임 (손바닥 두 배쯤)
+    let k = 0;
+    const drift = f => Object.assign({}, f, {only: 'R', o: {cx: 0.5 + Math.min(0.2, (k++) * 0.0015)}});
+    const tailD = tail.map(f => Object.assign({}, f, {o: {cx: 0.7}}));
+    out.drift3 = one([...head, ...cycle(drift), ...cycle(drift), ...cycle(drift), ...tailD]);
+    // 3) 가려진 손이 가끔 엉뚱한 모양(편 손)으로 잠깐 다시 잡혔다 사라짐
+    let n = 0;
+    const flick = f => { n++; return n % 11 < 2 ? Object.assign({}, f, {h: {R: f.h.R, L: H('hae').L}}) : Object.assign({}, f, {only: 'R'}) };
+    out.flicker3 = one([...head, ...cycle(flick), ...cycle(flick), ...cycle(flick), ...tail]);
+    // 3b) 가려진 손이 더 자주·길게(0.2초) 엉뚱한 모양으로 잡힘
+    n = 0;
+    const flick2 = f => { n++; return n % 15 < 6 ? Object.assign({}, f, {h: {R: f.h.R, L: H('hae').L}}) : Object.assign({}, f, {only: 'R'}) };
+    out.flickerLong = one([...head, ...cycle(flick2), ...cycle(flick2), ...cycle(flick2), ...tail]);
+    // 5) 잘못 나가면 안 됨: 맞잡았다가 한 손을 내리고(옆에서 사라짐) 남은 손을 편 채 흔든 뒤 주먹 → 두 손가락
+    const wave = Array.from({length: 45}, (_, i) => ({h: H('rest'), only: 'R', o: {cx: 0.5 + Math.sin(i / 6) * 0.05}}));
+    out.lowered = one([...head, ...S.hold('sa', 10, {only: 'R'}), ...S.tag(S.morph('sa', 'rest', 6), {only: 'R'}), ...wave, ...S.hold('sa', 30, {only: 'R'}), ...S.hold('in', 30, {only: 'R'}), ...S.hold('rest', 10, {only: 'R'})]);
+    out.loweredLock = J.seal.lastJ && J.seal.lastJ.seq;
+    // 4) 두 손이 다 보인 채 겹쳐서 세 번
+    out.both3 = one([...head, ...cycle(f => f), ...cycle(f => f), ...cycle(f => f), ...tail]);
+    return out;
+  });
+  console.log('     ' + JSON.stringify(ch));
+  ok(ch.hidden3.cast === 3, '겹친 채 이어 맺기: 한 손이 내내 가려져도 세 번 모두 발동 (' + ch.hidden3.cast + '/3)');
+  ok(ch.drift3.cast === 3, '겹친 채 이어 맺기: 손이 옆으로 움직여도 세 번 모두 발동 (' + ch.drift3.cast + '/3)');
+  ok(ch.flicker3.cast === 3, '겹친 채 이어 맺기: 가려진 손이 엉뚱한 모양으로 잠깐 잡혀도 세 번 모두 발동 (' + ch.flicker3.cast + '/3)');
+  ok(ch.flickerLong.cast === 3, '겹친 채 이어 맺기: 가려진 손이 자주 엉뚱하게 잡혀도 세 번 모두 발동 (' + ch.flickerLong.cast + '/3)');
+  ok(ch.lowered.cast === 0 && ch.lowered.fail === 0, '맞잡았다가 한 손을 내리고 남은 손으로 주먹 → 두 손가락은 안 나감');
+  ok(ch.both3.cast === 3, '겹친 채 이어 맺기: 두 손이 다 보일 때 세 번 모두 발동 (' + ch.both3.cast + '/3)');
+
   // 巳가 찍힌 순간, 부적이 타는 순간, 맞힌 순간 화면 찍기
   await page.evaluate(() => { const S = window.__sim; S.run([...S.hold('rest', 4), ...S.morph('rest', 'sa', 6), ...S.hold('sa', 14)]) });
   await shot(page, '02-sa');
