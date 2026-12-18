@@ -137,7 +137,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '0.2';
+const VERSION = '0.2.1';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -1024,28 +1024,27 @@ function blit(img, cx, by, k, flip) { // 그림의 아래 가운데를 (cx, by)�
   else ctx.drawImage(img, x, y, w, h);
 }
 function drawBackground() {
-  // 이 함수만 판의 도트 좌표로 그려요
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#f9eed6'; ctx.fillRect(0, 0, LW, LH);
+  // 바탕과 카메라는 v0.1처럼 큰 화면에 부드럽게 그려요 (손 위치가 잘 보이게)
+  const c = mctx;
+  c.fillStyle = '#f9eed6'; c.fillRect(0, 0, SW, SH);
   if (camOn && vid.videoWidth && vid.readyState >= 2) {
     const R = coverRect();
-    const w = Math.max(8, Math.round(R.W * R.s / PX / 2)), h = Math.max(1, Math.round(w * R.H / R.W));
+    const w = 96, h = Math.max(1, Math.round(96 * R.H / R.W));
     if (small.width !== w || small.height !== h) { small.width = w; small.height = h }
     sctx.save(); sctx.translate(w, 0); sctx.scale(-1, 1); sctx.drawImage(vid, 0, 0, w, h); sctx.restore();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(small, Math.round(R.ox / PX), Math.round(R.oy / PX), Math.round(R.W * R.s / PX), Math.round(R.H * R.s / PX));
-    ctx.globalAlpha = 0.62; ctx.fillStyle = hanji || '#f9eed6'; ctx.fillRect(0, 0, LW, LH); ctx.globalAlpha = 1;
-  } else {
-    ctx.fillStyle = hanji || '#f9eed6'; ctx.fillRect(0, 0, LW, LH);
+    c.imageSmoothingEnabled = true;
+    c.drawImage(small, R.ox, R.oy, R.W * R.s, R.H * R.s);
+    c.globalAlpha = 0.64; c.fillStyle = '#f9eed6'; c.fillRect(0, 0, SW, SH); c.globalAlpha = 1;
   }
-  // 손이 잘 읽히는 가운데 70% 영역 모서리 (도트 꺾쇠)
+  // 손이 잘 읽히는 가운데 70% 영역 모서리 (판 위에 도트 꺾쇠)
+  lctx.save(); lctx.setTransform(1, 0, 0, 1, 0, 0);
   const mx = Math.round(LW * 0.15), my = Math.round(LH * 0.15), L = Math.max(4, Math.round(Math.min(LW, LH) * 0.06));
-  ctx.fillStyle = 'rgba(90,60,90,.28)';
+  lctx.fillStyle = 'rgba(90,60,90,.28)';
   [[mx, my, 1, 1], [LW - mx, my, -1, 1], [mx, LH - my, 1, -1], [LW - mx, LH - my, -1, -1]].forEach(([x, y, sx, sy]) => {
-    ctx.fillRect(sx > 0 ? x : x - L, sy > 0 ? y : y - 1, L, 1);
-    ctx.fillRect(sx > 0 ? x : x - 1, sy > 0 ? y : y - L, 1, L);
+    lctx.fillRect(sx > 0 ? x : x - L, sy > 0 ? y : y - 1, L, 1);
+    lctx.fillRect(sx > 0 ? x : x - 1, sy > 0 ? y : y - L, 1, L);
   });
-  ctx.restore();
+  lctx.restore();
 }
 function scareScale(s) { return Math.max(1, Math.round(s.h / (SCARE.length * PX))) }
 function drawScarecrow(s, t) {
@@ -1126,7 +1125,7 @@ function drawStroke(t) {
     inkPath(s.pts, w, '#1d1510', 0.92);
     // 닫힘 안내: 시작점 표시
     const p0 = s.pts[0];
-    ctx.strokeStyle = 'rgba(232,71,61,.6)'; ctx.lineWidth = PX; ctx.setLineDash([PX * 2, PX * 2]);
+    ctx.strokeStyle = 'rgba(232,71,61,.6)'; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
     ctx.beginPath(); ctx.arc(p0.x, p0.y, w * 1.6, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   }
 }
@@ -1223,12 +1222,11 @@ function drawHands(t) {
     [4, 8, 12, 16, 20].forEach(i => {
       const p = i === 8 ? h.tip : h.P[i];
       const r = i === 8 ? (drawing ? 9 : 7) : 5;
-      ctx.fillStyle = i === 8 && drawing ? PAL.R : i === 8 && h.pose === 'point' ? 'rgba(232,71,61,.75)' : 'rgba(42,29,34,.7)';
-      const d = Math.max(PX * 2, snap(r * 2));
-      ctx.fillRect(snap(p.x - d / 2), snap(p.y - d / 2), d, d);
+      ctx.fillStyle = i === 8 && drawing ? '#e8473d' : i === 8 && h.pose === 'point' ? 'rgba(232,71,61,.75)' : 'rgba(42,29,34,.72)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
     });
     if (drawing) {
-      ctx.strokeStyle = 'rgba(232,71,61,.55)'; ctx.lineWidth = PX;
+      ctx.strokeStyle = 'rgba(232,71,61,.55)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(h.tip.x, h.tip.y, 15 + Math.sin(t / 90) * 2, 0, 7); ctx.stroke();
     }
   }
@@ -1268,30 +1266,33 @@ function dbgText(t) {
       ` 점수 ${j.q.toFixed(2)} 1$ ${(f.s1 || 0).toFixed(2)} 둥긂 ${(f.rs || 0).toFixed(3)} 회전 ${(f.sweep || 0).toFixed(0)}° 틈 ${(f.gap || 0).toFixed(2)}\n 납작 ${(f.ar || 0).toFixed(2)} 한방향 ${(f.cons || 0).toFixed(2)} 지름 ${Math.round(f.diam || 0)}/${Math.round(f.minDiam || 0)}px` : '');
 }
 function render(t, dt) {
+  let ox = 0, oy = 0;
+  if (game.shake > 0) { const a = game.shake * VMIN * 0.02; ox = snap((Math.random() - 0.5) * a); oy = snap((Math.random() - 0.5) * a); game.shake = Math.max(0, game.shake - dt / 400) }
   try {
     ctx = lctx;
+    lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, LW, LH);
     lctx.imageSmoothingEnabled = false;
-    let ox = 0, oy = 0;
-    if (game.shake > 0) { const a = game.shake * VMIN * 0.02; ox = snap((Math.random() - 0.5) * a); oy = snap((Math.random() - 0.5) * a); game.shake = Math.max(0, game.shake - dt / 400) }
     drawBackground();
     lctx.setTransform(1 / PX, 0, 0, 1 / PX, ox / PX, oy / PX);
     scarecrows.forEach(s => s && s.state !== 'gone' && drawScarecrow(s, t));
     drawChibi(t);
-    drawFades(t);
     drawTalismans(t);
-    drawStroke(t);
     drawFireballs(t);
     drawParts(t, dt);
-    drawHands(t);
     lctx.setTransform(1, 0, 0, 1, 0, 0);
   } finally { ctx = mctx }
   mctx.imageSmoothingEnabled = false;
   mctx.drawImage(lay, 0, 0, LW * PX, LH * PX);
+  // 먹선과 손끝 표시는 v0.1처럼 큰 화면에 바로 그려요 (반응이 또렷하게)
+  mctx.save(); mctx.translate(ox, oy);
+  drawFades(t);
+  drawStroke(t);
+  drawHands(t);
+  mctx.restore();
   drawFloats(t);
-  // 손가락으로 그릴 때 손끝 표시
   if (br.state === 'drawing' && br.src === 'touch' && br.stroke) {
     const p = br.stroke.pts[br.stroke.pts.length - 1];
-    ctx.fillStyle = PAL.R; ctx.fillRect(Math.round(p.x) - 6, Math.round(p.y) - 6, 12, 12);
+    ctx.fillStyle = '#e8473d'; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 7); ctx.fill();
   }
 }
 // 첫 화면 그림 (96×48 도트)
