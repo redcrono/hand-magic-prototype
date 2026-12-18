@@ -66,10 +66,34 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #toast.on{opacity:1}
 #calib{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #calib[hidden]{display:none}
-#calBox{width:min(52vw,52vh);aspect-ratio:1;border:4px dashed rgba(255,255,255,.8);border-radius:0;transition:border-color .2s}
+#calBox{width:min(78vw,84vh);aspect-ratio:4/3;border:4px dashed rgba(255,255,255,.8);border-radius:0;transition:border-color .2s}
 #calBox.ok{border-color:var(--ok)}
 #calTxt{margin-top:14px;background:var(--panel);border:var(--px) solid var(--line);border-radius:0;padding:8px 14px;font-size:17px;text-align:center}
 #calSkip{pointer-events:auto;margin-top:10px;font:inherit;font-size:14px;border-radius:0;border:var(--px) solid var(--line);background:#4a3a66;color:var(--txt);padding:6px 14px}
+#sealUI{position:fixed;right:max(10px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 50px);z-index:2;width:156px;background:var(--panel);border:var(--px) solid var(--line);box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);padding:6px;text-align:center;pointer-events:none}
+#sealUI[hidden]{display:none}
+#slots{display:flex;align-items:center;justify-content:center;gap:4px}
+#slots i{color:var(--mute);font-style:normal}
+.slot{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:700;border:var(--px) solid #4a3a60;color:rgba(255,248,234,.3);background:rgba(0,0,0,.2)}
+.slot.next{border-color:var(--gold);color:var(--txt);animation:pulse .8s steps(2) infinite}
+.slot.on{border-color:var(--line);background:var(--red);color:#fff}
+@keyframes pulse{50%{border-color:#7a5a20}}
+#guide{display:block;width:120px;height:100px;margin:4px auto 0}
+#guideTxt{font-size:12px;white-space:nowrap;color:var(--txt);line-height:1.3}
+#meter{height:6px;background:#0c0805;margin-top:4px;position:relative}
+#meter i{display:block;height:100%;width:0;background:var(--gold)}
+#meter b{position:absolute;top:-2px;bottom:-2px;left:56%;width:2px;background:var(--txt)}
+#nowTxt{font-size:11px;color:var(--mute);min-height:1.3em;margin-top:2px}
+#pad{display:flex;gap:6px;margin-top:6px;pointer-events:auto}
+#pad[hidden]{display:none}
+#pad button{flex:1;font:inherit;font-size:20px;font-weight:700;min-height:46px;border:var(--px) solid var(--line);background:#4a3a66;color:var(--txt);box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);cursor:pointer;padding:0}
+#pad button:active{background:var(--red)}
+.gd{display:flex;gap:10px;justify-content:center;align-items:center;margin:8px 0}
+.gd figure{margin:0;text-align:center;font-size:13px;color:var(--mute)}
+.gd canvas{width:120px;height:100px;display:block;background:rgba(0,0,0,.18);border:2px solid #4a3a60}
+.gd b{color:var(--gold);font-size:18px}
+.gd .ar{font-size:22px;color:var(--gold)}
+@media (max-width:560px){#mcard{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px)}}
 </style>
 </head>
 <body>
@@ -86,17 +110,25 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </div>
 <div id="hint"></div>
 <button id="fireBtn" hidden>🔥 화부</button>
+<div id="sealUI" hidden>
+  <div id="slots"><span class="slot" id="sl0">巳</span><i>→</i><span class="slot" id="sl1">寅</span></div>
+  <canvas id="guide" width="240" height="200"></canvas>
+  <div id="guideTxt"></div>
+  <div id="meter"><i></i><b></b></div>
+  <div id="nowTxt"></div>
+  <div id="pad" hidden><button id="padSa">巳</button><button id="padIn">寅</button></div>
+</div>
 <div id="dbgBox" hidden></div>
 
 <div id="calib" hidden>
   <div id="calBox"></div>
-  <div id="calTxt">손을 네모 안에 보여 주세요</div>
+  <div id="calTxt">두 손을 네모 안에 보여 주세요</div>
   <button id="calSkip">건너뛰기</button>
 </div>
 
 <div id="mcard" hidden>
   <div id="mTitle">측정 1/16</div>
-  <div id="mText" class="serif">화부를 그려 주세요</div>
+  <div id="mText" class="serif">화부를 맺어 주세요</div>
   <div id="mSub"></div>
   <div id="mBar"><i></i></div>
   <div class="row"><button id="mSkip">건너뛰기</button><button id="mStop">그만</button></div>
@@ -106,15 +138,20 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="card">
     <canvas id="hero" class="pix" width="96" height="48"></canvas>
     <h1 class="serif">전우치 도술 · <span>화부</span></h1>
-    <p>검지 끝으로 공중에 동그라미를 한 번 그리면, 부적이 불타며 불덩이가 허수아비에게 날아가요.</p>
+    <p>두 손으로 인(印)을 맺어 부적을 태워요. 巳 다음에 寅을 맺으면 불덩이가 허수아비에게 날아가요.</p>
+    <div class="gd">
+      <figure><canvas id="g0" width="240" height="200"></canvas><b>巳</b> 두 주먹 맞잡기</figure>
+      <span class="ar">→</span>
+      <figure><canvas id="g1" width="240" height="200"></canvas><b>寅</b> 검지·중지 나란히</figure>
+    </div>
     <ol class="steps">
-      <li><b>① 검지만 펴요.</b> 붓이 켜지고 손끝에 빨간 점이 보여요.</li>
-      <li><b>② 동그라미를 한 바퀴 그려요.</b> 그린 자리가 먹선으로 남아요. 허수아비 가까이 그리면 그쪽으로 날아가요.</li>
-      <li><b>③ 끝을 처음 자리에 이으면 바로 완성!</b> 주먹을 쥐거나 0.4초 멈춰도 완성돼요. 다음 부적은 검지를 접었다 펴고 그려요.</li>
+      <li><b>① 巳(사): 두 주먹을 맞잡아요.</b> 오른쪽 위 칸에 巳가 찍히고, 손 둘레에 빨간 시계가 돌아요.</li>
+      <li><b>② 3초 안에 寅(인): 두 손 검지·중지를 세워 나란히 붙여요.</b> 바로 화부가 나가요. 두 인이 또렷할수록 상·중·하 중 높은 등급이에요.</li>
+      <li><b>③ 다음 화부는 손을 한 번 풀고 巳부터.</b> 불덩이는 두 손에서 가장 가까운 허수아비로 날아가요.</li>
     </ol>
-    <p class="small">폰은 세워 두고 40~60cm, 웹캠은 60~80cm 떨어져 앉아요. 손은 화면 가운데쪽에서 움직이면 잘 읽혀요.</p>
+    <p class="small">폰은 세워 두고 50~70cm, 웹캠은 70~90cm 떨어져 앉아요. 두 손이 다 화면에 들어오게 해요.</p>
     <button class="big main" id="startCam">📷 카메라로 시작</button>
-    <button class="big alt" id="startTouch">✍️ 카메라 없이 (손가락·마우스로 그리기)</button>
+    <button class="big alt" id="startTouch">👆 카메라 없이 (인 버튼으로)</button>
     <button class="big alt" id="startMeasure">📊 측정 모드</button>
     <div id="loadMsg"></div>
     <p class="small" id="bestTxt"></p>
@@ -137,7 +174,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '0.3';
+const VERSION = '0.4';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -154,22 +191,15 @@ if (new URLSearchParams(location.search).get('local')) { HL.bundle = 'mp/vision_
 // ───────────── 설정 ─────────────
 const CFG = {
   DETECT_MS: 30,        // 손 추론 최소 간격(약 33fps)
-  BRUSH_ON_MS: 110,     // 검지 자세를 이만큼 유지하면 붓이 켜짐
-  BRUSH_OFF_MS: 90,     // 검지 자세가 이만큼 풀리면 획이 끝남
-  CURL_TRIM_MS: 70,     // 주먹을 쥐기 직전 이만큼의 꼬리는 버림
-  REARM_MS: 120,        // 획이 끝난 뒤 검지를 이만큼 접어야 다음 붓
-  STILL_MS: 400,        // 이만큼 멈추면 획이 끝남
-  STILL_R: 0.16,        // 멈춤으로 보는 반경(손바닥 길이 배수)
-  MOVE_START: 0.2,      // 이만큼 움직여야 그리기 시작(손바닥 길이 배수)
-  LOST_JUDGE_MS: 1000,  // 손을 이만큼 놓치면 그린 데까지 판정
+  SEAL_LOCK: 0.56,      // 인 확신도가 이만큼 넘고
+  SEAL_HOLD: 220,       // 이만큼(ms) 유지되면 그 인을 확정
+  SEAL_RELEASE: 0.37,   // 확정한 인은 이 아래로 풀려야 다시 확정
+  SEAL_MIN: 0.28,       // 이보다 낮으면 '인 없음'
+  SEAL_GAP: 240,        // 두 인 확정 사이 최소 간격(ms)
+  HAND_GRACE: 620,      // 손을 놓쳐도 이만큼(ms)은 마지막 모양으로 봄
+  CHAIN_MS: 3000,       // 巳를 맺고 이 안에 寅을 맺어야 화부
   LOST_HINT_MS: 2000,
-  BOTTOM_DEAD: 0.12,    // 화면 아래 12%에서는 붓이 켜지지 않음
-  MIN_DIAM: 0.85,       // 동그라미 최소 지름(손바닥 길이 배수)
-  MIN_DIAM_VIEW: 0.07,  // 동그라미 최소 지름(화면 짧은 변 배수)
-  CLOSE_SWEEP: 335,     // 이만큼 돌고
-  CLOSE_GAP: 0.38,      // 끝이 처음 자리(반지름 배수) 안으로 오면 바로 완성
-  SWEEP_MIN: 270, SWEEP_MAX: 480, CONS_MIN: 0.72, AR_MIN: 0.33, GAP_MAX: 0.95, Q_MIN: 0.5,
-  GRADE_HI: 0.84, GRADE_MID: 0.68
+  GRADE_HI: 0.85, GRADE_MID: 0.7   // 두 인 확신도 평균으로 상·중·하
 };
 const GRADE = {'상': 1.5, '중': 1, '하': 0.6};
 
@@ -224,7 +254,8 @@ const SFX = {
   fall: () => { tone(140, 0.4, 'triangle', 0.15, 0.5); noise(0.4, 0.1, 300, 0.1, 'lowpass') },
   fail: () => tone(200, 0.22, 'sine', 0.12, 0.7),
   brushOn: () => tone(1200, 0.04, 'sine', 0.05),
-  tick: () => tone(1500, 0.03, 'square', 0.03)
+  tick: () => tone(1500, 0.03, 'square', 0.03),
+  stamp: i => { tone(i ? 660 : 520, 0.12, 'triangle', 0.2); tone(i ? 990 : 780, 0.08, 'sine', 0.08, 1, 0.02); noise(0.05, 0.12, 900) }
 };
 function brushSound(speed, len) {
   if (!brushNoise || !ac) return;
@@ -632,7 +663,7 @@ function hint(t, ms = 0, at = now()) { hintText = t; hintUntil = ms ? at + ms : 
 
 // ───────────── 게임 상태 ─────────────
 const game = {castT: -1e9, happyT: -1e9, sadT: -1e9, mode: 'menu', score: 0, hits: 0, casts: 0, fails: 0, paused: false, shake: 0, best: +(localStorage.getItem('jw_best') || 0)};
-let scarecrows = [], parts = [], fireballs = [], talismans = [], fades = [], floats = [];
+let scarecrows = [], parts = [], fireballs = [], talismans = [], floats = [];
 let lastT = 0;
 
 function spawnScarecrow(i, t, n) {
@@ -640,8 +671,8 @@ function spawnScarecrow(i, t, n) {
   let best = null;
   for (let k = 0; k < 30; k++) {
     let x, y;
-    if (n === 1) { x = SW * 0.5; y = SH * 0.4 }
-    else { x = SW * (0.2 + Math.random() * 0.6); y = SH * (0.34 + Math.random() * 0.32) }
+    if (n === 1) { x = SW * 0.45; y = SH * 0.4 }
+    else { x = SW * (0.18 + Math.random() * 0.5); y = SH * (0.34 + Math.random() * 0.32) }
     const minD = Math.min(...scarecrows.filter((s, j) => j !== i && s).map(s => Math.hypot(s.x - x, s.y - y)), 1e9);
     if (!best || minD > best.minD) best = {x, y, minD};
     if (minD > h * 1.5) break;
@@ -705,7 +736,7 @@ async function startCamera(say) {
 }
 function stopCamera() {
   if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null; camOn = false; hands = [];
+  stream = null; camOn = false; hands = []; seal.mem = {};
 }
 function coverRect() {
   const W = vid.videoWidth || 640, H = vid.videoHeight || 480;
@@ -751,7 +782,6 @@ function poseOf(e) {
   if (e[1] >= 0.5 && e[2] >= 0.55) return 'open';
   return 'other';
 }
-const pointish = e => e[1] >= 0.45 && e[2] <= 0.55 && e[1] - Math.max(e[2], e[3], e[4]) >= 0.12;
 
 // 손끝 떨림 줄이기 (One Euro 필터)
 function oneEuro(minCut = 1.6, beta = 0.012, dCut = 1.0) {
@@ -793,216 +823,316 @@ function onHands(list, labels, t) {
   if (out.length) lastHandT = t;
   const pl = out.length ? out.reduce((s, h) => s + h.palm, 0) / out.length : 0;
   if (pl) palmPx = palmPx ? palmPx * 0.9 + pl * 0.1 : pl;
-  if (calib.on) calibStep(t);
-  brushHands(t);
+  sealFeed(list, labels, t);
 }
 
-// ───────────── 붓 (획 시작·끝) ─────────────
-const br = {state: 'idle', owner: null, cand: null, candSince: 0, offSince: null, needRelease: false, relSince: null, stroke: null, lostSince: null, lastJudge: null, src: 'hand'};
-function newStroke(t, p, src, palm) {
-  return {pts: [{x: p.x, y: p.y, t}], onT: t, startT: null, src, palm, len: 0, speed: 0};
+// ───────────── 손 모양 안내 그림 (인술 시제품의 Hand3D) ─────────────
+    /* --------------------------- 3D 손 모양 안내 --------------------------- */
+    /* 손 뼈대를 코드로 만들어 캔버스에 그린다. 손 좌표계(오른손): 손목이 원점, 손가락은 +y,
+       손바닥은 +z를 보고, 엄지는 +x 쪽. 단위는 손바닥 길이(손목~중지 뿌리 = 1). */
+    var Hand3D = (function () {
+      var D2R = Math.PI / 180;
+      var MCP = [null, [0.31, 0.93, 0.02], [0.08, 1.0, 0.03], [-0.14, 0.95, 0.02], [-0.33, 0.84, 0.0]];
+      var LEN = [[0.36, 0.30, 0.25], [0.42, 0.25, 0.20], [0.47, 0.28, 0.21], [0.43, 0.26, 0.20], [0.33, 0.20, 0.18]];
+      var SPLAY = [0, 5, 0, -5, -11];
+      var CMC = [0.23, 0.24, 0.07];
+      var THUMB = {
+        open: [[0.72, 0.62, 0.30], [0.55, 0.80, 0.25], [0.45, 0.88, 0.15]],
+        tuck: [[0.35, 0.62, 0.70], [-0.30, 0.45, 0.84], [-0.88, 0.15, 0.45]],
+        side: [[0.30, 0.80, 0.35], [0.12, 0.95, 0.30], [0.05, 0.99, 0.10]]
+      };
+      /* 인마다 두 손 자세. c = [엄지, 검지, 중지, 약지, 새끼] 굽힘(0 펴짐 ~ 1 주먹),
+         t = 엄지 모양, rot = 회전 순서, at/align = 위치. L.mirrorOf면 오른손을 좌우로 뒤집은 모양. */
+      var POSES = {"in":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.09,-1,0]},"L":{"mirrorOf":true}},"o":{"R":{"c":[0,0,1,1,1],"t":"open","spread":0.2,"tdir":[[0.55,0.6,0.45],[0.75,0.62,0.2],[0.8,0.6,0]],"rot":[["z",-38],["x",-20]],"align":{"lm":8,"to":[-0.03,0.55,0]}},"L":{"mirrorOf":true},"zoom":0.72},"mi":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-1,0]},"L":{"c":[0.3,0.15,0.15,0.45,0.55],"t":"open","rot":[["y",180],["z",90]],"at":[0.8,-0.45,0.42]}},"sa":{"R":{"c":[1,1,1,1,1],"t":"tuck","rot":[["y",90],["x",15]],"at":[-0.1,-0.85,0]},"L":{"mirrorOf":true}},"hae":{"R":{"c":[0,0,0,0,0],"t":"side","spread":0,"rot":[["y",90],["x",25]],"at":[-0.08,-1,0]},"L":{"mirrorOf":true}},"ja":{"R":{"c":[1,0,0,1,1],"t":"tuck","rot":[["y",90]],"at":[-0.05,-0.5,0]},"L":{"c":[1,1,1,1,1],"t":"tuck","rot":[["x",-90],["y",90]],"at":[0.55,-0.85,0]}}};
+      var cache = {};
+
+      function norm(v) { var n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n]; }
+      function rotX(v, a) { var c = Math.cos(a), s = Math.sin(a); return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c]; }
+      function rotY(v, a) { var c = Math.cos(a), s = Math.sin(a); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; }
+      function rotZ(v, a) { var c = Math.cos(a), s = Math.sin(a); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c, v[2]]; }
+
+      function buildLocal(pose) {
+        var c = pose.c || [0, 0, 0, 0, 0];
+        var pts = [];
+        pts[0] = [0, 0, 0];
+        var tb = pose.tdir || THUMB[pose.t || 'open'];
+        var p = CMC.slice();
+        pts[1] = p;
+        for (var j = 0; j < 3; j++) {
+          var d = norm(tb[j]);
+          p = [p[0] + d[0] * LEN[0][j], p[1] + d[1] * LEN[0][j], p[2] + d[2] * LEN[0][j]];
+          pts[2 + j] = p;
+        }
+        var sp = pose.spread == null ? 0.25 : pose.spread;
+        for (var f = 1; f < 5; f++) {
+          var k = c[f], a = [72 * k, 98 * k, 62 * k], ang = 0, q = MCP[f].slice();
+          pts[f * 4 + 1] = q;
+          var splay = SPLAY[f] * sp * (1 - k * 0.7) * D2R;
+          for (var s = 0; s < 3; s++) {
+            ang += a[s] * D2R;
+            var dir = rotZ([0, Math.cos(ang), Math.sin(ang)], -splay);
+            q = [q[0] + dir[0] * LEN[f][s], q[1] + dir[1] * LEN[f][s], q[2] + dir[2] * LEN[f][s]];
+            pts[f * 4 + 2 + s] = q;
+          }
+        }
+        pts[21] = [0.21, 0.03, 0.03];   // 손목 엄지쪽
+        pts[22] = [-0.25, 0.08, 0.0];   // 손목 새끼쪽
+        return pts;
+      }
+
+      function place(local, h, mirror) {
+        var out = [], i, j;
+        for (i = 0; i < local.length; i++) {
+          var v = local[i].slice();
+          if (mirror) v[0] = -v[0];
+          var r = h.rot || [];
+          for (j = 0; j < r.length; j++) {
+            var a = r[j][1] * D2R;
+            v = r[j][0] === 'x' ? rotX(v, a) : r[j][0] === 'y' ? rotY(v, a) : rotZ(v, a);
+          }
+          out.push(v);
+        }
+        var off = h.at || [0, 0, 0];
+        if (h.align) {
+          var t = out[h.align.lm];
+          off = [h.align.to[0] - t[0], h.align.to[1] - t[1], h.align.to[2] - t[2]];
+        }
+        for (i = 0; i < out.length; i++) out[i] = [out[i][0] + off[0], out[i][1] + off[1], out[i][2] + off[2]];
+        return out;
+      }
+
+      function handsFor(key) {
+        if (cache[key]) return cache[key];
+        var d = POSES[key];
+        if (!d) return null;
+        var R = place(buildLocal(d.R), d.R, false);
+        var L = d.L.mirrorOf ? R.map(function (v) { return [-v[0], v[1], v[2]]; }) : place(buildLocal(d.L), d.L, true);
+        cache[key] = { R: R, L: L };
+        return cache[key];
+      }
+
+      var BONES = [[21, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+        [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 22], [22, 21], [17, 18], [18, 19], [19, 20]];
+      var PALM = [21, 1, 5, 9, 13, 17, 22];
+      var WID = { 21: 0.2, 22: 0.2, 1: 0.17, 2: 0.15, 3: 0.13, 4: 0.12, 5: 0.15, 6: 0.13, 7: 0.115, 8: 0.105, 9: 0.155,
+        10: 0.135, 11: 0.12, 12: 0.11, 13: 0.15, 14: 0.13, 15: 0.115, 16: 0.105, 17: 0.14, 18: 0.115, 19: 0.10, 20: 0.095 };
+      var COLS = { R: [255, 150, 90], L: [110, 200, 255] };
+
+      /* view: { yaw, pitch(도), w, h, mirror(기본 true = 거울처럼, 오른손이 화면 오른쪽) } */
+      function draw(ctx, key, view) {
+        var hs = handsFor(key);
+        if (!hs) return;
+        var W = view.w, H = view.h;
+        var yaw = view.yaw * D2R, pitch = view.pitch * D2R;
+        var sc = (view.scale || Math.min(W, H) * 0.3) * (POSES[key].zoom || 1);
+        var mx = view.mirror === false ? 1 : -1;
+        var camD = 6.5, cy = 0.15;
+        function proj(v) {
+          var p = rotX(rotY([v[0], v[1] - cy, v[2]], yaw), pitch);
+          var k = camD / (camD - p[2]);
+          return { x: W / 2 + mx * p[0] * sc * k, y: H / 2 - p[1] * sc * k, z: p[2], k: k };
+        }
+        var items = [];
+        ['L', 'R'].forEach(function (side) {
+          var P = hs[side].map(proj), col = COLS[side], pz = 0;
+          PALM.forEach(function (i) { pz += P[i].z; });
+          items.push({ z: pz / PALM.length - 0.12, kind: 'palm', P: P, col: col });
+          BONES.forEach(function (b) {
+            var a = P[b[0]], c = P[b[1]];
+            items.push({ z: (a.z + c.z) / 2, kind: 'bone', a: a, c: c, w: WID[b[1]], col: col });
+          });
+          for (var t = 4; t <= 20; t += 4) items.push({ z: P[t].z + 0.01, kind: 'tip', a: P[t], w: WID[t], col: col });
+        });
+        items.sort(function (u, v) { return u.z - v.z; });
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          var sh = Math.max(0.45, Math.min(1.15, 0.8 + it.z * 0.28));
+          var r = Math.round(it.col[0] * sh), g = Math.round(it.col[1] * sh), bl = Math.round(it.col[2] * sh);
+          if (it.kind === 'palm') {
+            var pc = 'rgb(' + Math.round(r * 0.8) + ',' + Math.round(g * 0.8) + ',' + Math.round(bl * 0.8) + ')';
+            ctx.beginPath();
+            for (var n = 0; n < PALM.length; n++) { var q = it.P[PALM[n]]; if (n) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
+            ctx.closePath();
+            ctx.fillStyle = pc; ctx.fill();
+            ctx.lineWidth = sc * 0.14 * it.P[21].k; ctx.strokeStyle = pc; ctx.stroke();
+          } else if (it.kind === 'bone') {
+            var lw = sc * it.w * 1.25 * (it.a.k + it.c.k) / 2;
+            ctx.beginPath(); ctx.moveTo(it.a.x, it.a.y); ctx.lineTo(it.c.x, it.c.y);
+            ctx.lineWidth = lw + 2.2; ctx.strokeStyle = 'rgba(10,12,20,0.85)'; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(it.a.x, it.a.y); ctx.lineTo(it.c.x, it.c.y);
+            ctx.lineWidth = lw; ctx.strokeStyle = 'rgb(' + r + ',' + g + ',' + bl + ')'; ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.arc(it.a.x, it.a.y, sc * it.w * it.a.k * 0.31, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+          }
+        }
+      }
+      return { draw: draw, handsFor: handsFor, has: function (k) { return !!POSES[k]; } };
+    })();
+
+// ───────────── 인 맺기 (인술 시제품의 판정을 옮김) ─────────────
+// 손 두 개의 모양으로 여섯 인의 점수를 내고, 화부에 쓰는 巳·寅만 확정해요.
+const SEAL_KEYS = ['in', 'o', 'mi', 'sa', 'hae', 'ja'];
+const SEAL_NAME = {in: '寅', o: '午', mi: '未', sa: '巳', hae: '亥', ja: '子'};
+const SEAL_HOW = {sa: '두 주먹 맞잡기', in: '검지·중지 나란히', o: '검지 끝 맞대기', mi: '한 손 세로, 한 손 가로', hae: '손바닥 마주 붙이기', ja: '주먹 위에 두 손가락'};
+const FIRE_SEQ = ['sa', 'in'];   // 화부 = 巳 → 寅
+const ramp = (x, lo, hi) => { let d = hi - lo; if (Math.abs(d) < 1e-6) d = 1e-6; return clamp((x - lo) / d, 0, 1) };
+const invRamp = (x, lo, hi) => 1 - ramp(x, lo, hi);
+const band = (x, lo, hi, s = 0.3) => x >= lo && x <= hi ? 1 : x < lo ? clamp(1 - (lo - x) / s, 0, 1) : clamp(1 - (x - hi) / s, 0, 1);
+function handFeat(lms, aspect) {
+  const f = lms.map(p => ({x: p.x * aspect, y: p.y, z: p.z || 0}));
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const ext = extensions(f);
+  const ids = [0, 5, 9, 13, 17];
+  const palmF = {x: ids.reduce((s, i) => s + f[i].x, 0) / 5, y: ids.reduce((s, i) => s + f[i].y, 0) / 5};
+  const ax = f[9].x - f[0].x, ay = f[9].y - f[0].y, an = Math.hypot(ax, ay) || 1;
+  const L = lms;
+  const v1 = [L[5].x - L[0].x, L[5].y - L[0].y, ((L[5].z || 0) - (L[0].z || 0)) * 1.7], v2 = [L[17].x - L[0].x, L[17].y - L[0].y, ((L[17].z || 0) - (L[0].z || 0)) * 1.7];
+  const n = [v1[1] * v2[2] - v1[2] * v2[1], v1[2] * v2[0] - v1[0] * v2[2], v1[0] * v2[1] - v1[1] * v2[0]], nn = Math.hypot(...n) || 1;
+  return {fp: f, palmSize: Math.max(0.01, d(f[0], f[9])), ext, palmF, wristF: {x: f[0].x, y: f[0].y}, axis: {x: ax / an, y: ay / an}, normal: n.map(v => v / nn)};
 }
-function addPoint(s, p, t) {
-  const last = s.pts[s.pts.length - 1];
-  const d = dist(last, p);
-  if (d < 0.8) return;
-  const dt = Math.max(1, t - last.t);
-  s.pts.push({x: p.x, y: p.y, t});
-  s.len += d;
-  s.speed = s.speed * 0.7 + (d / dt) * 0.3;
-  if (s.startT == null && dist(s.pts[0], p) > CFG.MOVE_START * s.palm) {
-    // 움직이기 전 머문 점은 버리고, 움직이기 시작한 때를 그리기 시작으로
-    s.startT = t; s.pts = s.pts.slice(-2); s.len = dist(s.pts[0], s.pts[1] || s.pts[0]);
-  }
-}
-function brushHands(t) {
-  if (br.state === 'drawing' && br.src === 'touch') return;
-  const allowed = game.mode === 'play' || game.mode === 'measure';
-  // 획이 끝난 뒤에는 검지를 한 번 접어야 다시 켜짐
-  if (br.needRelease) {
-    const h = hands.find(x => x.key === br.owner) || hands[0];
-    const still = h && pointish(h.ext);
-    if (!still) { if (br.relSince == null) br.relSince = t; if (t - br.relSince >= CFG.REARM_MS) { br.needRelease = false; br.relSince = null } }
-    else br.relSince = null;
-  }
-  if (br.state === 'idle') {
-    if (!allowed || br.needRelease || calib.on) { br.cand = null; return }
-    const h = hands.find(x => x.pose === 'point' && x.tip.y < SH * (1 - CFG.BOTTOM_DEAD));
-    if (!h) { br.cand = null; return }
-    if (br.cand !== h.key) { br.cand = h.key; br.candSince = t }
-    if (t - br.candSince >= CFG.BRUSH_ON_MS) {
-      br.state = 'drawing'; br.owner = h.key; br.src = 'hand'; br.offSince = null; br.lostSince = null;
-      br.stroke = newStroke(t, h.tip, 'hand', Math.max(h.palm, VMIN * 0.05));
-      SFX.brushOn();
-    }
-    return;
-  }
-  if (br.state !== 'drawing') return;
-  const s = br.stroke;
-  const h = hands.find(x => x.key === br.owner);
-  if (!h) {
-    if (br.lostSince == null) br.lostSince = t;
-    if (t - br.lostSince >= CFG.LOST_JUDGE_MS) endStroke(t, '손 놓침');
-    return;
-  }
-  br.lostSince = null;
-  s.palm = s.palm * 0.9 + Math.max(h.palm, VMIN * 0.05) * 0.1;
-  if (pointish(h.ext)) br.offSince = null;
-  else {
-    if (br.offSince == null) br.offSince = t;
-    if (t - br.offSince >= CFG.BRUSH_OFF_MS) {
-      // 주먹을 쥐며 검지 끝이 말려 내려간 꼬리는 버림
-      const cut = br.offSince - CFG.CURL_TRIM_MS;
-      if (s.startT != null && s.pts.length > 4) { const k = s.pts.findIndex(p => p.t > cut); if (k > 2) s.pts = s.pts.slice(0, k) }
-      endStroke(t, h.pose === 'fist' ? '주먹' : '손 모양'); return;
-    }
-    return; // 자세가 풀리는 동안에는 점을 더하지 않음
-  }
-  addPoint(s, h.tip, t);
-  strokeChecks(t);
-}
-function strokeChecks(t) {
-  const s = br.stroke;
-  if (!s || s.startT == null) return;
-  // 1) 끝이 처음 자리로 돌아오면 바로 완성
-  if (s.pts.length >= 10) {
-    const f = sweepInfo(s.pts);
-    if (Math.abs(f.sweep) >= CFG.CLOSE_SWEEP && f.gap <= CFG.CLOSE_GAP) { endStroke(t, '닫힘'); return }
-  }
-  // 2) 0.4초 멈추면 완성
-  if (t - s.startT >= CFG.STILL_MS && s.len > CFG.MIN_DIAM * s.palm) {
-    const last = s.pts[s.pts.length - 1], r = CFG.STILL_R * s.palm;
-    let k = s.pts.length - 1;
-    while (k > 0 && dist(s.pts[k - 1], last) <= r) k--;
-    if (t - s.pts[k].t >= CFG.STILL_MS) { s.pts = s.pts.slice(0, k + 1); endStroke(t, '멈춤'); return }
-  }
-}
-function sweepInfo(pts) {
-  let cx = 0, cy = 0;
-  for (const p of pts) { cx += p.x; cy += p.y }
-  cx /= pts.length; cy /= pts.length;
-  let R = 0;
-  for (const p of pts) R += Math.hypot(p.x - cx, p.y - cy);
-  R = R / pts.length || 1;
-  let sw = 0, pa = Math.atan2(pts[0].y - cy, pts[0].x - cx);
-  for (let i = 1; i < pts.length; i++) {
-    const a = Math.atan2(pts[i].y - cy, pts[i].x - cx);
-    let da = a - pa; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-    sw += da; pa = a;
-  }
-  return {sweep: sw * 180 / Math.PI, gap: dist(pts[0], pts[pts.length - 1]) / R, R, cx, cy};
-}
-function endStroke(t, how) {
-  const s = br.stroke;
-  // 주먹·손 모양으로 끝났으면 이미 검지를 접은 때부터 '풀기'로 셈
-  const rel = (how === '주먹' || how === '손 모양') ? br.offSince : null;
-  br.state = 'idle'; br.stroke = null; br.offSince = null; br.lostSince = null;
-  br.needRelease = s && s.src === 'hand'; br.relSince = rel; br.cand = null;
-  brushSound(0, 0);
-  if (!s) return;
-  const j = judge(s.pts, s.palm, VMIN);
-  j.how = how; j.src = s.src;
-  j.startT = s.startT; j.endT = t;
-  j.dur = s.startT != null ? t - s.startT : 0;
-  j.pts = s.pts.map(p => ({x: p.x, y: p.y}));
-  br.lastJudge = j;
-  if (j.silent) { if (s.pts.length > 3) fades.push({pts: s.pts, t0: t, reason: ''}); onJudge(j, t); return }
-  if (j.ok) cast(j, t); else fail(j, t);
-  onJudge(j, t);
+function sealScores(A, B, ghost) {
+  const out = {in: 0, o: 0, mi: 0, sa: 0, hae: 0, ja: 0};
+  if (!A || !B) return {out, info: null};
+  const dd = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const ps = Math.max(0.02, (A.palmSize + B.palmSize) / 2);
+  const wristD = dd(A.wristF, B.wristF) / ps, palmD = dd(A.palmF, B.palmF) / ps;
+  const dIdx = dd(A.fp[8], B.fp[8]) / ps, dMid = dd(A.fp[12], B.fp[12]) / ps, dMin = Math.min(dIdx, dMid);
+  const axisDot = A.axis.x * B.axis.x + A.axis.y * B.axis.y;
+  const nDot = Math.abs(A.normal[0] * B.normal[0] + A.normal[1] * B.normal[1] + A.normal[2] * B.normal[2]);
+  const g = ghost ? 0.95 : 1;
+  const pTwo = h => clamp((Math.min(h.ext[1], h.ext[2]) - 0.30) / 0.48, 0, 1) * clamp((0.66 - Math.max(h.ext[3], h.ext[4])) / 0.42, 0, 1);
+  const mean4 = h => (h.ext[1] + h.ext[2] + h.ext[3] + h.ext[4]) / 4;
+  const pFist = h => clamp((0.46 - mean4(h)) / 0.32, 0, 1), pOpen = h => clamp((mean4(h) - 0.58) / 0.30, 0, 1);
+  const pVert = h => ramp(-h.axis.y, 0.08, 0.66);
+  const tfA = pTwo(A), tfB = pTwo(B), fA = pFist(A), fB = pFist(B), oA = pOpen(A), oB = pOpen(B);
+  const idxA = ramp(A.ext[1], 0.40, 0.88), idxB = ramp(B.ext[1], 0.40, 0.88);
+  // 寅: 두 손가락을 나란히 맞댐
+  out.in = clamp((tfA + tfB) / 2 * band(dMin, 0, 1.02, 0.55) * (0.34 + 0.66 * band(palmD, 0.5, 3.2, 0.7)) * (0.38 + 0.62 * ramp(axisDot, 0.02, 0.72)) * g, 0, 1);
+  // 午: 검지 끝만 맞대고 비스듬히
+  out.o = clamp(Math.min(idxA, idxB) * band(dIdx, 0, 0.74, 0.45) * (0.34 + 0.66 * ramp(wristD, 1.0, 2.1)) * (0.28 + 0.72 * invRamp(axisDot, 0.12, 0.78)) * (0.55 + 0.45 * Math.min(pVert(A), pVert(B))) * g, 0, 1);
+  // 未: 한 손 세로, 다른 손 가로
+  const vA = Math.max(oA, tfA) * pVert(A), vB = Math.max(oB, tfB) * pVert(B), other = vA >= vB ? B : A;
+  const perp = Math.max(invRamp(Math.abs(axisDot), 0.05, 0.62), invRamp(nDot, 0.30, 0.92) * 0.8);
+  out.mi = clamp(Math.max(vA, vB) * band(palmD, 0.05, 1.18, 0.5) * (0.38 + 0.62 * perp) * (0.5 + 0.5 * invRamp(Math.abs(other.axis.y), 0.16, 0.68)) * g, 0, 1);
+  // 巳: 양손을 쥐고 겹침
+  out.sa = clamp((Math.min(fA, fB) * 0.72 + (fA + fB) / 2 * 0.28) * band(palmD, 0, 1.0, 0.45) * g, 0, 1);
+  // 亥: 손바닥 마주 붙임
+  out.hae = clamp((Math.min(oA, oB) * 0.72 + (oA + oB) / 2 * 0.28) * band(palmD, 0, 0.88, 0.42) * (0.55 + 0.45 * nDot) * (0.72 + 0.28 * band(dd(A.fp[8], A.fp[12]) / ps, 0, 0.8, 0.4)) * g, 0, 1);
+  // 子: 주먹 위에 두 손가락
+  const ab = Math.min(fA, tfB), ba = Math.min(fB, tfA), tfH = ba >= ab ? A : B, fH = ba >= ab ? B : A;
+  out.ja = clamp(Math.max(ab, ba) * band(palmD, 0, 1.2, 0.5) * (0.72 + 0.28 * band(dd(tfH.fp[8], fH.palmF) / ps, 0, 1.85, 0.7)) * g, 0, 1);
+  return {out, info: {wristD, palmD, dIdx, dMid, axisDot, nDot}};
 }
 
-// ───────────── 판정: 화부(동그라미 한 번) ─────────────
-function resample(pts, n) {
-  const P = pts.map(p => ({x: p.x, y: p.y}));
-  let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]);
-  const I = L / (n - 1); let D = 0; const out = [P[0]];
-  for (let i = 1; i < P.length; i++) {
-    const d = dist(P[i - 1], P[i]);
-    if (D + d >= I && d > 0) {
-      const k = (I - D) / d, q = {x: P[i - 1].x + k * (P[i].x - P[i - 1].x), y: P[i - 1].y + k * (P[i].y - P[i - 1].y)};
-      out.push(q); P.splice(i, 0, q); D = 0;
-    } else D += d;
-  }
-  while (out.length < n) out.push({...P[P.length - 1]});
-  return out.slice(0, n);
+const seal = {
+  mem: {}, seq: 0, lastStepT: 0,
+  sm: {in: 0, o: 0, mi: 0, sa: 0, hae: 0, ja: 0}, raw: null, info: null, pairN: 0, ghost: false,
+  best: null, bestV: 0, holdKey: null, holdT: 0, blockKey: null, lastLock: -1e9,
+  chain: null, lastCastT: -1e9, lastJ: null, stampT: -1e9, stampKey: ''
+};
+function resetSeal() {
+  Object.assign(seal, {sm: {in: 0, o: 0, mi: 0, sa: 0, hae: 0, ja: 0}, raw: null, info: null, best: null, bestV: 0, holdKey: null, holdT: 0, blockKey: null, lastLock: -1e9, chain: null, lastCastT: -1e9, lastJ: null});
 }
-// 1달러 인식기 계열: 회전·크기·위치를 맞춘 뒤 원 틀과의 평균 거리
-const N1 = 64, SQ = 250;
-function centroid(P) { let x = 0, y = 0; for (const p of P) { x += p.x; y += p.y } return {x: x / P.length, y: y / P.length} }
-function rotateBy(P, a) { const c = centroid(P), co = Math.cos(a), si = Math.sin(a); return P.map(p => ({x: (p.x - c.x) * co - (p.y - c.y) * si + c.x, y: (p.x - c.x) * si + (p.y - c.y) * co + c.y})) }
-function norm1(pts) {
-  let P = resample(pts, N1);
-  const c = centroid(P);
-  P = rotateBy(P, -Math.atan2(c.y - P[0].y, c.x - P[0].x));
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const p of P) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y) }
-  const w = Math.max(1e-6, x1 - x0), h = Math.max(1e-6, y1 - y0);
-  P = P.map(p => ({x: p.x * SQ / w, y: p.y * SQ / h}));
-  const c2 = centroid(P);
-  return P.map(p => ({x: p.x - c2.x, y: p.y - c2.y}));
+// 손을 잠깐 놓쳐도(0.62초) 마지막 모양으로 이어 봐요
+function sealFeed(list, labels, t) {
+  const aspect = (vid.videoWidth || 640) / (vid.videoHeight || 480);
+  const R = coverRect();
+  seal.seq++;
+  const seen = {};
+  list.forEach((lmk, i) => {
+    if (!lmk || lmk.length < 21) return;
+    let key = (labels[i] || '').charAt(0).toUpperCase();
+    if (key !== 'L' && key !== 'R') key = i ? 'R' : 'L';
+    if (seen[key]) key = key === 'L' ? 'R' : 'L';
+    seen[key] = true;
+    const mid = [0, 5, 9, 13, 17].reduce((s, k) => ({x: s.x + lmk[k].x / 5, y: s.y + lmk[k].y / 5}), {x: 0, y: 0});
+    seal.mem[key] = {f: handFeat(lmk, aspect), lastSeen: t, frame: seal.seq, mid: {x: R.ox + (1 - mid.x) * R.W * R.s, y: R.oy + mid.y * R.H * R.s}};
+  });
+  sealStep(t);
 }
-function pathDist(A, B) { let d = 0; for (let i = 0; i < A.length; i++) d += dist(A[i], B[i]); return d / A.length }
-function distAtBest(P, T) {
-  const phi = 0.5 * (-1 + Math.sqrt(5));
-  let a = -Math.PI / 4, b = Math.PI / 4;
-  let x1 = phi * a + (1 - phi) * b, f1 = pathDist(rotateBy(P, x1), T);
-  let x2 = (1 - phi) * a + phi * b, f2 = pathDist(rotateBy(P, x2), T);
-  while (Math.abs(b - a) > 0.035) {
-    if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = phi * a + (1 - phi) * b; f1 = pathDist(rotateBy(P, x1), T) }
-    else { a = x1; x1 = x2; f1 = f2; x2 = (1 - phi) * a + phi * b; f2 = pathDist(rotateBy(P, x2), T) }
+function pairHands(t) {
+  const arr = [];
+  for (const k in seal.mem) {
+    const h = seal.mem[k];
+    if (!h) continue;
+    if (t - h.lastSeen > CFG.HAND_GRACE) { delete seal.mem[k]; continue }
+    h.ghost = h.frame !== seal.seq;
+    arr.push(h);
   }
-  return Math.min(f1, f2);
+  arr.sort((a, b) => (a.ghost - b.ghost) || (b.f.palmSize - a.f.palmSize));
+  return arr.slice(0, 2);
 }
-const CIRCLE_T = [1, -1].map(dir => norm1(Array.from({length: 80}, (_, i) => { const a = dir * i / 79 * 2 * Math.PI; return {x: 100 + 80 * Math.cos(a), y: 100 + 80 * Math.sin(a)} })));
-function judge(raw, palm, vmin) {
-  const pts = raw.filter((p, i) => i === 0 || dist(p, raw[i - 1]) > 0.5);
-  let L = 0; for (let i = 1; i < pts.length; i++) L += dist(pts[i - 1], pts[i]);
-  const minDiam = Math.max(CFG.MIN_DIAM * palm, CFG.MIN_DIAM_VIEW * vmin);
-  const base = {ok: false, silent: false, reason: '', q: 0, grade: '', f: {}};
-  if (pts.length < 8 || L < minDiam * 1.3) return {...base, silent: true, reason: '짧음', f: {len: L, minDiam}};
-  const P = resample(pts, 64);
-  const c = centroid(P);
-  const rad = P.map(p => Math.hypot(p.x - c.x, p.y - c.y));
-  const R = rad.reduce((a, b) => a + b, 0) / rad.length;
-  const rs = Math.sqrt(rad.reduce((a, r) => a + (r - R) * (r - R), 0) / rad.length) / Math.max(1e-6, R);
-  let sxx = 0, syy = 0, sxy = 0;
-  for (const p of P) { const dx = p.x - c.x, dy = p.y - c.y; sxx += dx * dx; syy += dy * dy; sxy += dx * dy }
-  const tr = sxx + syy, det = sxx * syy - sxy * sxy, disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
-  const l1 = tr / 2 + disc, l2 = Math.max(0, tr / 2 - disc);
-  const ar = Math.sqrt(l2 / Math.max(1e-9, l1));
-  const sw = sweepInfo(P);
-  const sweep = Math.abs(sw.sweep);
-  // 꺾임 방향이 한쪽으로 고른지 (Z·S 모양 거르기)
-  const S = resample(pts, 32);
-  let tsum = 0, tabs = 0;
-  for (let i = 2; i < S.length; i++) {
-    const a1 = Math.atan2(S[i - 1].y - S[i - 2].y, S[i - 1].x - S[i - 2].x), a2 = Math.atan2(S[i].y - S[i - 1].y, S[i].x - S[i - 1].x);
-    let da = a2 - a1; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-    tsum += da; tabs += Math.abs(da);
+function handMid(t = now()) {
+  const hs = pairHands(t);
+  if (!hs.length) return null;
+  return {x: hs.reduce((s, h) => s + h.mid.x, 0) / hs.length, y: hs.reduce((s, h) => s + h.mid.y, 0) / hs.length};
+}
+function sealStep(t) {
+  const dt = clamp((t - (seal.lastStepT || t)) / 1000, 0, 0.1);
+  seal.lastStepT = t;
+  const hs = pairHands(t);
+  seal.pairN = hs.length;
+  seal.ghost = hs.length === 2 && (hs[0].ghost || hs[1].ghost);
+  const r = hs.length === 2 ? sealScores(hs[0].f, hs[1].f, seal.ghost) : {out: {in: 0, o: 0, mi: 0, sa: 0, hae: 0, ja: 0}, info: null};
+  seal.raw = r.out; seal.info = r.info;
+  let bestKey = null, bestV = 0;
+  for (const k of SEAL_KEYS) {
+    const target = r.out[k], cur = seal.sm[k];
+    seal.sm[k] = cur + (target - cur) * Math.min(1, (target > cur ? 15 : 5.5) * dt);
+    if (seal.sm[k] > bestV) { bestV = seal.sm[k]; bestKey = k }
   }
-  const cons = Math.abs(tsum) / Math.max(1e-6, tabs);
-  const gap = dist(P[0], P[P.length - 1]) / Math.max(1e-6, R);
-  const diam = 2 * R;
-  const N = norm1(pts);
-  const d1 = Math.min(...CIRCLE_T.map(T => distAtBest(N, T)));
-  const s1 = clamp(1 - d1 / (0.5 * Math.sqrt(2 * SQ * SQ)), 0, 1);
-  const roundS = 1 - clamp((rs - 0.07) / 0.28, 0, 1);
-  const sweepS = 1 - clamp((Math.abs(sweep - 360) - 30) / 120, 0, 1);
-  const closeS = 1 - clamp((gap - 0.15) / 0.7, 0, 1);
-  const arS = clamp((ar - 0.33) / 0.45, 0, 1);
-  const q = 0.40 * s1 + 0.25 * roundS + 0.15 * sweepS + 0.10 * closeS + 0.10 * arS;
-  const f = {len: L, minDiam, diam, R, rs, ar, sweep, cons, gap, s1, roundS, sweepS, closeS, arS, cx: c.x, cy: c.y};
-  let reason = '';
-  if (sweep < CFG.SWEEP_MIN) reason = '덜 닫혔어요';
-  else if (sweep > CFG.SWEEP_MAX) reason = '한 바퀴만 그려요';
-  else if (cons < CFG.CONS_MIN) reason = '한 방향으로 돌려요';
-  else if (diam < minDiam) reason = '조금 더 크게';
-  else if (ar < CFG.AR_MIN) reason = '너무 납작해요';
-  else if (gap > CFG.GAP_MAX) reason = '끝을 처음 자리에 이어요';
-  else if (q < CFG.Q_MIN) reason = '동그랗게 그려요';
-  if (reason) return {...base, reason, q, f};
-  const grade = q >= CFG.GRADE_HI ? '상' : q >= CFG.GRADE_MID ? '중' : '하';
-  return {ok: true, silent: false, reason: '', q, grade, f};
+  if (bestV < CFG.SEAL_MIN) { bestKey = null; bestV = 0 }
+  seal.best = bestKey; seal.bestV = bestV;
+  if (bestKey && bestV >= CFG.SEAL_LOCK) {
+    if (bestKey === seal.holdKey) seal.holdT += dt * 1000;
+    else { seal.holdKey = bestKey; seal.holdT = 0 }
+  } else {
+    seal.holdT = Math.max(0, seal.holdT - dt * 2600);
+    if (!bestKey) seal.holdKey = null;
+  }
+  if (seal.blockKey && seal.sm[seal.blockKey] < CFG.SEAL_RELEASE) seal.blockKey = null;
+  if (calib.on) { calibStep(t); return }
+  const playing = game.mode === 'play' || game.mode === 'measure';
+  // 화부에 쓰는 巳·寅이 가장 높을 때만 확정 (다른 인을 거쳐 가는 순간은 무시)
+  if (playing && bestKey && FIRE_SEQ.includes(bestKey) && bestV >= CFG.SEAL_LOCK && seal.holdT >= CFG.SEAL_HOLD &&
+      seal.blockKey !== bestKey && t - seal.lastLock > CFG.SEAL_GAP) lockSeal(bestKey, bestV, t, 'hand');
+}
+function lockSeal(key, conf, t, src) {
+  seal.blockKey = key; seal.holdT = 0; seal.holdKey = null; seal.lastLock = t;
+  const at = (src === 'hand' && handMid(t)) || {x: SW / 2, y: SH * 0.55};
+  if (meas.on && meas.phase === 'go') meas.seq.push(key);
+  seal.stampT = t; seal.stampKey = key;
+  if (key === 'sa') {
+    seal.chain = {k: 'sa', t, conf, at};
+    SFX.stamp(0);
+    floats.push({x: at.x, y: at.y - VMIN * 0.1, text: '巳', col: '#ffd24a', t0: t, life: 800, big: true});
+    return;
+  }
+  if (key === 'in') {
+    const c = seal.chain;
+    const how = src === 'hand' ? '인' : '버튼';
+    if (c && t - c.t <= CFG.CHAIN_MS) {
+      const q = (c.conf + conf) / 2;
+      const grade = q >= CFG.GRADE_HI ? '상' : q >= CFG.GRADE_MID ? '중' : '하';
+      const j = {ok: true, grade, q, reason: '', how, src, seq: '巳寅', at, startT: c.t, endT: t, dur: t - c.t, confs: [c.conf, conf]};
+      seal.chain = null; seal.lastCastT = t; seal.lastJ = j;
+      SFX.stamp(1);
+      cast(j, t); onJudge(j, t);
+    } else {
+      const j = {ok: false, grade: '', q: conf, reason: c ? '巳부터 다시 (3초 지남)' : '먼저 巳 (두 주먹)', how, src, seq: '寅', at, dur: 0};
+      seal.chain = null; seal.lastJ = j;
+      fail(j, t); onJudge(j, t);
+    }
+  }
+}
+function sealTick(t) {
+  if (seal.chain && t - seal.chain.t > CFG.CHAIN_MS) {
+    seal.chain = null;
+    if (game.mode === 'play' || game.mode === 'measure') hint('巳부터 다시 맺어요', 1600, t);
+  }
 }
 
 // ───────────── 도술 발동과 효과 ─────────────
@@ -1012,14 +1142,15 @@ function bbox(pts) {
   return {x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2};
 }
 function cast(j, t) {
-  const b = bbox(j.pts);
-  const w = Math.max(b.w * 1.12, VMIN * 0.12), h = Math.max(b.h * 1.1, w * 1.25);
-  const T = {pts: j.pts, b, x: b.cx, y: b.cy, w, h, t0: t, grade: j.grade, fired: false};
+  // 두 손 사이에 부적이 나타나 타면서 불덩이를 날려요
+  const w = Math.round(VMIN * 0.13), h = Math.round(w * 1.45);
+  const x = clamp(j.at.x, w / 2 + 8, SW - w / 2 - 8), y = clamp(j.at.y, h / 2 + 60, SH - h / 2 - 40);
+  const T = {glyph: j.seq || '巳寅', x, y, w, h, b: {y0: y - h / 2}, t0: t, grade: j.grade, fired: false};
   talismans.push(T);
   game.casts++; game.castT = t;
   SFX.gong(); SFX.burn();
   game.shake = Math.max(game.shake, 0.25);
-  floats.push({x: b.cx, y: b.y0 - VMIN * 0.04, text: '화부 ' + j.grade + (j.grade === '상' ? '!' : ''), col: j.grade === '상' ? '#ffd24a' : j.grade === '중' ? '#ffffff' : '#e8cfa8', t0: t, life: 1100, big: true});
+  floats.push({x, y: T.b.y0 - VMIN * 0.04, text: '화부 ' + j.grade + (j.grade === '상' ? '!' : ''), col: j.grade === '상' ? '#ffd24a' : j.grade === '중' ? '#ffffff' : '#e8cfa8', t0: t, life: 1100, big: true});
 }
 function fireFrom(T, t) {
   T.fired = true;
@@ -1033,10 +1164,8 @@ function fireFrom(T, t) {
 }
 function fail(j, t) {
   game.fails++; game.sadT = t;
-  fades.push({pts: j.pts, t0: t, reason: j.reason});
   SFX.fail();
-  const b = bbox(j.pts);
-  floats.push({x: b.cx, y: b.cy, text: '다시', sub: j.reason, col: '#3b2a1c', t0: t, life: 1300, big: true, ink: true});
+  floats.push({x: j.at.x, y: j.at.y, text: '다시', sub: j.reason, col: '#3b2a1c', t0: t, life: 1300, big: true, ink: true});
 }
 function hitScarecrow(s, grade, t) {
   const dmg = 10 * GRADE[grade];
@@ -1060,45 +1189,45 @@ function burst(x, y, n, sc) {
 const calib = {on: false, step: 0, since: null, onDone: null};
 function startCalib(done) {
   calib.on = true; calib.step = 0; calib.since = null; calib.onDone = done;
-  $('calib').hidden = false; $('calTxt').textContent = '손을 네모 안에 보여 주세요';
+  $('calib').hidden = false; $('calTxt').textContent = '두 손을 네모 안에 보여 주세요';
 }
 function endCalib() { calib.on = false; $('calib').hidden = true; const d = calib.onDone; calib.onDone = null; if (d) d() }
 function calibStep(t) {
-  const box = {x0: SW / 2 - Math.min(SW, SH) * 0.26, x1: SW / 2 + Math.min(SW, SH) * 0.26, y0: SH / 2 - Math.min(SW, SH) * 0.26, y1: SH / 2 + Math.min(SW, SH) * 0.26};
-  const h = hands.find(x => { const c = x.P[9]; return c.x > box.x0 && c.x < box.x1 && c.y > box.y0 && c.y < box.y1 });
-  $('calBox').classList.toggle('ok', !!h);
-  const want = calib.step === 0 ? !!h : !!(h && h.pose === 'point');
+  const two = hands.length >= 2;
+  $('calBox').classList.toggle('ok', two);
+  const want = calib.step === 0 ? two : seal.sm.sa >= CFG.SEAL_LOCK;
   if (!want) { calib.since = null; return }
   if (calib.since == null) calib.since = t;
   if (calib.step === 0 && t - calib.since > 600) {
     calib.step = 1; calib.since = null; SFX.tick();
-    $('calTxt').textContent = '좋아요! 이제 검지만 펴 보세요';
-  } else if (calib.step === 1 && t - calib.since > 400) {
-    SFX.tick(); $('calTxt').textContent = '준비됐어요. 동그라미를 그려 보세요!';
-    br.needRelease = false;
-    setTimeout(endCalib, 700); calib.step = 2;
+    $('calTxt').textContent = '좋아요! 이제 巳: 두 주먹을 맞잡아요';
+  } else if (calib.step === 1 && t - calib.since > 300) {
+    SFX.stamp(0); $('calTxt').textContent = '준비됐어요. 손을 풀고 巳 → 寅으로 화부!';
+    seal.blockKey = 'sa'; // 지금 쥔 주먹은 세지 않고, 풀었다가 다시 맺어요
+    setTimeout(endCalib, 900); calib.step = 2;
   }
 }
 
 // ───────────── 측정 모드 ─────────────
 const TRIALS = [
-  ...Array.from({length: 10}, () => ({kind: 'circle', text: '화부(동그라미 한 번)를 그려요', ms: 8000})),
-  {kind: 'other', text: '직선 하나를 그어요', ms: 8000},
-  {kind: 'other', text: '지그재그(Z)를 그려요', ms: 8000},
-  {kind: 'other', text: '반원(C)만 그려요', ms: 8000},
-  {kind: 'other', text: '소용돌이를 두 바퀴 그려요', ms: 8000},
-  {kind: 'idle', text: '5초 동안 그리지 말고 손을 편하게 움직여요', sub: '손 흔들기, 손 내리기, 머리 만지기 등', ms: 5000},
-  {kind: 'idle', text: '검지를 편 채 허수아비를 가리키기만 해요', sub: '그리지 말고 손가락으로 가리키며 천천히 옮겨요', ms: 5000}
+  ...Array.from({length: 10}, () => ({kind: 'cast', text: '巳 → 寅으로 화부를 맺어요', sub: '두 주먹 맞잡기 → 검지·중지 나란히', ms: 8000})),
+  {kind: 'other', text: '寅만 맺어요 (巳 없이)', sub: '검지·중지를 나란히 세워 붙여요', ms: 6000},
+  {kind: 'other', text: '거꾸로 寅 → 巳', sub: '寅 먼저, 그다음 두 주먹', ms: 6000},
+  {kind: 'other', text: '亥: 두 손바닥을 마주 붙여요', sub: '합장하듯 3초 동안', ms: 5000},
+  {kind: 'other', text: '손뼉을 세 번 쳐요', ms: 5000},
+  {kind: 'idle', text: '5초 동안 손을 편하게 움직여요', sub: '손 흔들기, 손 내리기, 머리 만지기 등', ms: 5000},
+  {kind: 'idle', text: '주먹을 쥐었다 폈다만 해요', sub: '寅은 맺지 말고 두 손 주먹만', ms: 5000}
 ];
-const meas = {on: false, i: 0, phase: 'ready', t0: 0, results: [], fpsSum: 0, fpsN: 0, palmSum: 0, palmN: 0, resultUntil: 0, src: ''};
+const meas = {on: false, i: 0, phase: 'ready', t0: 0, results: [], seq: [], strays: 0, fpsSum: 0, fpsN: 0, palmSum: 0, palmN: 0, resultUntil: 0};
 function startMeasure(t) {
   game.mode = 'measure'; resetPlay(t);
   meas.on = true; meas.i = 0; meas.results = []; meas.fpsSum = meas.fpsN = meas.palmSum = meas.palmN = 0;
-  $('mcard').hidden = false; $('resOv').hidden = true;
+  $('mcard').hidden = false; $('resOv').hidden = true; showSealUI();
   beginTrial(t);
 }
 function beginTrial(t) {
-  meas.phase = 'ready'; meas.t0 = t;
+  meas.phase = 'ready'; meas.t0 = t; meas.seq = []; meas.strays = 0;
+  seal.chain = null;
   const T = TRIALS[meas.i];
   $('mTitle').textContent = `측정 ${meas.i + 1}/${TRIALS.length}`;
   $('mText').textContent = T.text;
@@ -1106,19 +1235,20 @@ function beginTrial(t) {
 }
 function finishTrial(t, j, outcome) {
   const T = TRIALS[meas.i];
-  const r = {i: meas.i + 1, kind: T.kind, text: T.text, outcome, t: Math.round(t - meas.t0)};
-  if (j) Object.assign(r, {ok: j.ok, grade: j.grade, q: +j.q.toFixed(3), reason: j.reason, how: j.how, src: j.src, dur: Math.round(j.dur), pts: j.pts, f: j.f});
+  const r = {i: meas.i + 1, kind: T.kind, text: T.text, outcome, t: Math.round(t - meas.t0), seq: meas.seq.map(k => SEAL_NAME[k]).join(''), strays: meas.strays};
+  if (j) Object.assign(r, {ok: j.ok, grade: j.grade, q: +j.q.toFixed(3), reason: j.reason, how: j.how, src: j.src, dur: Math.round(j.dur), confs: j.confs});
   meas.results.push(r);
   meas.phase = 'result'; meas.resultUntil = t + 1100;
-  const good = (T.kind === 'circle' && outcome === 'fire') || (T.kind !== 'circle' && outcome !== 'fire');
-  $('mSub').innerHTML = (good ? '<span class="pass">✓ ' : '<span class="fail">✗ ') + ({fire: '발동' + (j ? ` (${j.grade}, ${(j.dur / 1000).toFixed(2)}초)` : ''), reject: '다시' + (j && j.reason ? ': ' + j.reason : ''), timeout: '시간 끝', skip: '건너뜀'}[outcome]) + '</span>';
+  const good = (T.kind === 'cast' && outcome === 'fire') || (T.kind !== 'cast' && outcome !== 'fire');
+  $('mSub').innerHTML = (good ? '<span class="pass">✓ ' : '<span class="fail">✗ ') + ({fire: '발동' + (j ? ` (${j.grade}, 巳→寅 ${(j.dur / 1000).toFixed(2)}초)` : ''), reject: '안 나감' + (j && j.reason ? ': ' + j.reason : ''), timeout: T.kind === 'cast' ? '시간 끝' : '안 나감', skip: '건너뜀'}[outcome]) + '</span>';
 }
 function onJudge(j, t) {
   if (!meas.on || meas.phase !== 'go') return;
   const T = TRIALS[meas.i];
-  if (j.silent) return;
-  if (T.kind === 'idle') { if (j.ok) finishTrial(t, j, 'fire'); return }
-  finishTrial(t, j, j.ok ? 'fire' : 'reject');
+  if (j.ok) { finishTrial(t, j, 'fire'); return }
+  // 寅만 맺어 안 나간 경우: 화부 과제에서는 세어 두고 계속, 다른 과제에서는 바로 끝
+  if (T.kind === 'cast' || T.kind === 'idle') { meas.strays++; return }
+  finishTrial(t, j, 'reject');
 }
 function measureTick(t) {
   if (!meas.on) return;
@@ -1131,9 +1261,8 @@ function measureTick(t) {
     if (t - meas.t0 >= 900) { meas.phase = 'go'; meas.t0 = t; $('mSub').textContent = T.sub || '지금!'; SFX.tick() }
   } else if (meas.phase === 'go') {
     k = 1 - (t - meas.t0) / T.ms;
-    if (br.needRelease && T.kind !== 'idle') $('mSub').textContent = '검지를 한 번 접었다가 다시 펴고 그려요';
-    else if (T.kind !== 'idle' && br.state === 'drawing') $('mSub').textContent = '그리는 중…';
-    if (t - meas.t0 >= T.ms && !(br.state === 'drawing' && br.stroke && br.stroke.startT != null)) finishTrial(t, null, 'timeout');
+    if (T.kind === 'cast') $('mSub').textContent = seal.chain ? '巳 확인! 이제 寅' : (T.sub || '');
+    if (t - meas.t0 >= T.ms && !(T.kind === 'cast' && seal.chain && t - seal.chain.t < 1200)) finishTrial(t, null, 'timeout');
   } else if (meas.phase === 'result') {
     k = 0;
     if (t >= meas.resultUntil) {
@@ -1150,18 +1279,17 @@ function endMeasure(t) {
 }
 function summary() {
   const R = meas.results;
-  const C = R.filter(r => r.kind === 'circle' && r.outcome !== 'skip'), O = R.filter(r => r.kind !== 'circle' && r.outcome !== 'skip');
+  const C = R.filter(r => r.kind === 'cast' && r.outcome !== 'skip'), O = R.filter(r => r.kind !== 'cast' && r.outcome !== 'skip');
   const cOK = C.filter(r => r.outcome === 'fire'), oBad = O.filter(r => r.outcome === 'fire');
   const durs = cOK.map(r => r.dur).filter(d => d > 0);
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const grades = {'상': 0, '중': 0, '하': 0}; cOK.forEach(r => grades[r.grade]++);
-  const hows = {}; R.filter(r => r.how).forEach(r => hows[r.how] = (hows[r.how] || 0) + 1);
-  const reasons = {}; C.filter(r => r.outcome === 'reject').forEach(r => reasons[r.reason] = (reasons[r.reason] || 0) + 1);
+  const reasons = {}; R.filter(r => r.outcome === 'reject').forEach(r => reasons[r.reason] = (reasons[r.reason] || 0) + 1);
   return {
-    circleN: C.length, circleOK: cOK.length, rate: C.length ? cOK.length / C.length : 0,
+    castN: C.length, castOK: cOK.length, rate: C.length ? cOK.length / C.length : 0,
     otherN: O.length, falseN: oBad.length, falseRate: O.length ? oBad.length / O.length : 0,
     durAvg: avg(durs), durMax: durs.length ? Math.max(...durs) : 0,
-    qAvg: avg(cOK.map(r => r.q)), grades, hows, reasons,
+    qAvg: avg(cOK.map(r => r.q)), grades, reasons, strays: C.reduce((s, r) => s + (r.strays || 0), 0),
     fps: meas.fpsN ? meas.fpsSum / meas.fpsN : 0, palm: meas.palmN ? meas.palmSum / meas.palmN : 0
   };
 }
@@ -1171,64 +1299,88 @@ function deviceInfo() {
   return {
     기기: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '기타',
     iOS: ios || '-', 화면: `${SW}×${SH} @${(window.devicePixelRatio || 1).toFixed(1)}x`,
-    카메라: camOn ? `${vid.videoWidth}×${vid.videoHeight}` : '없음(터치)', 추론: delegate || '-', 버전: VERSION, UA: ua
+    카메라: camOn ? `${vid.videoWidth}×${vid.videoHeight}` : '없음(버튼)', 추론: delegate || '-', 버전: VERSION, UA: ua
   };
 }
+function outText(r) { return r.outcome === 'fire' ? '발동 ' + r.grade : r.outcome === 'reject' ? '안 나감' : r.outcome === 'timeout' ? (r.kind === 'cast' ? '시간 끝' : '안 나감') : '건너뜀' }
 function showResults() {
   const s = summary(), pct = v => Math.round(v * 100) + '%';
   const pf = ok => ok ? '<span class="pass">통과</span>' : '<span class="fail">미달</span>';
   $('rSum').innerHTML = `
     <tr><th>항목</th><th>결과</th><th>기준</th></tr>
-    <tr><td>화부 성공률</td><td class="n">${s.circleOK}/${s.circleN} (${pct(s.rate)})</td><td>90% 이상 ${pf(s.circleN && s.rate >= 0.9)}</td></tr>
+    <tr><td>화부 성공률</td><td class="n">${s.castOK}/${s.castN} (${pct(s.rate)})</td><td>90% 이상 ${pf(s.castN && s.rate >= 0.9)}</td></tr>
     <tr><td>엉뚱한 발동</td><td class="n">${s.falseN}/${s.otherN} (${pct(s.falseRate)})</td><td>5% 이하 ${pf(s.otherN && s.falseRate <= 0.05)}</td></tr>
-    <tr><td>그리기 시작→발동</td><td class="n">평균 ${(s.durAvg / 1000).toFixed(2)}초<br>최대 ${(s.durMax / 1000).toFixed(2)}초</td><td>1.5초 이내 ${pf(s.durMax && s.durMax <= 1500)}</td></tr>
-    <tr><td>획 점수 평균</td><td class="n">${s.qAvg.toFixed(2)}</td><td>상 ${s.grades['상']} · 중 ${s.grades['중']} · 하 ${s.grades['하']}</td></tr>
-    <tr><td>끝낸 방법</td><td colspan="2">${Object.entries(s.hows).map(([k, v]) => k + ' ' + v).join(' · ') || '-'}</td></tr>
-    <tr><td>화부 실패 이유</td><td colspan="2">${Object.entries(s.reasons).map(([k, v]) => k + ' ' + v).join(' · ') || '없음'}</td></tr>
+    <tr><td>巳 확정→발동</td><td class="n">평균 ${(s.durAvg / 1000).toFixed(2)}초<br>최대 ${(s.durMax / 1000).toFixed(2)}초</td><td>2초 이내 ${pf(s.durMax && s.durMax <= 2000)}</td></tr>
+    <tr><td>인 확신도 평균</td><td class="n">${s.qAvg.toFixed(2)}</td><td>상 ${s.grades['상']} · 중 ${s.grades['중']} · 하 ${s.grades['하']}</td></tr>
+    <tr><td>巳 없이 寅만 잡힘</td><td colspan="2">화부 과제 중 ${s.strays}번</td></tr>
     <tr><td>프레임 속도</td><td class="n">${s.fps ? s.fps.toFixed(1) + ' fps' : '-'}</td><td>손바닥 ${s.palm ? Math.round(s.palm) + 'px' : '-'}</td></tr>`;
   const th = $('thumbs'); th.innerHTML = '';
   meas.results.forEach(r => {
     const fig = document.createElement('figure'), c = document.createElement('canvas');
     c.width = c.height = 96; fig.appendChild(c);
-    const good = (r.kind === 'circle' && r.outcome === 'fire') || (r.kind !== 'circle' && r.outcome !== 'fire');
+    const good = (r.kind === 'cast' && r.outcome === 'fire') || (r.kind !== 'cast' && r.outcome !== 'fire');
     const cap = document.createElement('div');
-    cap.textContent = `${r.i}. ${r.outcome === 'fire' ? '발동 ' + r.grade : r.outcome === 'reject' ? '다시' : r.outcome === 'timeout' ? '시간 끝' : '건너뜀'}`;
+    cap.textContent = `${r.i}. ${outText(r)}`;
     cap.style.color = good ? '#1f6b34' : '#a3261a';
     fig.appendChild(cap); th.appendChild(fig);
-    drawThumb(c, r.pts, r.outcome === 'fire' ? '#c0261d' : '#1d1510');
+    drawThumb(c, r.seq, r.outcome === 'fire' ? '#c0261d' : '#1d1510');
   });
-  $('rTrials').innerHTML = '<tr><th>#</th><th>과제</th><th>결과</th></tr>' + meas.results.map(r => `<tr><td>${r.i}</td><td>${r.text}</td><td>${r.outcome === 'fire' ? '발동 ' + r.grade + ' ' + (r.dur / 1000).toFixed(2) + '초' : r.outcome === 'reject' ? '다시: ' + r.reason : r.outcome === 'timeout' ? '시간 끝' : '건너뜀'}${r.q != null ? ' · 점수 ' + r.q.toFixed(2) : ''}${r.how ? ' · ' + r.how : ''}</td></tr>`).join('');
+  $('rTrials').innerHTML = '<tr><th>#</th><th>과제</th><th>결과</th></tr>' + meas.results.map(r => `<tr><td>${r.i}</td><td>${r.text}</td><td>${outText(r)}${r.outcome === 'fire' ? ' ' + (r.dur / 1000).toFixed(2) + '초' : ''}${r.reason ? ': ' + r.reason : ''}${r.seq ? ' · 잡힌 인 ' + r.seq : ''}${r.q != null && r.ok ? ' · 확신도 ' + r.q.toFixed(2) : ''}</td></tr>`).join('');
   const d = deviceInfo();
   $('rDev').textContent = Object.entries(d).map(([k, v]) => k + ': ' + v).join('\n');
   $('resOv').hidden = false;
 }
-function drawThumb(c, pts, col) {
+// 과제마다 잡힌 인을 차례로 적어요
+function drawThumb(c, seq, col) {
   const x = c.getContext('2d');
   x.clearRect(0, 0, c.width, c.height);
-  if (!pts || pts.length < 2) { x.fillStyle = '#9c8c70'; x.font = '12px sans-serif'; x.textAlign = 'center'; x.fillText('획 없음', 48, 52); return }
-  const b = bbox(pts), s = 80 / Math.max(b.w, b.h, 1);
-  x.strokeStyle = col; x.lineWidth = 3; x.lineCap = x.lineJoin = 'round';
-  x.beginPath();
-  pts.forEach((p, i) => { const px = 48 + (p.x - b.cx) * s, py = 48 + (p.y - b.cy) * s; i ? x.lineTo(px, py) : x.moveTo(px, py) });
-  x.stroke();
-  x.fillStyle = '#2f7d46'; x.beginPath(); x.arc(48 + (pts[0].x - b.cx) * s, 48 + (pts[0].y - b.cy) * s, 4, 0, 7); x.fill();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (!seq) { x.fillStyle = '#9c8c70'; x.font = '12px Galmuri11, sans-serif'; x.fillText('잡힌 인 없음', 48, 50); return }
+  const chars = [...seq].slice(-3), size = chars.length > 2 ? 26 : 34;
+  x.fillStyle = col; x.font = `700 ${size}px Galmuri11, serif`;
+  chars.forEach((ch, i) => x.fillText(ch, 48 + (i - (chars.length - 1) / 2) * size * 1.05, 50));
 }
 function resultText() {
   const s = summary(), d = deviceInfo();
-  const lines = [`전우치 화부 측정 v${VERSION} ${new Date().toISOString()}`,
-    `화부 성공 ${s.circleOK}/${s.circleN} (${Math.round(s.rate * 100)}%) 기준 90%`,
+  const lines = [`전우치 화부(인 맺기) 측정 v${VERSION} ${new Date().toISOString()}`,
+    `화부 성공 ${s.castOK}/${s.castN} (${Math.round(s.rate * 100)}%) 기준 90%`,
     `엉뚱한 발동 ${s.falseN}/${s.otherN} (${Math.round(s.falseRate * 100)}%) 기준 5%`,
-    `시작→발동 평균 ${(s.durAvg / 1000).toFixed(2)}s 최대 ${(s.durMax / 1000).toFixed(2)}s 기준 1.5s`,
-    `점수 평균 ${s.qAvg.toFixed(2)} 상${s.grades['상']} 중${s.grades['중']} 하${s.grades['하']}`,
-    `끝낸 방법 ${JSON.stringify(s.hows)} 실패 이유 ${JSON.stringify(s.reasons)}`,
+    `巳→발동 평균 ${(s.durAvg / 1000).toFixed(2)}s 최대 ${(s.durMax / 1000).toFixed(2)}s 기준 2s`,
+    `확신도 평균 ${s.qAvg.toFixed(2)} 상${s.grades['상']} 중${s.grades['중']} 하${s.grades['하']} 寅만 ${s.strays}`,
+    `안 나간 이유 ${JSON.stringify(s.reasons)}`,
     `fps ${s.fps.toFixed(1)} 손바닥 ${Math.round(s.palm)}px`, ''];
   meas.results.forEach(r => {
-    const f = r.f || {};
-    lines.push(`${r.i}. [${r.kind}] ${r.text} → ${r.outcome}${r.grade ? ' ' + r.grade : ''}${r.reason ? ' (' + r.reason + ')' : ''}${r.how ? ' 끝:' + r.how : ''}${r.src ? ' 입력:' + r.src : ''}` +
-      (r.q != null ? ` q=${r.q} dur=${r.dur}ms sweep=${(f.sweep || 0).toFixed(0)} gap=${(f.gap || 0).toFixed(2)} rs=${(f.rs || 0).toFixed(3)} ar=${(f.ar || 0).toFixed(2)} cons=${(f.cons || 0).toFixed(2)} s1=${(f.s1 || 0).toFixed(3)} diam=${Math.round(f.diam || 0)}` : ''));
+    lines.push(`${r.i}. [${r.kind}] ${r.text} → ${r.outcome}${r.grade ? ' ' + r.grade : ''}${r.reason ? ' (' + r.reason + ')' : ''} 인:${r.seq || '-'}${r.src ? ' 입력:' + r.src : ''}` +
+      (r.ok ? ` q=${r.q} dur=${r.dur}ms 巳=${(r.confs[0] || 0).toFixed(2)} 寅=${(r.confs[1] || 0).toFixed(2)}` : '') + (r.strays ? ` 寅만=${r.strays}` : ''));
   });
   lines.push('', ...Object.entries(d).map(([k, v]) => k + ': ' + v));
   return lines.join('\n');
+}
+
+// ───────────── 인 안내 (위쪽 오른쪽 판) ─────────────
+const guideCv = $('guide'), guideX = guideCv.getContext('2d');
+function showSealUI() { $('sealUI').hidden = false; $('pad').hidden = camOn }
+function setText(id, s) { const el = $(id); if (el.textContent !== s) el.textContent = s }
+function updateSealUI(t) {
+  if ($('sealUI').hidden) return;
+  const casting = t - seal.lastCastT < 700;
+  const c0 = 'slot' + (seal.chain || casting ? ' on' : ' next'), c1 = 'slot' + (casting ? ' on' : seal.chain ? ' next' : '');
+  if ($('sl0').className !== c0) $('sl0').className = c0;
+  if ($('sl1').className !== c1) $('sl1').className = c1;
+  const key = seal.chain ? 'in' : 'sa';
+  const W = guideCv.width, H = guideCv.height;
+  guideX.clearRect(0, 0, W, H);
+  Hand3D.draw(guideX, key, {yaw: 20 + Math.sin(t / 800) * 16, pitch: 10, w: W, h: H, scale: Math.min(W, H) * 0.32});
+  setText('guideTxt', `${SEAL_NAME[key]} · ${SEAL_HOW[key]}`);
+  $('meter').firstElementChild.style.width = Math.round(clamp(camOn ? seal.sm[key] : 0, 0, 1) * 100) + '%';
+  setText('nowTxt', !camOn ? '' : seal.pairN < 2 ? '두 손을 보여 주세요' : seal.best ? `지금 ${SEAL_NAME[seal.best]} ${Math.round(seal.bestV * 100)}%` : '인 모양을 찾는 중');
+}
+function drawStartGuides() {
+  [['g0', 'sa'], ['g1', 'in']].forEach(([id, k]) => {
+    const c = $(id), x = c.getContext('2d');
+    x.clearRect(0, 0, c.width, c.height);
+    Hand3D.draw(x, k, {yaw: 24, pitch: 10, w: c.width, h: c.height, scale: Math.min(c.width, c.height) * 0.32});
+  });
 }
 
 // ───────────── 그리기 ─────────────
@@ -1318,44 +1470,6 @@ function drawChibi(t) {
     ctx.restore();
   }
 }
-function inkPath(pts, w, col, alpha = 1) {
-  if (pts.length < 2) return;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineCap = ctx.lineJoin = 'round';
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i];
-    const sp = dist(a, b) / Math.max(1, (b.t || 0) - (a.t || 0) || 16);
-    ctx.lineWidth = w * clamp(1.15 - sp / (VMIN * 0.004), 0.55, 1.15);
-    ctx.beginPath();
-    if (i > 1) { const z = pts[i - 2]; ctx.moveTo((z.x + a.x) / 2, (z.y + a.y) / 2); ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2) }
-    else { ctx.moveTo(a.x, a.y); ctx.lineTo((a.x + b.x) / 2, (a.y + b.y) / 2) }
-    ctx.stroke();
-  }
-  const e = pts[pts.length - 1], p = pts[pts.length - 2];
-  ctx.beginPath(); ctx.moveTo((p.x + e.x) / 2, (p.y + e.y) / 2); ctx.lineTo(e.x, e.y); ctx.stroke();
-  ctx.restore();
-}
-function drawStroke(t) {
-  const s = br.stroke;
-  if (!s) return;
-  const w = clamp(VMIN * 0.018, 6, 16);
-  if (s.startT != null) {
-    inkPath(s.pts, w * 2.2, 'rgba(40,25,15,.12)');
-    inkPath(s.pts, w, '#1d1510', 0.92);
-    // 닫힘 안내: 시작점 표시
-    const p0 = s.pts[0];
-    ctx.strokeStyle = 'rgba(232,71,61,.6)'; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
-    ctx.beginPath(); ctx.arc(p0.x, p0.y, w * 1.6, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-  }
-}
-function drawFades(t) {
-  const w = clamp(VMIN * 0.018, 6, 16);
-  fades = fades.filter(f => t - f.t0 < 1000);
-  for (const f of fades) {
-    const k = (t - f.t0) / 1000;
-    inkPath(f.pts, w * (1 + k * 3), 'rgba(40,25,15,1)', 0.25 * (1 - k));
-    inkPath(f.pts, w * (1 + k), '#1d1510', 0.85 * (1 - k));
-  }
-}
 function drawTalismans(t) {
   talismans = talismans.filter(T => t - T.t0 < 900);
   for (const T of talismans) {
@@ -1373,7 +1487,9 @@ function drawTalismans(t) {
     ctx.fillStyle = PAL.Y; ctx.fillRect(snap(x0), snap(y0), snap(T.w), snap(T.h));
     ctx.fillStyle = PAL.y; ctx.fillRect(snap(x0), snap(y0 + T.h) - PX * 2, snap(T.w), PX * 2);
     ctx.strokeStyle = PAL.y; ctx.lineWidth = PX; ctx.strokeRect(snap(x0) + PX * 2.5, snap(y0) + PX * 2.5, snap(T.w) - PX * 5, snap(T.h) - PX * 5);
-    inkPath(T.pts, clamp(VMIN * 0.016, 5, 14), PAL.R, 1);
+    ctx.fillStyle = PAL.R; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const fs = Math.round(T.h * 0.3); ctx.font = `700 ${fs}px Galmuri11, serif`;
+    [...T.glyph].forEach((ch, i, a) => ctx.fillText(ch, T.x, T.y + (i - (a.length - 1) / 2) * fs * 1.08));
     ctx.restore();
     if (burnK > 0 && burnK < 1) {
       const g = ctx.createLinearGradient(0, burnY - 10, 0, burnY + 6);
@@ -1435,18 +1551,21 @@ function drawFloats(t) {
   }
 }
 function drawHands(t) {
+  const lit = seal.best && FIRE_SEQ.includes(seal.best) && seal.bestV >= CFG.SEAL_LOCK;
   for (const h of hands) {
-    const drawing = br.state === 'drawing' && br.owner === h.key && br.src === 'hand';
+    ctx.strokeStyle = 'rgba(42,29,34,.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); [0, 5, 9, 13, 17, 0].forEach((i, k) => { const p = h.P[i]; k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y) }); ctx.stroke();
     [4, 8, 12, 16, 20].forEach(i => {
-      const p = i === 8 ? h.tip : h.P[i];
-      const r = i === 8 ? (drawing ? 9 : 7) : 5;
-      ctx.fillStyle = i === 8 && drawing ? '#e8473d' : i === 8 && h.pose === 'point' ? 'rgba(232,71,61,.75)' : 'rgba(42,29,34,.72)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+      const p = h.P[i];
+      ctx.fillStyle = lit ? '#e8473d' : 'rgba(42,29,34,.72)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, 7); ctx.fill();
     });
-    if (drawing) {
-      ctx.strokeStyle = 'rgba(232,71,61,.55)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(h.tip.x, h.tip.y, 15 + Math.sin(t / 90) * 2, 0, 7); ctx.stroke();
-    }
+  }
+  // 巳를 맺은 뒤 寅까지 남은 시간
+  if (seal.chain) {
+    const m = handMid(t) || seal.chain.at, k = clamp(1 - (t - seal.chain.t) / CFG.CHAIN_MS, 0, 1);
+    ctx.strokeStyle = 'rgba(232,71,61,.75)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(m.x, m.y, VMIN * 0.1, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
   }
 }
 function updateScarecrows(t) {
@@ -1462,26 +1581,24 @@ function setHint(t) {
   if (hintUntil && t < hintUntil) msg = hintText;
   else if (game.mode === 'play' || game.mode === 'measure') {
     if (calib.on) msg = '';
-    else if (br.state === 'drawing') msg = br.stroke && br.stroke.startT != null ? '동그라미를 한 바퀴! 끝을 처음 자리에 이어요' : (br.src === 'touch' ? '그려요' : '붓이 켜졌어요. 동그라미를 그려요');
-    else if (camOn && !hands.length && t - lastHandT > CFG.LOST_HINT_MS) msg = '손을 화면 가운데에 보여 주세요';
-    else if (br.needRelease) msg = '검지를 한 번 접었다 펴면 새 부적';
-    else if (camOn) msg = '검지만 펴면 붓이 켜져요';
-    else msg = '손가락이나 마우스로 동그라미를 그려요';
+    else if (!camOn) msg = seal.chain ? '이제 寅 버튼!' : '巳 → 寅 버튼을 차례로 눌러요';
+    else if (!hands.length && t - lastHandT > CFG.LOST_HINT_MS) msg = '두 손을 화면 가운데에 보여 주세요';
+    else if (seal.chain) msg = '좋아요! 이제 寅: 검지·중지 나란히!';
+    else if (seal.blockKey === 'in' && t - seal.lastLock < 2500) msg = '손을 풀고 巳부터 다시';
+    else if (hands.length === 1) msg = '두 손을 함께 보여 주세요';
+    else msg = '巳: 두 주먹 맞잡기 → 寅으로 화부';
   }
   const el = $('hint');
   if (el.textContent !== msg) el.textContent = msg;
 }
 function dbgText(t) {
-  const h = hands.find(x => x.key === br.owner) || hands[0];
-  const j = br.lastJudge, f = (j && j.f) || {};
-  const s = br.stroke;
-  let live = '';
-  if (s && s.pts.length > 5 && s.startT != null) { const w = sweepInfo(s.pts); live = `\n지금 획: 점 ${s.pts.length} 회전 ${w.sweep.toFixed(0)}° 틈 ${w.gap.toFixed(2)}` }
-  return `v${VERSION} ${camOn ? (delegate || '?') + ' ' + fps.toFixed(1) + 'fps' : '터치'} 손 ${hands.length} 손바닥 ${Math.round(palmPx)}px\n` +
-    (h ? `손가락(엄검중약새) ${h.ext.map(v => v.toFixed(2)).join(' ')}  자세 ${h.pose}\n` : '손 없음\n') +
-    `붓 ${br.state}${br.needRelease ? ' (접기 대기)' : ''}${live}\n` +
-    (j ? `지난 획: ${j.silent ? '짧음' : j.ok ? '발동 ' + j.grade : '다시 ' + j.reason} 끝:${j.how} ${(j.dur / 1000).toFixed(2)}s\n` +
-      ` 점수 ${j.q.toFixed(2)} 1$ ${(f.s1 || 0).toFixed(2)} 둥긂 ${(f.rs || 0).toFixed(3)} 회전 ${(f.sweep || 0).toFixed(0)}° 틈 ${(f.gap || 0).toFixed(2)}\n 납작 ${(f.ar || 0).toFixed(2)} 한방향 ${(f.cons || 0).toFixed(2)} 지름 ${Math.round(f.diam || 0)}/${Math.round(f.minDiam || 0)}px` : '');
+  const h = hands[0], j = seal.lastJ, I = seal.info;
+  return `v${VERSION} ${camOn ? (delegate || '?') + ' ' + fps.toFixed(1) + 'fps' : '버튼'} 손 ${hands.length} (짝 ${seal.pairN}${seal.ghost ? ' 놓친 손 이어 봄' : ''}) 손바닥 ${Math.round(palmPx)}px\n` +
+    (h ? `손가락(엄검중약새) ${h.ext.map(v => v.toFixed(2)).join(' ')}\n` : '손 없음\n') +
+    SEAL_KEYS.map(k => SEAL_NAME[k] + ' ' + seal.sm[k].toFixed(2)).join('  ') + '\n' +
+    `최고 ${seal.best ? SEAL_NAME[seal.best] : '-'} 유지 ${Math.round(seal.holdT)}ms 막음 ${seal.blockKey ? SEAL_NAME[seal.blockKey] : '-'} 巳대기 ${seal.chain ? ((t - seal.chain.t) / 1000).toFixed(1) + 's' : '-'}\n` +
+    (I ? `손목 ${I.wristD.toFixed(2)} 손바닥 ${I.palmD.toFixed(2)} 검지 ${I.dIdx.toFixed(2)} 축 ${I.axisDot.toFixed(2)} 면 ${I.nDot.toFixed(2)}\n` : '') +
+    (j ? `지난 판정: ${j.ok ? '발동 ' + j.grade + ' 巳→寅 ' + (j.dur / 1000).toFixed(2) + 's 확신 ' + j.q.toFixed(2) : '안 나감 ' + j.reason}` : '');
 }
 function render(t, dt) {
   let ox = 0, oy = 0;
@@ -1503,15 +1620,9 @@ function render(t, dt) {
   mctx.drawImage(lay, 0, 0, LW * PX, LH * PX);
   // 먹선과 손끝 표시는 v0.1처럼 큰 화면에 바로 그려요 (반응이 또렷하게)
   mctx.save(); mctx.translate(ox, oy);
-  drawFades(t);
-  drawStroke(t);
   drawHands(t);
   mctx.restore();
   drawFloats(t);
-  if (br.state === 'drawing' && br.src === 'touch' && br.stroke) {
-    const p = br.stroke.pts[br.stroke.pts.length - 1];
-    ctx.fillStyle = '#e8473d'; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 7); ctx.fill();
-  }
 }
 // 첫 화면 그림 (96×48 도트)
 const heroCv = $('hero'), heroX = heroCv.getContext('2d');
@@ -1537,17 +1648,13 @@ function frame(t) {
   const dt = clamp(t - (lastT || t), 0, 100); lastT = t;
   if (!game.paused) {
     if (camOn && !manual) detect(t);
-    if (br.state === 'drawing' && br.stroke) {
-      const s = br.stroke;
-      brushSound(s.startT != null ? clamp(s.speed / (VMIN * 0.0015), 0, 1) : 0, s.len / Math.max(1, VMIN));
-      // 손 추론이 없는 프레임에도 멈춤·놓침 판정
-      if (br.src === 'hand' && camOn && !manual && t - lastHandT > CFG.LOST_JUDGE_MS) endStroke(t, '손 놓침');
-    }
     updateScarecrows(t);
+    sealTick(t);
     measureTick(t);
   }
   render(t, game.paused ? 0 : dt);
   if (game.mode === 'menu') drawHero(t);
+  else updateSealUI(t);
   setHint(t);
   $('score').textContent = game.score;
   $('hits').textContent = '맞힘 ' + game.hits;
@@ -1555,38 +1662,18 @@ function frame(t) {
 }
 function loop(t) { if (!manual) frame(t); requestAnimationFrame(loop) }
 
-// ───────────── 손가락·마우스로 그리기 ─────────────
-cv.addEventListener('pointerdown', e => {
-  if (game.mode === 'menu' || game.paused || calib.on) return;
-  if (br.state === 'drawing') return;
-  unlockAudio();
-  cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
-  const t = now();
-  br.state = 'drawing'; br.src = 'touch'; br.owner = null; br.needRelease = false;
-  br.stroke = newStroke(t, {x: e.clientX, y: e.clientY}, 'touch', VMIN * 0.12);
-});
-cv.addEventListener('pointermove', e => {
-  if (br.state !== 'drawing' || br.src !== 'touch') return;
-  const t = now();
-  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-  for (const ev of evs) addPoint(br.stroke, {x: ev.clientX, y: ev.clientY}, t);
-  strokeChecks(t);
-});
-const touchEnd = () => { if (br.state === 'drawing' && br.src === 'touch') endStroke(now(), '손 뗌') };
-cv.addEventListener('pointerup', touchEnd);
-cv.addEventListener('pointercancel', touchEnd);
-
 // ───────────── 시작·버튼 ─────────────
 function resetPlay(t = now()) {
   game.score = 0; game.hits = 0; game.casts = 0; game.fails = 0;
-  parts = []; fireballs = []; talismans = []; fades = []; floats = [];
-  br.state = 'idle'; br.stroke = null; br.needRelease = false; br.lastJudge = null;
+  parts = []; fireballs = []; talismans = []; floats = [];
+  resetSeal();
   layoutScarecrows(t);
 }
 function startPlay() {
   game.mode = 'play'; game.paused = false; resetPlay();
   $('startOv').hidden = true; $('resOv').hidden = true;
   $('fireBtn').hidden = camOn;
+  showSealUI();
 }
 const loadMsg = t => { $('loadMsg').textContent = t };
 let starting = false;
@@ -1595,7 +1682,7 @@ async function tryCamera() {
   catch (e) {
     console.warn(e);
     const msg = e && e.name === 'NotAllowedError' ? '카메라 권한이 거부됐어요' : (e && e.message ? e.message : '카메라를 켜지 못했어요');
-    toast(msg + '. 손가락이나 마우스로 그려서 해 볼 수 있어요.', 4500);
+    toast(msg + '. 인 버튼으로 해 볼 수 있어요.', 4500);
     stopCamera(); loadMsg(''); return false;
   }
 }
@@ -1615,22 +1702,23 @@ $('startMeasure').addEventListener('click', async () => {
   game.mode = 'measure'; resetPlay();
   if (ok) startCalib(() => startMeasure(now())); else startMeasure(now());
 });
-$('calSkip').addEventListener('click', () => { br.needRelease = false; endCalib() });
+$('calSkip').addEventListener('click', () => { seal.blockKey = null; endCalib() });
 $('fireBtn').addEventListener('click', () => {
   unlockAudio();
-  // 버튼 연습: 화면 가운데 아래에 깔끔한 동그라미를 그린 것으로 침
-  const t = now(), r = VMIN * 0.1, cx = SW / 2, cy = SH * 0.68;
-  const pts = Array.from({length: 40}, (_, i) => { const a = -Math.PI / 2 + i / 39 * Math.PI * 2 * 0.97; return {x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), t: t - 600 + i * 15} });
-  const j = judge(pts, VMIN * 0.12, VMIN); j.pts = pts; j.how = '버튼'; j.src = 'button'; j.dur = 0;
-  if (j.ok) cast(j, t);
+  // 버튼 연습: 巳와 寅을 한 번에 맺은 것으로 침
+  const t = now();
+  seal.chain = {k: 'sa', t: t - 500, conf: 0.9, at: {x: SW / 2, y: SH * 0.6}};
+  lockSeal('in', 0.9, t, 'button');
 });
+$('padSa').addEventListener('click', () => { unlockAudio(); lockSeal('sa', 0.9, now(), 'pad') });
+$('padIn').addEventListener('click', () => { unlockAudio(); lockSeal('in', 0.9, now(), 'pad') });
 $('dbgBtn').addEventListener('click', () => { dbgOn = !dbgOn; $('dbgBox').hidden = !dbgOn });
 $('sndBtn').addEventListener('click', () => { unlockAudio(); soundOn = !soundOn; $('sndBtn').textContent = soundOn ? '🔊' : '🔇'; if (!soundOn) brushSound(0, 0) });
 function toMenu() {
   meas.on = false; $('mcard').hidden = true; $('resOv').hidden = true;
   if (calib.on) { calib.onDone = null; endCalib() }
-  game.mode = 'menu'; br.state = 'idle'; br.stroke = null; brushSound(0, 0);
-  stopCamera(); $('fireBtn').hidden = true;
+  game.mode = 'menu'; resetSeal(); brushSound(0, 0);
+  stopCamera(); $('fireBtn').hidden = true; $('sealUI').hidden = true;
   $('bestTxt').textContent = game.best ? '최고 점수 ' + game.best : '';
   $('startOv').hidden = false;
 }
@@ -1652,12 +1740,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { bru
 
 $('ver').textContent = 'v' + VERSION;
 $('bestTxt').textContent = game.best ? '최고 점수 ' + game.best : '';
-resize(); makeHanji(); layoutScarecrows();
+resize(); makeHanji(); layoutScarecrows(); drawStartGuides();
 requestAnimationFrame(loop);
 
 // 시험용 손잡이
 window.__jw = {
-  CFG, game, br, meas, calib, TRIALS, judge, extensions, poseOf, sweepInfo, summary, resultText,
+  CFG, game, seal, meas, calib, TRIALS, extensions, poseOf, sealScores, handFeat, lockSeal, Hand3D, SEAL_NAME, FIRE_SEQ, summary, resultText,
   get scarecrows() { return scarecrows }, get hands() { return hands }, get camOn() { return camOn },
   get fireballs() { return fireballs }, get talismans() { return talismans },
   setManual(v) { manual = v }, frame, onHands, startPlay, startMeasure, startCalib, endCalib, toMenu, now,
