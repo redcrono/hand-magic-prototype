@@ -137,7 +137,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '0.2.1';
+const VERSION = '0.3';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -240,114 +240,324 @@ const PAL = {
   T: '#efb555', t: '#bf7f2e', F: '#f8e6b8', f: '#dcbf86', O: '#f5cd5e', o: '#c9963a', L: '#8b5a32', V: '#7bc46a', v: '#4f9a4a',
   1: '#fff6a0', 2: '#ffb238', 3: '#ff6a2c', 4: '#d93a1f', Q: '#ff5d7a', q: '#c23a58'
 };
-const CHIBI = [
-  '..........KKKK..........',
-  '.........KHHHHK.........',
-  '........KHHHHHHK........',
-  '........KHHgHHHK........',
-  '........KHHHHHHK........',
-  '..KKKKKKKHHHHHHKKKKKKK..',
-  '.KgGGGGGGGGGGGGGGGGGGGK.',
-  '..KKKKKKKKKKKKKKKKKKKK..',
-  '...KNNNNNNNNNNNNNNNNK...',
-  '..KNNNNNNNNNNNNNNNNNNK..',
-  '..KNNSSSSSSNNSSSSSSNNK..',
-  '..KNSSSSSSSSSSSSSSSSNK..',
-  '..KSSSSSSSSSSSSSSSSSSK..',
-  '..KSSSKeSSSSSSSSKeSSSK..',
-  '..KSSSKKSSSSSSSSKKSSSK..',
-  '..KSPPSSSSSSSSSSSSPPSK..',
-  '..KSSSSSSSSKKSSSSSSSSK..',
-  '...KsSSSSSSSSSSSSSSsK...',
-  '....KKKKKKKKKKKKKKKK....',
-  '.....KWWWWWwwWWWWWK.....',
-  '....KWWWWWWwWWWWWWWK....',
-  '...KSKWWWWWWWWWWWWKSK...',
-  '...KSKRRRRRRRRRRRRKSK...',
-  '....KKWWWWWrRWWWWWKK....',
-  '....KwWWWWWWRWWWWWwK....',
-  '....KwwwwwwwwwwwwwwK....',
-  '.....KKKKKKKKKKKKKK.....',
-  '......KDDK....KDDK......',
-  '......KKKK....KKKK......'
-];
-// 덧그림: [줄, 칸, 글자들] ('_'는 지우기)
-const CHIBI_OV = {
-  blink: [[13, 6, 'SS'], [14, 5, 'KKK'], [13, 16, 'SS'], [14, 16, 'KKK']],
-  happy: [[13, 5, 'SKKS'], [14, 5, 'KSSK'], [13, 15, 'SKKS'], [14, 15, 'KSSK'], [16, 10, 'KPPK'], [17, 11, 'KK']],
-  sad: [[13, 6, 'SS'], [14, 5, 'KKKK'], [13, 16, 'SS'], [14, 15, 'KKKK'], [16, 10, 'SKKS'], [10, 22, 'B'], [11, 21, 'KBB'], [12, 22, 'b']],
-  cast: [
-    [3, 23, 'KKKKK'], [4, 23, 'KYYYK'], [5, 23, 'KYRYK'], [6, 23, 'KRYRK'], [7, 23, 'KYRYK'], [8, 23, 'KYYYK'], [9, 23, 'KyyyK'], [10, 23, 'KKKKK'],
-    [11, 23, 'KSSK'], [12, 23, 'KSSK'], [13, 22, 'KWWWK'], [14, 22, 'KWWWK'], [15, 21, 'KWWWK'], [16, 21, 'KWWWK'], [17, 20, 'KWWWK'], [18, 19, 'KWWWK'],
-    [19, 18, 'WWWWK'], [20, 18, 'WWWK'], [21, 19, '__'], [22, 19, '__'], [21, 18, 'K'], [22, 18, 'K'],
-    [13, 6, 'K'], [13, 17, 'K'], [16, 11, 'KK'], [17, 11, 'PP']
-  ]
+// 그림: 작은 마법사 전우치 (v0.3). 글자 하나가 한 칸, 색은 pal에서 찾아요.
+const HERO = {
+ pal: {a: '#2b1d2a', b: '#2b2433', c: '#5a5070', d: '#e0566e', e: '#3d3449', f: '#332738', g: '#2f2433', h: '#403145', i: '#ffdcc4', j: '#2d202e', k: '#5a4a66', l: '#22161f', m: '#ffffff', n: '#f0b89c', o: '#ffa2b4', p: '#a8455a', q: '#6a6a81', r: '#b6c8ec', s: '#e8f0ff', t: '#807c8a', u: '#ff6f8a', v: '#8a736f', w: '#8aa4dc', x: '#4d3a55', y: '#efbd48', z: '#ffe07a', A: '#e2404e', B: '#3f82c9', C: '#7cc4ff'},
+ idle: [
+  '............................',
+  '..........aaaa..............',
+  '.........abbbca.............',
+  '.........abbbba.............',
+  '........abbbbbca............',
+  '.......aabddddcaa...........',
+  '......aeeffffffeea..........',
+  '.....affffffffffffa.........',
+  '.....agggggggggggga.........',
+  '....aggghgghhgghggga........',
+  '....aghhihhiihhihhga........',
+  '....ajiiiiiiiiiiiija........',
+  '...akjiilmiiiilmiijka.......',
+  '....ahiilliiiilliiha........',
+  '....aniilliiiilliiia........',
+  '....aniiiiiiiiiiiiia........',
+  '.....aooiiippiiiooa.........',
+  '......aiiiiiiiiiia..........',
+  '......aqqiiiiiiqqa..........',
+  '.....arstrsiissqssa.........',
+  '....arrstssssssqsssa........',
+  '....arsstssssssqsssa........',
+  '....arstuuuuuuuutssa........',
+  '...arrstuuuuuuuutsssa.......',
+  '....asstssssssssqssa........',
+  '....avvssssssssssvva........',
+  '.....arsssssssssssa.........',
+  '......aswwwwwwwwsa..........',
+  '.......awwwwwwwwa...........',
+  '.......axxxxxxxxa...........',
+  '.......axxxaaxxxa...........',
+  '........aaa..aaa............'
+ ],
+ blink: [
+  '............................',
+  '..........aaaa..............',
+  '.........abbbca.............',
+  '.........abbbba.............',
+  '........abbbbbca............',
+  '.......aabddddcaa...........',
+  '......aeeffffffeea..........',
+  '.....affffffffffffa.........',
+  '.....agggggggggggga.........',
+  '....aggghgghhgghggga........',
+  '....aghhihhiihhihhga........',
+  '....ajiiiiiiiiiiiija........',
+  '...akjiiiiiiiiiiiijka.......',
+  '....ahiiiiiiiiiiiiha........',
+  '....aniilliiiilliiia........',
+  '....aniiiiiiiiiiiiia........',
+  '.....aooiiippiiiooa.........',
+  '......aiiiiiiiiiia..........',
+  '......aqqiiiiiiqqa..........',
+  '.....arstrsiissqssa.........',
+  '....arrstssssssqsssa........',
+  '....arsstssssssqsssa........',
+  '....arstuuuuuuuutssa........',
+  '...arrstuuuuuuuutsssa.......',
+  '....asstssssssssqssa........',
+  '....avvssssssssssvva........',
+  '.....arsssssssssssa.........',
+  '......aswwwwwwwwsa..........',
+  '.......awwwwwwwwa...........',
+  '.......axxxxxxxxa...........',
+  '.......axxxaaxxxa...........',
+  '........aaa..aaa............'
+ ],
+ sway: [
+  '............................',
+  '..........aaaa..............',
+  '.........abbbca.............',
+  '.........abbbba.............',
+  '........abbbbbca............',
+  '.......aabddddcaa...........',
+  '......aeeffffffeea..........',
+  '.....affffffffffffa.........',
+  '.....agggggggggggga.........',
+  '....aggghgghhgghggga........',
+  '....aghhihhiihhihhga........',
+  '....ajiiiiiiiiiiiija........',
+  '...akjiilmiiiilmiijka.......',
+  '....ahiilliiiilliiha........',
+  '....aniilliiiilliiia........',
+  '....aniiiiiiiiiiiiia........',
+  '.....aooiiippiiiooa.........',
+  '......aiiiiiiiiiia..........',
+  '......aqqiiiiiiqqa..........',
+  '.....arstrsiissqssa.........',
+  '....arrstssssssqsssa........',
+  '....arsstssssssqsssa........',
+  '...arsstuuuuuuuutsssa.......',
+  '..arrsstuuuuuuuuqssssa......',
+  '...asvtrssssssssstvsa.......',
+  '...avvrsssssssssssvva.......',
+  '....avrsssssssssssva........',
+  '.....aaswwwwwwwwsaa.........',
+  '.......awwwwwwwwa...........',
+  '.......axxxxxxxxa...........',
+  '.......axxxaaxxxa...........',
+  '........aaa..aaa............'
+ ],
+ cast: [
+  '....................ayyyya..',
+  '..........aaaa.....azzzzya..',
+  '.........abbbca....azzAAya..',
+  '.........abbbba....azzAAya..',
+  '........abbbbbca...azzzzya..',
+  '.......aabddddcaa..azzAzya..',
+  '......aeeffffffeea.azzzAya..',
+  '.....affffffffffffa.azzzya..',
+  '.....agggggggggggga.aqvva...',
+  '....aggghgghhgghgggarrvsa...',
+  '....aghhihhiihhihhgarssa....',
+  '....ajiiiiiiiiiiiijqrssa....',
+  '...akjiilmiiiilmiiqrssa.....',
+  '....ahiilliiiilliiqsssa.....',
+  '....aniilliiiilliqrssa......',
+  '....aniiiiiiiiiiiqsssa......',
+  '.....aooiiippiiiqrssa.......',
+  '......aiiiippiiiqssa........',
+  '......aqqiiiiiiqrssa........',
+  '.....arstrsiissqssa.........',
+  '....arrstssssssqssa.........',
+  '....arsstsssssssta..........',
+  '....arstuuuuuuuuua..........',
+  '...arrstuuuuuuuuusa.........',
+  '....asstssssssssssa.........',
+  '....avvsssssssssssa.........',
+  '.....arsssssssssssa.........',
+  '......aswwwwwwwwsa..........',
+  '.......awwwwwwwwa...........',
+  '.......axxxxxxxxa...........',
+  '.......axxxaaxxxa...........',
+  '........aaa..aaa............'
+ ],
+ happy: [
+  '............................',
+  '..........aaaa..............',
+  '.........abbbca.............',
+  '.........abbbba.............',
+  '........abbbbbca............',
+  '.......aabddddcaa...........',
+  '......aeeffffffeea..........',
+  '.....affffffffffffa.........',
+  '.....agggggggggggga.........',
+  '....aggghgghhgghggga........',
+  '....aghhihhiihhihhga........',
+  '....ajiiiiiiiiiiiija........',
+  '...akjiiiiiiiiiiiijka.......',
+  '...aahiiliiiiiiliihaa.......',
+  '..aivnililiiiililiivia......',
+  '..avvqiiiiiiiiiiiiqvva......',
+  '..arsstoiiippiiioqrssa......',
+  '..arssstiiippiiiqrsssa......',
+  '...assstiiiiiiiiqsssa.......',
+  '....assstrsiissqrssa........',
+  '....arsstssssssqsssa........',
+  '.....asttssssssqtsa.........',
+  '......auuuuuuuuuua..........',
+  '.....aruuuuuuuuuusa.........',
+  '.....arrssssssssssa.........',
+  '.....arsssssssssssa.........',
+  '.....arsssssssssssa.........',
+  '......aswwwwwwwwsa..........',
+  '.......awwwwwwwwa...........',
+  '.......axxxxxxxxa...........',
+  '.......axxxaaxxxa...........',
+  '........aaa..aaa............'
+ ],
+ sad: [
+  '............................',
+  '..........aaaa..............',
+  '.........abbbca.............',
+  '.........abbbba.............',
+  '........abbbbbca............',
+  '.......aabddddcaa...........',
+  '......aeeffffffeea..........',
+  '.....affffffffffffa.........',
+  '.....agggggggggggga.........',
+  '....aggghgghhgghggga...a....',
+  '....aghhihhiihhihhga..aBa...',
+  '....ajiiiiiiiiiiiija.aBBa...',
+  '...akjiiiiiiiiiiiijkaaBCa...',
+  '....ahiiiliiiiliiiha.aBCa...',
+  '....aniiliiiiiiliiia..aa....',
+  '....aniiiiiiiiiiiiia........',
+  '.....aooiiippiiiooa.........',
+  '......aiiipiipiiia..........',
+  '......aqqiiiiiiqqa..........',
+  '.....arstrsiissqssa.........',
+  '....arrstssssssqsssa........',
+  '....arsstssssssqsssa........',
+  '....arstuuuuuuuutssa........',
+  '...arrstuuuuuuuutsssa.......',
+  '....asstssssssssqssa........',
+  '....avvssssssssssvva........',
+  '.....arsssssssssssa.........',
+  '......aswwwwwwwwsa..........',
+  '.......awwwwwwwwa...........',
+  '.......axxxxxxxxa...........',
+  '.......axxxaaxxxa...........',
+  '........aaa..aaa............'
+ ],
 };
-const SCARE = [
-  '..........KK..........',
-  '.........KTTK.........',
-  '........KTTTtK........',
-  '.......KTTTTTtK.......',
-  '......KTTTTTTTtK......',
-  '....KKTTTTTTTTTtKK....',
-  '..KKttttttttttttttKK..',
-  '...KKKKKKKKKKKKKKKK...',
-  '....KFFFFFFFFFFFFK....',
-  '....KFFFFFFFFFFFFK....',
-  '....KFFKKFFFFKKFFK....',
-  '....KFFKKFFFFKKFFK....',
-  '....KFPPFFFFFFPPFK....',
-  '....KFFFFKFFKFFFFK....',
-  '.....KfFFFKKFFFfK.....',
-  '......KKKKKKKKKK......',
-  '.KKKKKKKOOOOOOKKKKKKK.',
-  'KOoOOOOOOOOOOOOOOOoOK.',
-  'KOOOOOOOOOOOOOOOOOOOK.',
-  '.KoKKKKKOOOOOOKKKKoK..',
-  '.K.K...KRRRRRRK..K.K..',
-  '.......KOOBBOOK.......',
-  '.......KOObbOOK.......',
-  '.......KoOOOOoK.......',
-  '........KKLLKK........',
-  '..........LL..........',
-  '..........LL..........',
-  '........LLLLLL........'
-];
-const SCARE_OV = {
-  hit: [[10, 7, 'KF'], [11, 7, 'FK'], [10, 13, 'FK'], [11, 13, 'KF'], [10, 8, 'F'], [11, 8, 'K'], [10, 14, 'K'], [11, 14, 'F'], [13, 9, 'FKKF'], [14, 10, 'KK']]
+const SCARE = {
+ pal: {a: '#2b1d2a', b: '#a86c3a', c: '#d1955a', d: '#e2485a', e: '#ecbc80', f: '#826551', g: '#dcbb8c', h: '#f6e2bf', i: '#fff6e2', j: '#22161f', k: '#ffb3c1', l: '#dcab4a', m: '#f6d273', n: '#fff2b0', o: '#74ab88', p: '#4c5d54', q: '#9fd3ae', r: '#747b76', s: '#cdeed4', t: '#805363', u: '#8a6370', v: '#5f6f65', w: '#87593f', x: '#b07d58'},
+ stand: [
+  '..............a..............',
+  '.............aba.............',
+  '............abbca............',
+  '...........abbccca...........',
+  '...........abccccca..........',
+  '..........abccccccca.........',
+  '.......aaadddddddddaaa.......',
+  '......aeeeffffffffffeea......',
+  '.......aaaghhhhhhhhiaa.......',
+  '........aghhjhhhhjhia........',
+  '........aghhjhhhhjhia........',
+  '.........akhhhhhhhhka........',
+  '.........ahhhhjjhhia.........',
+  '..a.......ahhhhhhiia......a..',
+  '.alaa..aaaaaiiiiiaaaaaa.aala.',
+  '..amnaaoopooomllloopoooallna.',
+  '.almnpqqqqrqqqqqqqqpqqqrlmma.',
+  '.ammnpqqqqrqqqqqqqqpqqqrlmna.',
+  '..annassssrqqqqqqqqpsssrlmna.',
+  '.alaa.aaaaqqqqqtttqsaaaaaana.',
+  '..a......aqqqqqtuuqsa.....a..',
+  '........aoqqqqqqqqqsa........',
+  '........aoqqqqqqqqqsa........',
+  '........aosqqqvqqsqsa........',
+  '.........aaasrwrsaaa.........',
+  '............aawxa............',
+  '.............awxa............',
+  '.............awxa............',
+  '.............awxa............',
+  '.............awxa............',
+  '.............awa.............'
+ ],
+ hit: [
+  '..............a..............',
+  '.............aba.............',
+  '............abbca............',
+  '...........abbccca...........',
+  '...........abccccca..........',
+  '..........abccccccca.........',
+  '.......aaadddddddddaaa.......',
+  '......aeeeffffffffffeea......',
+  '.......aaagjhjhhjhjiaa.......',
+  '........aghhjhhhhjhia........',
+  '........aghjhjhhjhjia........',
+  '.........akhhhhhhhhka........',
+  '.........ahhhhjjhhia.........',
+  '..a.......ahhhhhhiia......a..',
+  '.alaa..aaaaaiiiiiaaaaaa.aala.',
+  '..amnaaoopooomllloopoooallna.',
+  '.almnpqqqqrqqqqqqqqpqqqrlmma.',
+  '.ammnpqqqqrqqqqqqqqpqqqrlmna.',
+  '..annassssrqqqqqqqqpsssrlmna.',
+  '.alaa.aaaaqqqqqtttqsaaaaaana.',
+  '..a......aqqqqqtuuqsa.....a..',
+  '........aoqqqqqqqqqsa........',
+  '........aoqqqqqqqqqsa........',
+  '........aosqqqvqqsqsa........',
+  '.........aaasrwrsaaa.........',
+  '............aawxa............',
+  '.............awxa............',
+  '.............awxa............',
+  '.............awxa............',
+  '.............awxa............',
+  '.............awa.............'
+ ],
 };
+const FIRE = {
+ pal: {a: '#7a2a3a', b: '#ff7452', c: '#ffbd55', d: '#fff3a8', e: '#5a2030'},
+ f0: [
+  '.......a......',
+  '....a.aba.....',
+  '...abaabaa....',
+  '...abbbbaba...',
+  '...abcbbbba...',
+  '..abbccccba...',
+  '..abcccccbba..',
+  '.abbccddccba..',
+  '..abceddecba..',
+  '..abceddecba..',
+  '...abceecba...',
+  '....abbbaa....',
+  '.....aaa......',
+  '..............'
+ ],
+ f1: [
+  '..............',
+  '.....a.aa.....',
+  '....ababbaa...',
+  '...abbabbaba..',
+  '...abbcbbbba..',
+  '..abbccccbba..',
+  '..abccccccba..',
+  '.abbccddccba..',
+  '..abceddecba..',
+  '..abceddecba..',
+  '...abceecba...',
+  '....abbbaa....',
+  '.....aaa......',
+  '..............'
+ ],
+};
+const HERO_H = 32, HERO_W = 28, HERO_CX = 12.5, SCARE_H = 31;
 const GRASS = [
   '.v..V...V..v.',
   'vV.vVv.VvV.Vv',
   'VVVVVVVVVVVVV'
 ];
-const FIRE = [[
-  '.....3......',
-  '....32..3...',
-  '...323.32...',
-  '..32223323..',
-  '.3221122223.',
-  '.3211111123.',
-  '321K11K11123',
-  '321K11K11123',
-  '321111111123',
-  '.3211QQ1123.',
-  '..33222233..',
-  '....3333....'
-], [
-  '......3.....',
-  '..3..23.....',
-  '..23.323....',
-  '..32332223..',
-  '.3222211223.',
-  '.3211111123.',
-  '3211K11K1123',
-  '3211K11K1123',
-  '321111111123',
-  '.3211QQ1123.',
-  '..33222233..',
-  '....3333....'
-]];
 const HEART = ['.QQ.QQ.', 'QQQQQQQ', 'QQQQQQQ', '.QQQQQ.', '..QQQ..', '...Q...'];
 
 function mkSprite(rows, ov) {
@@ -368,13 +578,20 @@ function tintSprite(src, k) {
   return c;
 }
 const SPR = {};
+function mkP(set, k) { // pal이 따로 있는 그림
+  const rows = set[k], w = rows[0].length, h = rows.length;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, i) => { if (ch !== '.') { x.fillStyle = set.pal[ch]; x.fillRect(i, y, 1, 1) } }));
+  return c;
+}
 function buildSprites() {
-  SPR.chibi = mkSprite(CHIBI);
-  for (const k in CHIBI_OV) SPR['chibi_' + k] = mkSprite(CHIBI, CHIBI_OV[k]);
-  SPR.scare = [0, 1, 2, 3, 4].map(i => tintSprite(mkSprite(SCARE), i * 0.17));
-  SPR.scareHit = [0, 1, 2, 3, 4].map(i => tintSprite(mkSprite(SCARE, SCARE_OV.hit), i * 0.17));
+  SPR.chibi = mkP(HERO, 'idle');
+  for (const k of ['blink', 'sway', 'cast', 'happy', 'sad']) SPR['chibi_' + k] = mkP(HERO, k);
+  SPR.scare = [0, 1, 2, 3, 4].map(i => tintSprite(mkP(SCARE, 'stand'), i * 0.17));
+  SPR.scareHit = [0, 1, 2, 3, 4].map(i => tintSprite(mkP(SCARE, 'hit'), i * 0.17));
   SPR.grass = mkSprite(GRASS);
-  SPR.fire = FIRE.map(f => mkSprite(f));
+  SPR.fire = [mkP(FIRE, 'f0'), mkP(FIRE, 'f1')];
   SPR.heart = mkSprite(HEART);
 }
 
@@ -1046,7 +1263,7 @@ function drawBackground() {
   });
   lctx.restore();
 }
-function scareScale(s) { return Math.max(1, Math.round(s.h / (SCARE.length * PX))) }
+function scareScale(s) { return Math.max(1, Math.round(s.h / (SCARE_H * PX))) }
 function drawScarecrow(s, t) {
   const k = scareScale(s), u = k * PX; // 그림 한 칸 = u 화면 px
   let a = 1, sq = 1, dy = 0;
@@ -1078,8 +1295,8 @@ function drawScarecrow(s, t) {
   }
 }
 // 전우치: 왼쪽 아래에 서서 부적을 쓸 때 손을 들어요
-function chibiScale() { return Math.max(1, Math.round(VMIN * 0.2 / (CHIBI.length * PX))) }
-function chibiPos() { const k = chibiScale(); return {x: Math.max(SW * 0.11, CHIBI[0].length * k * PX * 0.6 + 8), y: SH - Math.max(58, SH * 0.075), k} }
+function chibiScale() { return Math.max(1, Math.round(VMIN * 0.2 / (HERO_H * PX))) }
+function chibiPos() { const k = chibiScale(); return {x: Math.max(SW * 0.11, HERO_W * k * PX * 0.6 + 8), y: SH - Math.max(58, SH * 0.075), k} }
 function drawChibi(t) {
   if (game.mode === 'menu') return;
   const {x, y, k} = chibiPos(), u = k * PX;
@@ -1088,15 +1305,16 @@ function drawChibi(t) {
   else if (t - game.happyT < 900) img = SPR.chibi_happy;
   else if (t - game.sadT < 1000) img = SPR.chibi_sad;
   else if (t % 3400 < 130) img = SPR.chibi_blink;
+  else if (Math.floor(t / 520) % 2) img = SPR.chibi_sway; // 숨 쉬듯 소매가 흔들려요
   const hop = (t - game.happyT < 900) ? -Math.round(Math.abs(Math.sin((t - game.happyT) / 900 * Math.PI * 2)) * 3) * u : (Math.floor(t / 520) % 2 ? -u : 0);
   ctx.fillStyle = 'rgba(70,40,60,.2)'; ctx.fillRect(snap(x - u * 9), snap(y - u), u * 18, u * 2);
-  // 부적 든 그림은 오른쪽으로 넓어서 몸 기준을 맞춰요
-  const off = (img.width - CHIBI[0].length) * u / 2;
+  // 그림 가운데가 아니라 몸 가운데(HERO_CX)를 x에 맞춰요
+  const off = (img.width / 2 - HERO_CX) * u;
   blit(img, x + off, y + hop, k);
   if (t - game.happyT < 900) {
     const q = (t - game.happyT) / 900;
     ctx.save(); ctx.globalAlpha = 1 - clamp((q - 0.6) / 0.4, 0, 1);
-    blit(SPR.heart, x + u * 9, y - u * (CHIBI.length + 1 + q * 6) + hop, k);
+    blit(SPR.heart, x + u * 9, y - u * (HERO_H + 1 + q * 6) + hop, k);
     ctx.restore();
   }
 }
@@ -1304,9 +1522,9 @@ function drawHero(t) {
   const ph = (t % 2400) / 2400;
   const c = ph < 0.35 ? SPR.chibi_cast : (t % 3000 < 130 ? SPR.chibi_blink : SPR.chibi);
   x.drawImage(c, 6, 46 - c.height - (Math.floor(t / 520) % 2));
-  x.drawImage(SPR.grass, 70, 45);
+  x.drawImage(SPR.grass, 74, 45);
   const hit = ph > 0.75 && ph < 0.92;
-  x.drawImage(hit ? SPR.scareHit[0] : SPR.scare[0], 66 + (hit && Math.floor(t / 40) % 2 ? 1 : 0), 46 - SCARE.length);
+  x.drawImage(hit ? SPR.scareHit[0] : SPR.scare[0], 66 + (hit && Math.floor(t / 40) % 2 ? 1 : 0), 46 - SCARE_H);
   if (ph >= 0.3 && ph <= 0.78) {
     const k = (ph - 0.3) / 0.48, fx = 34 + k * 32, fy = 10 + Math.sin(k * Math.PI) * -6 + k * 14;
     const f = SPR.fire[Math.floor(t / 90) % 2];
