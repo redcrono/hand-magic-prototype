@@ -7,63 +7,69 @@
 <meta name="theme-color" content="#1a120c">
 <title>전우치 도술 · 화부</title>
 <style>
-:root{color-scheme:dark;--bg:#1a120c;--paper:#efe3c6;--ink:#1d1510;--red:#c0261d;--gold:#f2c94c;--panel:rgba(28,20,14,.86);--line:#4a3a2a;--mute:#c9b99a;--txt:#f6eedd;--ok:#6fd38a;--bad:#ff7a63}
+@font-face{font-family:Galmuri11;font-weight:400;font-display:swap;src:url(fonts/Galmuri11.woff2) format('woff2')}
+@font-face{font-family:Galmuri11;font-weight:700;font-display:swap;src:url(fonts/Galmuri11-Bold.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#2a2140;--paper:#f9eed6;--ink:#2a1d22;--red:#e8473d;--gold:#ffd65a;--panel:rgba(42,29,52,.9);--line:#2a1d22;--mute:#d9cdea;--txt:#fff8ea;--ok:#7bd36a;--bad:#ff6a7a;--px:3px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:none}
-.serif{font-family:"AppleMyungjo","Apple Myungjo","Nanum Myeongjo","Batang","Noto Serif KR",serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:15px/1.5 Galmuri11,system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.serif{font-family:Galmuri11,system-ui,sans-serif;font-weight:700}
+.px{border:var(--px) solid var(--line);border-radius:0;box-shadow:inset calc(-1*var(--px)) calc(-1*var(--px)) 0 rgba(0,0,0,.28)}
+canvas.pix{image-rendering:pixelated;image-rendering:crisp-edges}
 #c{position:fixed;inset:0;width:100vw;height:100dvh;display:block;touch-action:none}
 #v{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
 #hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));pointer-events:none;z-index:2}
-#hud .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#hud .chip{background:var(--panel);border:var(--px) solid var(--line);border-radius:0;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);padding:4px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #hud .chip b{color:var(--gold)}
 #hud .sp{flex:1}
-.ib{pointer-events:auto;font:inherit;min-width:40px;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:17px;padding:0 8px;cursor:pointer}
-#hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 14px;font-size:15px;z-index:2;max-width:92vw;text-align:center;pointer-events:none;transition:opacity .2s}
+.ib{pointer-events:auto;font:inherit;min-width:40px;min-height:38px;border-radius:0;border:var(--px) solid var(--line);background:var(--panel);box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);color:var(--txt);font-size:17px;padding:0 8px;cursor:pointer}
+#hint{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel);border:var(--px) solid var(--line);border-radius:0;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);padding:7px 14px;font-size:15px;z-index:2;max-width:92vw;text-align:center;pointer-events:none;transition:opacity .2s}
 #hint:empty{opacity:0}
-#fireBtn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(60px,calc(env(safe-area-inset-bottom) + 52px));z-index:2;font:inherit;font-size:16px;font-weight:700;border-radius:14px;border:1px solid #7a2a18;background:linear-gradient(#d9472b,#9d2414);color:#fff;padding:10px 14px;cursor:pointer}
+#fireBtn{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(60px,calc(env(safe-area-inset-bottom) + 52px));z-index:2;font:inherit;font-size:16px;font-weight:700;border-radius:0;border:var(--px) solid var(--line);background:var(--red);box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);color:#fff;padding:10px 14px;cursor:pointer}
 #fireBtn[hidden]{display:none}
 #dbgBox{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 46px);z-index:2;background:rgba(10,7,5,.78);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font:12px/1.45 ui-monospace,Menlo,monospace;color:#e8dcc4;white-space:pre;pointer-events:none;max-width:94vw;overflow:hidden}
 #dbgBox[hidden]{display:none}
-#mcard{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 48px);transform:translateX(-50%);z-index:3;background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:10px 14px;min-width:270px;max-width:92vw;text-align:center}
+#mcard{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 48px);transform:translateX(-50%);z-index:3;background:var(--panel);border:var(--px) solid var(--gold);border-radius:0;padding:10px 14px;min-width:270px;max-width:92vw;text-align:center}
 #mcard[hidden]{display:none}
 #mTitle{font-size:13px;color:var(--mute)}
 #mText{font-size:20px;font-weight:700;margin:2px 0}
 #mSub{font-size:13px;color:var(--mute);min-height:1.3em}
-#mBar{height:6px;border-radius:4px;background:#0c0805;overflow:hidden;margin-top:6px}
+#mBar{height:6px;border-radius:0;background:#0c0805;overflow:hidden;margin-top:6px}
 #mBar i{display:block;height:100%;width:0;background:var(--gold)}
 #mcard .row{display:flex;gap:8px;justify-content:center;margin-top:8px}
-#mcard button{font:inherit;font-size:13px;border-radius:9px;border:1px solid var(--line);background:#2a1e14;color:var(--txt);padding:5px 12px;cursor:pointer}
-.ov{position:fixed;inset:0;background:rgba(20,13,8,.94);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5;overflow:auto;touch-action:pan-y}
+#mcard button{font:inherit;font-size:13px;border-radius:0;border:2px solid var(--line);background:#2a1e14;color:var(--txt);padding:5px 12px;cursor:pointer}
+.ov{position:fixed;inset:0;background:rgba(36,27,56,.96);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5;overflow:auto;touch-action:pan-y}
 .ov[hidden]{display:none}
 .card{max-width:460px;width:100%;user-select:text;-webkit-user-select:text;margin:auto}
-.card h1{font-size:34px;margin:0 0 2px;line-height:1.15;color:var(--paper)}
-.card h1 span{color:var(--red);text-shadow:0 0 12px rgba(255,90,40,.4)}
+.card h1{font-size:33px;margin:0 0 2px;line-height:1.2;color:var(--paper);text-shadow:3px 3px 0 #120c1c;text-align:center}
+.card h1 span{color:var(--red)}
+#hero{display:block;width:100%;max-width:360px;margin:0 auto 6px;aspect-ratio:2/1}
 .card h2{font-size:20px;margin:0 0 8px;color:var(--paper)}
 .card p{color:var(--mute);margin:6px 0}
 .steps{display:grid;gap:6px;margin:12px 0;padding:0;list-style:none}
-.steps li{background:rgba(239,227,198,.08);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px;color:var(--mute)}
+.steps li{background:rgba(255,248,234,.07);border:2px solid #4a3a60;border-radius:0;padding:7px 10px;font-size:14px;color:var(--mute)}
 .steps b{color:var(--txt)}
-.big{display:block;width:100%;font:inherit;font-size:18px;font-weight:700;min-height:52px;border-radius:12px;border:0;margin-top:10px;cursor:pointer}
+.big{display:block;width:100%;font:inherit;font-size:18px;font-weight:700;min-height:52px;border-radius:0;border:var(--px) solid var(--line);box-shadow:inset -4px -4px 0 rgba(0,0,0,.28),0 4px 0 #120c1c;margin-top:12px;cursor:pointer}
+.big:active{transform:translateY(3px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.28),0 1px 0 #120c1c}
 .big.main{background:var(--red);color:#fff}
-.big.alt{background:#2a1e14;color:var(--txt);border:1px solid var(--line)}
+.big.alt{background:#4a3a66;color:var(--txt)}
 #loadMsg{color:var(--gold);min-height:1.4em;margin-top:8px}
-.small{font-size:12px;color:#9c8c70}
+.small{font-size:12px;color:#a99cc2}
 table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
 td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pass{color:var(--ok);font-weight:700}.fail{color:var(--bad);font-weight:700}
 #thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:8px 0}
-#thumbs figure{margin:0;background:var(--paper);border-radius:8px;padding:3px;text-align:center;color:#3a2a1a;font-size:11px;line-height:1.2}
+#thumbs figure{margin:0;background:var(--paper);border-radius:0;padding:3px;text-align:center;color:#3a2a1a;font-size:11px;line-height:1.2}
 #thumbs canvas{width:100%;aspect-ratio:1;display:block}
 #rDev{white-space:pre-wrap;word-break:break-all}
-#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(20,13,8,.95);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:15px;z-index:9;max-width:90vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--panel);border:var(--px) solid var(--line);border-radius:0;padding:10px 16px;font-size:15px;z-index:9;max-width:90vw;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.on{opacity:1}
 #calib{position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
 #calib[hidden]{display:none}
-#calBox{width:min(52vw,52vh);aspect-ratio:1;border:3px dashed rgba(255,255,255,.75);border-radius:18px;transition:border-color .2s}
+#calBox{width:min(52vw,52vh);aspect-ratio:1;border:4px dashed rgba(255,255,255,.8);border-radius:0;transition:border-color .2s}
 #calBox.ok{border-color:var(--ok)}
-#calTxt{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:17px;text-align:center}
-#calSkip{pointer-events:auto;margin-top:10px;font:inherit;font-size:14px;border-radius:10px;border:1px solid var(--line);background:#2a1e14;color:var(--txt);padding:6px 14px}
+#calTxt{margin-top:14px;background:var(--panel);border:var(--px) solid var(--line);border-radius:0;padding:8px 14px;font-size:17px;text-align:center}
+#calSkip{pointer-events:auto;margin-top:10px;font:inherit;font-size:14px;border-radius:0;border:var(--px) solid var(--line);background:#4a3a66;color:var(--txt);padding:6px 14px}
 </style>
 </head>
 <body>
@@ -98,10 +104,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 <div class="ov" id="startOv">
   <div class="card">
+    <canvas id="hero" class="pix" width="96" height="48"></canvas>
     <h1 class="serif">전우치 도술 · <span>화부</span></h1>
     <p>검지 끝으로 공중에 동그라미를 한 번 그리면, 부적이 불타며 불덩이가 허수아비에게 날아가요.</p>
     <ol class="steps">
-      <li><b>① 검지만 펴요.</b> 붓이 켜지고 손끝에 붉은 먹방울이 보여요.</li>
+      <li><b>① 검지만 펴요.</b> 붓이 켜지고 손끝에 빨간 점이 보여요.</li>
       <li><b>② 동그라미를 한 바퀴 그려요.</b> 그린 자리가 먹선으로 남아요. 허수아비 가까이 그리면 그쪽으로 날아가요.</li>
       <li><b>③ 끝을 처음 자리에 이으면 바로 완성!</b> 주먹을 쥐거나 0.4초 멈춰도 완성돼요. 다음 부적은 검지를 접었다 펴고 그려요.</li>
     </ol>
@@ -130,7 +137,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '0.1';
+const VERSION = '0.2';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -226,30 +233,178 @@ function brushSound(speed, len) {
   brushNoise.f.frequency.setTargetAtTime(500 + clamp(len, 0, 3) * 700, t, 0.08);
 }
 
+// ───────────── 도트 그림 (직접 그린 원본) ─────────────
+const PAL = {
+  K: '#2a1d22', H: '#2b2536', G: '#4d4663', g: '#7a7299', N: '#3a2d40', S: '#ffdcc0', s: '#f2b996', P: '#ff8fa3', e: '#ffffff',
+  W: '#fffaf0', w: '#d6dcef', R: '#e8473d', r: '#a8302b', Y: '#ffd65a', y: '#e3a92e', D: '#5a3a2c', B: '#7cc4ff', b: '#3f82c9',
+  T: '#efb555', t: '#bf7f2e', F: '#f8e6b8', f: '#dcbf86', O: '#f5cd5e', o: '#c9963a', L: '#8b5a32', V: '#7bc46a', v: '#4f9a4a',
+  1: '#fff6a0', 2: '#ffb238', 3: '#ff6a2c', 4: '#d93a1f', Q: '#ff5d7a', q: '#c23a58'
+};
+const CHIBI = [
+  '..........KKKK..........',
+  '.........KHHHHK.........',
+  '........KHHHHHHK........',
+  '........KHHgHHHK........',
+  '........KHHHHHHK........',
+  '..KKKKKKKHHHHHHKKKKKKK..',
+  '.KgGGGGGGGGGGGGGGGGGGGK.',
+  '..KKKKKKKKKKKKKKKKKKKK..',
+  '...KNNNNNNNNNNNNNNNNK...',
+  '..KNNNNNNNNNNNNNNNNNNK..',
+  '..KNNSSSSSSNNSSSSSSNNK..',
+  '..KNSSSSSSSSSSSSSSSSNK..',
+  '..KSSSSSSSSSSSSSSSSSSK..',
+  '..KSSSKeSSSSSSSSKeSSSK..',
+  '..KSSSKKSSSSSSSSKKSSSK..',
+  '..KSPPSSSSSSSSSSSSPPSK..',
+  '..KSSSSSSSSKKSSSSSSSSK..',
+  '...KsSSSSSSSSSSSSSSsK...',
+  '....KKKKKKKKKKKKKKKK....',
+  '.....KWWWWWwwWWWWWK.....',
+  '....KWWWWWWwWWWWWWWK....',
+  '...KSKWWWWWWWWWWWWKSK...',
+  '...KSKRRRRRRRRRRRRKSK...',
+  '....KKWWWWWrRWWWWWKK....',
+  '....KwWWWWWWRWWWWWwK....',
+  '....KwwwwwwwwwwwwwwK....',
+  '.....KKKKKKKKKKKKKK.....',
+  '......KDDK....KDDK......',
+  '......KKKK....KKKK......'
+];
+// 덧그림: [줄, 칸, 글자들] ('_'는 지우기)
+const CHIBI_OV = {
+  blink: [[13, 6, 'SS'], [14, 5, 'KKK'], [13, 16, 'SS'], [14, 16, 'KKK']],
+  happy: [[13, 5, 'SKKS'], [14, 5, 'KSSK'], [13, 15, 'SKKS'], [14, 15, 'KSSK'], [16, 10, 'KPPK'], [17, 11, 'KK']],
+  sad: [[13, 6, 'SS'], [14, 5, 'KKKK'], [13, 16, 'SS'], [14, 15, 'KKKK'], [16, 10, 'SKKS'], [10, 22, 'B'], [11, 21, 'KBB'], [12, 22, 'b']],
+  cast: [
+    [3, 23, 'KKKKK'], [4, 23, 'KYYYK'], [5, 23, 'KYRYK'], [6, 23, 'KRYRK'], [7, 23, 'KYRYK'], [8, 23, 'KYYYK'], [9, 23, 'KyyyK'], [10, 23, 'KKKKK'],
+    [11, 23, 'KSSK'], [12, 23, 'KSSK'], [13, 22, 'KWWWK'], [14, 22, 'KWWWK'], [15, 21, 'KWWWK'], [16, 21, 'KWWWK'], [17, 20, 'KWWWK'], [18, 19, 'KWWWK'],
+    [19, 18, 'WWWWK'], [20, 18, 'WWWK'], [21, 19, '__'], [22, 19, '__'], [21, 18, 'K'], [22, 18, 'K'],
+    [13, 6, 'K'], [13, 17, 'K'], [16, 11, 'KK'], [17, 11, 'PP']
+  ]
+};
+const SCARE = [
+  '..........KK..........',
+  '.........KTTK.........',
+  '........KTTTtK........',
+  '.......KTTTTTtK.......',
+  '......KTTTTTTTtK......',
+  '....KKTTTTTTTTTtKK....',
+  '..KKttttttttttttttKK..',
+  '...KKKKKKKKKKKKKKKK...',
+  '....KFFFFFFFFFFFFK....',
+  '....KFFFFFFFFFFFFK....',
+  '....KFFKKFFFFKKFFK....',
+  '....KFFKKFFFFKKFFK....',
+  '....KFPPFFFFFFPPFK....',
+  '....KFFFFKFFKFFFFK....',
+  '.....KfFFFKKFFFfK.....',
+  '......KKKKKKKKKK......',
+  '.KKKKKKKOOOOOOKKKKKKK.',
+  'KOoOOOOOOOOOOOOOOOoOK.',
+  'KOOOOOOOOOOOOOOOOOOOK.',
+  '.KoKKKKKOOOOOOKKKKoK..',
+  '.K.K...KRRRRRRK..K.K..',
+  '.......KOOBBOOK.......',
+  '.......KOObbOOK.......',
+  '.......KoOOOOoK.......',
+  '........KKLLKK........',
+  '..........LL..........',
+  '..........LL..........',
+  '........LLLLLL........'
+];
+const SCARE_OV = {
+  hit: [[10, 7, 'KF'], [11, 7, 'FK'], [10, 13, 'FK'], [11, 13, 'KF'], [10, 8, 'F'], [11, 8, 'K'], [10, 14, 'K'], [11, 14, 'F'], [13, 9, 'FKKF'], [14, 10, 'KK']]
+};
+const GRASS = [
+  '.v..V...V..v.',
+  'vV.vVv.VvV.Vv',
+  'VVVVVVVVVVVVV'
+];
+const FIRE = [[
+  '.....3......',
+  '....32..3...',
+  '...323.32...',
+  '..32223323..',
+  '.3221122223.',
+  '.3211111123.',
+  '321K11K11123',
+  '321K11K11123',
+  '321111111123',
+  '.3211QQ1123.',
+  '..33222233..',
+  '....3333....'
+], [
+  '......3.....',
+  '..3..23.....',
+  '..23.323....',
+  '..32332223..',
+  '.3222211223.',
+  '.3211111123.',
+  '3211K11K1123',
+  '3211K11K1123',
+  '321111111123',
+  '.3211QQ1123.',
+  '..33222233..',
+  '....3333....'
+]];
+const HEART = ['.QQ.QQ.', 'QQQQQQQ', 'QQQQQQQ', '.QQQQQ.', '..QQQ..', '...Q...'];
+
+function mkSprite(rows, ov) {
+  const w = Math.max(...rows.map(r => r.length), ...(ov || []).map(([, c, s]) => c + s.length));
+  const h = Math.max(rows.length, ...(ov || []).map(([r]) => r + 1));
+  const grid = rows.map(r => r.padEnd(w, '.').split(''));
+  while (grid.length < h) grid.push(Array(w).fill('.'));
+  for (const [r, c, s] of ov || []) for (let i = 0; i < s.length; i++) grid[r][c + i] = s[i] === '_' ? '.' : s[i];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  grid.forEach((row, y) => row.forEach((ch, i) => { if (ch !== '.' && PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i, y, 1, 1) } }));
+  return c;
+}
+function tintSprite(src, k) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = `rgba(40,22,14,${k})`; x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+const SPR = {};
+function buildSprites() {
+  SPR.chibi = mkSprite(CHIBI);
+  for (const k in CHIBI_OV) SPR['chibi_' + k] = mkSprite(CHIBI, CHIBI_OV[k]);
+  SPR.scare = [0, 1, 2, 3, 4].map(i => tintSprite(mkSprite(SCARE), i * 0.17));
+  SPR.scareHit = [0, 1, 2, 3, 4].map(i => tintSprite(mkSprite(SCARE, SCARE_OV.hit), i * 0.17));
+  SPR.grass = mkSprite(GRASS);
+  SPR.fire = FIRE.map(f => mkSprite(f));
+  SPR.heart = mkSprite(HEART);
+}
+
 // ───────────── 화면 ─────────────
-const cv = $('c'), ctx = cv.getContext('2d');
+const cv = $('c'), mctx = cv.getContext('2d');
+let ctx = mctx;
+const lay = document.createElement('canvas'), lctx = lay.getContext('2d');
+let PX = 3, LW = 1, LH = 1;
 const vid = $('v');
 let SW = 0, SH = 0, VMIN = 1, DPR = 1;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   SW = window.innerWidth; SH = window.innerHeight; VMIN = Math.min(SW, SH);
   cv.width = Math.round(SW * DPR); cv.height = Math.round(SH * DPR);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  mctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  PX = Math.max(2, Math.round(VMIN / 130));
+  LW = Math.ceil(SW / PX); LH = Math.ceil(SH / PX);
+  lay.width = LW; lay.height = LH;
 }
 window.addEventListener('resize', () => { resize(); layoutScarecrows() });
 const small = document.createElement('canvas'), sctx = small.getContext('2d');
 let hanji = null;
 function makeHanji() {
-  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const c = document.createElement('canvas'); c.width = c.height = 8;
   const x = c.getContext('2d');
-  x.fillStyle = '#efe3c6'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i++) {
-    x.strokeStyle = `rgba(${120 + Math.random() * 60},${100 + Math.random() * 50},${60 + Math.random() * 40},${0.05 + Math.random() * 0.08})`;
-    x.lineWidth = Math.random() * 1.2;
-    const px = Math.random() * 256, py = Math.random() * 256, a = Math.random() * Math.PI, l = 4 + Math.random() * 18;
-    x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * 0.5 + 3, py + Math.sin(a) * l * 0.5, px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
-  }
-  hanji = ctx.createPattern(c, 'repeat');
+  x.fillStyle = '#f9eed6'; x.fillRect(0, 0, 8, 8);
+  x.fillStyle = '#f1e2c2'; [[1, 1], [5, 2], [3, 5], [7, 6], [0, 4]].forEach(([a, b]) => x.fillRect(a, b, 1, 1));
+  x.fillStyle = '#ffffff'; [[6, 0], [2, 3]].forEach(([a, b]) => x.fillRect(a, b, 1, 1));
+  hanji = lctx.createPattern(c, 'repeat');
+  buildSprites();
 }
 function toast(t, ms = 2600) {
   const el = $('toast'); el.textContent = t; el.classList.add('on');
@@ -259,7 +414,7 @@ let hintText = '', hintUntil = 0;
 function hint(t, ms = 0, at = now()) { hintText = t; hintUntil = ms ? at + ms : 0 }
 
 // ───────────── 게임 상태 ─────────────
-const game = {mode: 'menu', score: 0, hits: 0, casts: 0, fails: 0, paused: false, shake: 0, best: +(localStorage.getItem('jw_best') || 0)};
+const game = {castT: -1e9, happyT: -1e9, sadT: -1e9, mode: 'menu', score: 0, hits: 0, casts: 0, fails: 0, paused: false, shake: 0, best: +(localStorage.getItem('jw_best') || 0)};
 let scarecrows = [], parts = [], fireballs = [], talismans = [], fades = [], floats = [];
 let lastT = 0;
 
@@ -644,7 +799,7 @@ function cast(j, t) {
   const w = Math.max(b.w * 1.12, VMIN * 0.12), h = Math.max(b.h * 1.1, w * 1.25);
   const T = {pts: j.pts, b, x: b.cx, y: b.cy, w, h, t0: t, grade: j.grade, fired: false};
   talismans.push(T);
-  game.casts++;
+  game.casts++; game.castT = t;
   SFX.gong(); SFX.burn();
   game.shake = Math.max(game.shake, 0.25);
   floats.push({x: b.cx, y: b.y0 - VMIN * 0.04, text: '화부 ' + j.grade + (j.grade === '상' ? '!' : ''), col: j.grade === '상' ? '#ffd24a' : j.grade === '중' ? '#ffffff' : '#e8cfa8', t0: t, life: 1100, big: true});
@@ -660,7 +815,7 @@ function fireFrom(T, t) {
   SFX.whoosh();
 }
 function fail(j, t) {
-  game.fails++;
+  game.fails++; game.sadT = t;
   fades.push({pts: j.pts, t0: t, reason: j.reason});
   SFX.fail();
   const b = bbox(j.pts);
@@ -670,7 +825,7 @@ function hitScarecrow(s, grade, t) {
   const dmg = 10 * GRADE[grade];
   s.hp -= dmg; s.hitT = t; s.scorch = clamp(s.scorch + 0.45 * GRADE[grade], 0, 1);
   const pts = Math.round(100 * GRADE[grade]);
-  game.score += pts; game.hits++;
+  game.score += pts; game.hits++; game.happyT = t;
   SFX.hit(); game.shake = Math.max(game.shake, 0.4);
   burst(s.x, s.y - s.h * 0.5, 28 + 10 * GRADE[grade], VMIN);
   floats.push({x: s.x, y: s.y - s.h * 1.15, text: '+' + pts, col: '#ffcf4a', t0: t, life: 900});
@@ -860,79 +1015,90 @@ function resultText() {
 }
 
 // ───────────── 그리기 ─────────────
+// 도트 판: 화면을 PX배 작은 판에 그린 뒤 그대로 키워요. 아래 그리기 함수는 화면 좌표 그대로 쓰고, 판에서는 1/PX로 줄어들어요.
+const snap = v => Math.round(v / PX) * PX;
+function blit(img, cx, by, k, flip) { // 그림의 아래 가운데를 (cx, by)에 맞춰 k배로
+  const w = img.width * k * PX, h = img.height * k * PX;
+  const x = snap(cx - w / 2), y = snap(by - h);
+  if (flip) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, w, h); ctx.restore() }
+  else ctx.drawImage(img, x, y, w, h);
+}
 function drawBackground() {
-  ctx.fillStyle = '#efe3c6'; ctx.fillRect(0, 0, SW, SH);
+  // 이 함수만 판의 도트 좌표로 그려요
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#f9eed6'; ctx.fillRect(0, 0, LW, LH);
   if (camOn && vid.videoWidth && vid.readyState >= 2) {
     const R = coverRect();
-    const w = 96, h = Math.max(1, Math.round(96 * R.H / R.W));
+    const w = Math.max(8, Math.round(R.W * R.s / PX / 2)), h = Math.max(1, Math.round(w * R.H / R.W));
     if (small.width !== w || small.height !== h) { small.width = w; small.height = h }
     sctx.save(); sctx.translate(w, 0); sctx.scale(-1, 1); sctx.drawImage(vid, 0, 0, w, h); sctx.restore();
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(small, R.ox, R.oy, R.W * R.s, R.H * R.s);
-    ctx.globalAlpha = 0.66; ctx.fillStyle = hanji || '#efe3c6'; ctx.fillRect(0, 0, SW, SH); ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(small, Math.round(R.ox / PX), Math.round(R.oy / PX), Math.round(R.W * R.s / PX), Math.round(R.H * R.s / PX));
+    ctx.globalAlpha = 0.62; ctx.fillStyle = hanji || '#f9eed6'; ctx.fillRect(0, 0, LW, LH); ctx.globalAlpha = 1;
   } else {
-    ctx.fillStyle = hanji || '#efe3c6'; ctx.fillRect(0, 0, SW, SH);
+    ctx.fillStyle = hanji || '#f9eed6'; ctx.fillRect(0, 0, LW, LH);
   }
-  // 손이 잘 읽히는 가운데 70% 영역 모서리
-  const mx = SW * 0.15, my = SH * 0.15, L = VMIN * 0.06;
-  ctx.strokeStyle = 'rgba(60,40,25,.25)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  [[mx, my, 1, 1], [SW - mx, my, -1, 1], [mx, SH - my, 1, -1], [SW - mx, SH - my, -1, -1]].forEach(([x, y, sx, sy]) => {
-    ctx.beginPath(); ctx.moveTo(x + sx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * L); ctx.stroke();
+  // 손이 잘 읽히는 가운데 70% 영역 모서리 (도트 꺾쇠)
+  const mx = Math.round(LW * 0.15), my = Math.round(LH * 0.15), L = Math.max(4, Math.round(Math.min(LW, LH) * 0.06));
+  ctx.fillStyle = 'rgba(90,60,90,.28)';
+  [[mx, my, 1, 1], [LW - mx, my, -1, 1], [mx, LH - my, 1, -1], [LW - mx, LH - my, -1, -1]].forEach(([x, y, sx, sy]) => {
+    ctx.fillRect(sx > 0 ? x : x - L, sy > 0 ? y : y - 1, L, 1);
+    ctx.fillRect(sx > 0 ? x : x - 1, sy > 0 ? y : y - L, 1, L);
   });
+  ctx.restore();
 }
+function scareScale(s) { return Math.max(1, Math.round(s.h / (SCARE.length * PX))) }
 function drawScarecrow(s, t) {
-  const h = s.h, sway = Math.sin(t / 700 + s.phase) * 0.04;
-  let a = 1, fall = 0, sc = 1;
-  if (s.state === 'in') { const k = clamp((t - s.t0) / 400, 0, 1); sc = 0.6 + 0.4 * k; a = k }
-  if (s.state === 'burn') { const k = clamp((t - s.t0) / 1300, 0, 1); fall = k * k * 1.3; a = 1 - clamp((k - 0.6) / 0.4, 0, 1) }
+  const k = scareScale(s), u = k * PX; // 그림 한 칸 = u 화면 px
+  let a = 1, sq = 1, dy = 0;
+  if (s.state === 'in') { const q = clamp((t - s.t0) / 400, 0, 1); a = q; sq = q < 0.6 ? 0.5 + q : 1.1 - (q - 0.6) * 0.25; dy = -(1 - q) * u * 4 }
+  if (s.state === 'burn') { const q = clamp((t - s.t0) / 1300, 0, 1); sq = 1 - q * 0.7; a = 1 - clamp((q - 0.6) / 0.4, 0, 1) }
   const hitK = clamp(1 - (t - s.hitT) / 250, 0, 1);
-  ctx.save();
-  ctx.globalAlpha = a;
-  ctx.translate(s.x + Math.sin(t / 30) * hitK * h * 0.04, s.y);
-  ctx.rotate(sway + fall * (s.phase > 3 ? 1 : -1));
-  ctx.scale(sc, sc);
-  const dark = s.scorch;
-  const mix = (c1, c2, k) => `rgb(${c1.map((v, i) => Math.round(lerp(v, c2[i], k))).join(',')})`;
-  // 그림자
-  ctx.fillStyle = 'rgba(40,25,10,.18)'; ctx.beginPath(); ctx.ellipse(0, 0, h * 0.28, h * 0.05, 0, 0, 7); ctx.fill();
-  // 기둥
-  ctx.strokeStyle = mix([110, 72, 40], [40, 25, 15], dark); ctx.lineWidth = h * 0.05; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -h * 0.82); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-h * 0.36, -h * 0.62); ctx.lineTo(h * 0.36, -h * 0.6); ctx.stroke();
-  // 짚 몸통
-  const straw = mix([214, 178, 96], [70, 50, 30], dark);
-  ctx.fillStyle = straw;
-  ctx.beginPath(); ctx.moveTo(-h * 0.2, -h * 0.66); ctx.lineTo(h * 0.2, -h * 0.66); ctx.lineTo(h * 0.27, -h * 0.2); ctx.lineTo(-h * 0.27, -h * 0.2); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = mix([160, 120, 50], [40, 28, 15], dark); ctx.lineWidth = 1.5;
-  for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(i * h * 0.05, -h * 0.64); ctx.lineTo(i * h * 0.075, -h * 0.21); ctx.stroke() }
-  // 허리끈과 기운 천 조각
-  ctx.fillStyle = mix([150, 40, 30], [50, 20, 15], dark); ctx.fillRect(-h * 0.23, -h * 0.42, h * 0.46, h * 0.05);
-  ctx.fillStyle = mix([70, 100, 140], [30, 30, 30], dark); ctx.fillRect(h * 0.04, -h * 0.34, h * 0.1, h * 0.08);
-  // 팔 끝 짚
-  ctx.fillStyle = straw;
-  [-1, 1].forEach(d => { ctx.beginPath(); ctx.moveTo(d * h * 0.33, -h * 0.64); ctx.lineTo(d * h * 0.45, -h * 0.68); ctx.lineTo(d * h * 0.45, -h * 0.54); ctx.closePath(); ctx.fill() });
-  // 머리
-  ctx.fillStyle = mix([226, 200, 140], [80, 60, 40], dark);
-  ctx.beginPath(); ctx.arc(0, -h * 0.78, h * 0.12, 0, 7); ctx.fill();
-  ctx.fillStyle = '#2a1c12';
-  ctx.beginPath(); ctx.arc(-h * 0.04, -h * 0.79, h * 0.014, 0, 7); ctx.arc(h * 0.04, -h * 0.79, h * 0.014, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#2a1c12'; ctx.lineWidth = 2; ctx.beginPath();
-  if (t - s.hitT < 900 || s.state === 'burn') ctx.arc(0, -h * 0.73, h * 0.025, 0, 7); else ctx.arc(0, -h * 0.75, h * 0.035, 0.2, Math.PI - 0.2);
-  ctx.stroke();
-  // 삿갓
-  ctx.fillStyle = mix([190, 150, 80], [60, 45, 30], dark);
-  ctx.beginPath(); ctx.moveTo(-h * 0.22, -h * 0.84); ctx.quadraticCurveTo(0, -h * 1.04, h * 0.22, -h * 0.84); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(90,60,30,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+  const bob = (Math.sin(t / 380 + s.phase) > 0.6 ? -u : 0);
+  const sx = s.x + (hitK > 0 ? (Math.floor(t / 40) % 2 ? u : -u) : 0);
+  // 풀과 그림자
+  ctx.fillStyle = 'rgba(70,40,60,.18)'; ctx.fillRect(snap(s.x - u * 7), snap(s.y - u), u * 14, u * 2);
+  blit(SPR.grass, s.x, s.y + u, k);
+  ctx.save(); ctx.globalAlpha = a;
+  const lvl = clamp(Math.round(s.scorch * 4), 0, 4);
+  const img = (t - s.hitT < 600 || s.state === 'burn') ? SPR.scareHit[lvl] : SPR.scare[lvl];
+  const w = img.width * u, h = img.height * u * sq;
+  ctx.drawImage(img, snap(sx - w / 2), snap(s.y - h + bob + dy), w, snap(h));
   ctx.restore();
   // 불타는 중
   if (s.state === 'burn' || (s.scorch > 0 && t - s.hitT < 600)) {
-    const n = s.state === 'burn' ? 3 : 1;
-    for (let i = 0; i < n; i++) parts.push({x: s.x + (Math.random() - 0.5) * h * 0.4, y: s.y - h * (0.2 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 20, vy: -VMIN * (0.15 + Math.random() * 0.2), life: 0, max: 400 + Math.random() * 400, r: h * (0.03 + Math.random() * 0.04), kind: 'fire'});
+    const n = s.state === 'burn' ? 3 : 1, hh = s.h;
+    for (let i = 0; i < n; i++) parts.push({x: s.x + (Math.random() - 0.5) * hh * 0.4, y: s.y - hh * (0.2 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 20, vy: -VMIN * (0.15 + Math.random() * 0.2), life: 0, max: 400 + Math.random() * 400, r: hh * (0.03 + Math.random() * 0.04), kind: 'fire'});
   }
-  // 체력
+  // 체력 (도트 막대)
   if (s.state === 'stand' && s.hp < s.maxHp) {
-    ctx.fillStyle = 'rgba(30,20,10,.5)'; ctx.fillRect(s.x - h * 0.25, s.y + h * 0.06, h * 0.5, 5);
-    ctx.fillStyle = '#d9472b'; ctx.fillRect(s.x - h * 0.25, s.y + h * 0.06, h * 0.5 * clamp(s.hp / s.maxHp, 0, 1), 5);
+    const bw = u * 12, bx = snap(s.x - bw / 2), by = snap(s.y + u * 2);
+    ctx.fillStyle = PAL.K; ctx.fillRect(bx - PX, by - PX, bw + 2 * PX, u + 2 * PX);
+    ctx.fillStyle = '#5a3a4a'; ctx.fillRect(bx, by, bw, u);
+    ctx.fillStyle = '#ff5d7a'; ctx.fillRect(bx, by, snap(bw * clamp(s.hp / s.maxHp, 0, 1)), u);
+  }
+}
+// 전우치: 왼쪽 아래에 서서 부적을 쓸 때 손을 들어요
+function chibiScale() { return Math.max(1, Math.round(VMIN * 0.2 / (CHIBI.length * PX))) }
+function chibiPos() { const k = chibiScale(); return {x: Math.max(SW * 0.11, CHIBI[0].length * k * PX * 0.6 + 8), y: SH - Math.max(58, SH * 0.075), k} }
+function drawChibi(t) {
+  if (game.mode === 'menu') return;
+  const {x, y, k} = chibiPos(), u = k * PX;
+  let img = SPR.chibi;
+  if (t - game.castT < 600) img = SPR.chibi_cast;
+  else if (t - game.happyT < 900) img = SPR.chibi_happy;
+  else if (t - game.sadT < 1000) img = SPR.chibi_sad;
+  else if (t % 3400 < 130) img = SPR.chibi_blink;
+  const hop = (t - game.happyT < 900) ? -Math.round(Math.abs(Math.sin((t - game.happyT) / 900 * Math.PI * 2)) * 3) * u : (Math.floor(t / 520) % 2 ? -u : 0);
+  ctx.fillStyle = 'rgba(70,40,60,.2)'; ctx.fillRect(snap(x - u * 9), snap(y - u), u * 18, u * 2);
+  // 부적 든 그림은 오른쪽으로 넓어서 몸 기준을 맞춰요
+  const off = (img.width - CHIBI[0].length) * u / 2;
+  blit(img, x + off, y + hop, k);
+  if (t - game.happyT < 900) {
+    const q = (t - game.happyT) / 900;
+    ctx.save(); ctx.globalAlpha = 1 - clamp((q - 0.6) / 0.4, 0, 1);
+    blit(SPR.heart, x + u * 9, y - u * (CHIBI.length + 1 + q * 6) + hop, k);
+    ctx.restore();
   }
 }
 function inkPath(pts, w, col, alpha = 1) {
@@ -960,7 +1126,7 @@ function drawStroke(t) {
     inkPath(s.pts, w, '#1d1510', 0.92);
     // 닫힘 안내: 시작점 표시
     const p0 = s.pts[0];
-    ctx.strokeStyle = 'rgba(192,38,29,.55)'; ctx.lineWidth = 2; ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(232,71,61,.6)'; ctx.lineWidth = PX; ctx.setLineDash([PX * 2, PX * 2]);
     ctx.beginPath(); ctx.arc(p0.x, p0.y, w * 1.6, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   }
 }
@@ -983,11 +1149,14 @@ function drawTalismans(t) {
     const burnY = y0 + T.h * (1 - burnK);
     ctx.save();
     ctx.translate(T.x, T.y); ctx.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop); ctx.translate(-T.x, -T.y);
+    if (burnK >= 0.98) { ctx.restore(); continue }
     ctx.beginPath(); ctx.rect(x0 - 4, y0 - 4, T.w + 8, burnY - y0 + 4); ctx.clip();
     ctx.globalAlpha = pop;
-    ctx.fillStyle = '#f2c94c'; ctx.fillRect(x0, y0, T.w, T.h);
-    ctx.strokeStyle = '#b8862a'; ctx.lineWidth = 2; ctx.strokeRect(x0 + 4, y0 + 4, T.w - 8, T.h - 8);
-    inkPath(T.pts, clamp(VMIN * 0.016, 5, 14), '#c0261d', 1);
+    ctx.fillStyle = PAL.K; ctx.fillRect(snap(x0) - PX, snap(y0) - PX, snap(T.w) + 2 * PX, snap(T.h) + 2 * PX);
+    ctx.fillStyle = PAL.Y; ctx.fillRect(snap(x0), snap(y0), snap(T.w), snap(T.h));
+    ctx.fillStyle = PAL.y; ctx.fillRect(snap(x0), snap(y0 + T.h) - PX * 2, snap(T.w), PX * 2);
+    ctx.strokeStyle = PAL.y; ctx.lineWidth = PX; ctx.strokeRect(snap(x0) + PX * 2.5, snap(y0) + PX * 2.5, snap(T.w) - PX * 5, snap(T.h) - PX * 5);
+    inkPath(T.pts, clamp(VMIN * 0.016, 5, 14), PAL.R, 1);
     ctx.restore();
     if (burnK > 0 && burnK < 1) {
       const g = ctx.createLinearGradient(0, burnY - 10, 0, burnY + 6);
@@ -1006,9 +1175,8 @@ function drawFireballs(t) {
     F.y = (1 - e) * (1 - e) * F.y0 + 2 * (1 - e) * e * cy + e * e * F.ty;
     const r = VMIN * 0.035 * (0.8 + 0.3 * GRADE[F.grade]);
     for (let i = 0; i < 3; i++) parts.push({x: F.x, y: F.y, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60 - 20, life: 0, max: 250 + Math.random() * 250, r: r * (0.4 + Math.random() * 0.4), kind: 'fire'});
-    const g = ctx.createRadialGradient(F.x, F.y, 0, F.x, F.y, r * 1.8);
-    g.addColorStop(0, 'rgba(255,250,210,1)'); g.addColorStop(0.35, 'rgba(255,190,60,.95)'); g.addColorStop(0.7, 'rgba(230,70,20,.6)'); g.addColorStop(1, 'rgba(200,40,10,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(F.x, F.y, r * 1.8, 0, 7); ctx.fill();
+    const fk = Math.max(1, Math.round(r * 2.6 / (12 * PX)));
+    blit(SPR.fire[Math.floor(t / 90) % 2], F.x, F.y + 6 * fk * PX, fk, F.tx < F.x0);
     if (k >= 1) {
       if (F.target && (F.target.state === 'stand' || F.target.state === 'in')) hitScarecrow(F.target, F.grade, t);
       else burst(F.x, F.y, 18, VMIN * 0.7);
@@ -1025,13 +1193,12 @@ function drawParts(t, dt) {
   for (const p of parts) {
     p.x += p.vx * ds; p.y += p.vy * ds; p.vx *= 0.96; p.vy = p.vy * 0.96 - (p.kind === 'fire' ? VMIN * 0.25 * ds : -VMIN * 0.05 * ds);
     const k = p.life / p.max;
-    if (p.kind === 'fire') {
-      ctx.fillStyle = k < 0.3 ? `rgba(255,${220 - k * 200},80,${1 - k})` : `rgba(${240 - k * 80},${110 - k * 80},20,${(1 - k) * 0.85})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.6), 0, 7); ctx.fill();
-    } else {
-      ctx.fillStyle = p.kind === 'ash' ? `rgba(40,30,25,${(1 - k) * 0.8})` : `rgba(70,60,50,${(1 - k) * 0.35})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + k), 0, 7); ctx.fill();
-    }
+    let sz, col;
+    if (p.kind === 'fire') { sz = p.r * (1.6 - k); col = k < 0.2 ? PAL[1] : k < 0.45 ? PAL[2] : k < 0.75 ? PAL[3] : PAL[4] }
+    else { sz = p.r * (1.4 + k); col = p.kind === 'ash' ? '#3a2a30' : '#8a7a86'; ctx.globalAlpha = (1 - k) * (p.kind === 'ash' ? 0.8 : 0.4) }
+    const d = Math.max(PX, snap(sz));
+    ctx.fillStyle = col; ctx.fillRect(snap(p.x - d / 2), snap(p.y - d / 2), d, d);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
@@ -1041,12 +1208,12 @@ function drawFloats(t) {
     const k = (t - f.t0) / f.life;
     ctx.save(); ctx.globalAlpha = 1 - clamp((k - 0.6) / 0.4, 0, 1);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const size = f.big ? VMIN * 0.075 : VMIN * 0.05;
-    ctx.font = `700 ${size}px AppleMyungjo, "Apple Myungjo", "Nanum Myeongjo", Batang, serif`;
+    const size = Math.max(22, Math.round((f.big ? VMIN * 0.075 : VMIN * 0.05) / 11) * 11);
+    ctx.font = `700 ${size}px Galmuri11, system-ui, sans-serif`;
     const y = f.y - k * VMIN * 0.06;
-    if (!f.ink) { ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,20,10,.75)'; ctx.strokeText(f.text, f.x, y) }
+    if (!f.ink) { const o = Math.max(2, Math.round(size / 11)); ctx.fillStyle = PAL.K; for (const [ax, ay] of [[-o, 0], [o, 0], [0, -o], [0, o], [o, o]]) ctx.fillText(f.text, f.x + ax, y + ay) }
     ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, y);
-    if (f.sub) { ctx.font = `600 ${VMIN * 0.032}px system-ui, sans-serif`; ctx.fillStyle = '#5a3a22'; ctx.fillText(f.sub, f.x, y + size * 0.8) }
+    if (f.sub) { ctx.font = `400 ${Math.max(12, Math.round(VMIN * 0.032 / 12) * 12)}px Galmuri11, system-ui, sans-serif`; ctx.fillStyle = '#5a3a4a'; ctx.fillText(f.sub, f.x, y + size * 0.8) }
     ctx.restore();
   }
 }
@@ -1056,11 +1223,12 @@ function drawHands(t) {
     [4, 8, 12, 16, 20].forEach(i => {
       const p = i === 8 ? h.tip : h.P[i];
       const r = i === 8 ? (drawing ? 9 : 7) : 5;
-      ctx.fillStyle = i === 8 && drawing ? '#c0261d' : i === 8 && h.pose === 'point' ? 'rgba(192,38,29,.7)' : 'rgba(29,21,16,.78)';
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill();
+      ctx.fillStyle = i === 8 && drawing ? PAL.R : i === 8 && h.pose === 'point' ? 'rgba(232,71,61,.75)' : 'rgba(42,29,34,.7)';
+      const d = Math.max(PX * 2, snap(r * 2));
+      ctx.fillRect(snap(p.x - d / 2), snap(p.y - d / 2), d, d);
     });
     if (drawing) {
-      ctx.strokeStyle = 'rgba(192,38,29,.5)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(232,71,61,.55)'; ctx.lineWidth = PX;
       ctx.beginPath(); ctx.arc(h.tip.x, h.tip.y, 15 + Math.sin(t / 90) * 2, 0, 7); ctx.stroke();
     }
   }
@@ -1100,23 +1268,50 @@ function dbgText(t) {
       ` 점수 ${j.q.toFixed(2)} 1$ ${(f.s1 || 0).toFixed(2)} 둥긂 ${(f.rs || 0).toFixed(3)} 회전 ${(f.sweep || 0).toFixed(0)}° 틈 ${(f.gap || 0).toFixed(2)}\n 납작 ${(f.ar || 0).toFixed(2)} 한방향 ${(f.cons || 0).toFixed(2)} 지름 ${Math.round(f.diam || 0)}/${Math.round(f.minDiam || 0)}px` : '');
 }
 function render(t, dt) {
-  ctx.save();
-  if (game.shake > 0) { const a = game.shake * VMIN * 0.02; ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a); game.shake = Math.max(0, game.shake - dt / 400) }
-  drawBackground();
-  scarecrows.forEach(s => s && s.state !== 'gone' && drawScarecrow(s, t));
-  drawFades(t);
-  drawTalismans(t);
-  drawStroke(t);
-  drawFireballs(t);
-  drawParts(t, dt);
+  try {
+    ctx = lctx;
+    lctx.imageSmoothingEnabled = false;
+    let ox = 0, oy = 0;
+    if (game.shake > 0) { const a = game.shake * VMIN * 0.02; ox = snap((Math.random() - 0.5) * a); oy = snap((Math.random() - 0.5) * a); game.shake = Math.max(0, game.shake - dt / 400) }
+    drawBackground();
+    lctx.setTransform(1 / PX, 0, 0, 1 / PX, ox / PX, oy / PX);
+    scarecrows.forEach(s => s && s.state !== 'gone' && drawScarecrow(s, t));
+    drawChibi(t);
+    drawFades(t);
+    drawTalismans(t);
+    drawStroke(t);
+    drawFireballs(t);
+    drawParts(t, dt);
+    drawHands(t);
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+  } finally { ctx = mctx }
+  mctx.imageSmoothingEnabled = false;
+  mctx.drawImage(lay, 0, 0, LW * PX, LH * PX);
   drawFloats(t);
-  drawHands(t);
-  ctx.restore();
   // 손가락으로 그릴 때 손끝 표시
   if (br.state === 'drawing' && br.src === 'touch' && br.stroke) {
     const p = br.stroke.pts[br.stroke.pts.length - 1];
-    ctx.fillStyle = '#c0261d'; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = PAL.R; ctx.fillRect(Math.round(p.x) - 6, Math.round(p.y) - 6, 12, 12);
   }
+}
+// 첫 화면 그림 (96×48 도트)
+const heroCv = $('hero'), heroX = heroCv.getContext('2d');
+function drawHero(t) {
+  const x = heroX; x.imageSmoothingEnabled = false;
+  x.clearRect(0, 0, 96, 48);
+  x.fillStyle = 'rgba(255,248,234,.06)'; x.fillRect(0, 44, 96, 4);
+  const ph = (t % 2400) / 2400;
+  const c = ph < 0.35 ? SPR.chibi_cast : (t % 3000 < 130 ? SPR.chibi_blink : SPR.chibi);
+  x.drawImage(c, 6, 46 - c.height - (Math.floor(t / 520) % 2));
+  x.drawImage(SPR.grass, 70, 45);
+  const hit = ph > 0.75 && ph < 0.92;
+  x.drawImage(hit ? SPR.scareHit[0] : SPR.scare[0], 66 + (hit && Math.floor(t / 40) % 2 ? 1 : 0), 46 - SCARE.length);
+  if (ph >= 0.3 && ph <= 0.78) {
+    const k = (ph - 0.3) / 0.48, fx = 34 + k * 32, fy = 10 + Math.sin(k * Math.PI) * -6 + k * 14;
+    const f = SPR.fire[Math.floor(t / 90) % 2];
+    x.drawImage(f, Math.round(fx), Math.round(fy));
+  }
+  if (hit) { x.drawImage(SPR.heart, 26, 6 - Math.round((ph - 0.75) * 30)) }
 }
 let manual = false, dbgOn = false;
 function frame(t) {
@@ -1133,6 +1328,7 @@ function frame(t) {
     measureTick(t);
   }
   render(t, game.paused ? 0 : dt);
+  if (game.mode === 'menu') drawHero(t);
   setHint(t);
   $('score').textContent = game.score;
   $('hits').textContent = '맞힘 ' + game.hits;
