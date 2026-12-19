@@ -230,13 +230,28 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 .historytip{background:#f8fafc;border:1px solid #e6ecf3;border-radius:11px;padding:9px 11px;margin:0 0 9px;
  font-size:12px;color:#475569;font-weight:600;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .historytip b{color:#0f766e;font-weight:800}
+/* ---------- backup nudge · iOS home-screen tip ---------- */
+.bnudge{position:relative;background:#fffbeb;border:1px solid #fde68a;border-radius:13px;
+ padding:11px 42px 11px 13px;margin:10px 0 0;font-size:12.5px;color:#92400e;line-height:1.55;font-weight:600}
+.bnudge[hidden]{display:none}
+.bnudge b{display:block;font-weight:800;color:#78350f;margin-bottom:2px;word-break:keep-all}
+.bnudge p{margin:0 0 8px;font-size:11.5px;color:#92400e;line-height:1.5;font-weight:600;opacity:.9;word-break:keep-all}
+.bnudge .acts{display:flex;gap:7px}
+.bnudge .acts .bk{background:#0f766e;color:#fff;border:0;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:800;font-family:inherit}
+.bnudge .x,.iostip .x{position:absolute;top:5px;right:5px;background:transparent;border:0;font-size:14px;font-weight:800;line-height:1;font-family:inherit;padding:5px 7px}
+.bnudge .x{color:#92400e}
+.iostip{position:relative;background:#eff6ff;border:1px solid #bfdbfe;border-radius:13px;
+ padding:11px 42px 11px 13px;margin:0 0 10px;font-size:12.5px;color:#1e40af;line-height:1.55;font-weight:600;word-break:keep-all}
+.iostip[hidden]{display:none}
+.iostip b{font-weight:800}
+.iostip .x{color:#1e40af}
 /* ---------- 좁은 화면(320~360px) ---------- */
 @media (max-width:360px){
   .brand{font-size:15px}
   .brand tiny{display:none}
   .ghost{padding:6px 10px;font-size:12px}
   .sumbar .amt b{font-size:18px}
-  .firstnote{font-size:11.5px;padding-right:36px}
+  .firstnote,.bnudge,.iostip{font-size:11.5px;padding-right:36px}
 }
 @media print{
   body{background:#fff;padding:0}
@@ -263,6 +278,11 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
       <button class="x" id="btnFirstNoteClose" type="button" aria-label="안내 닫기">✕</button>
       현장에서 <b>60초</b> 만에 견적서 한 장 → 카톡 전송.<br>설치·회원가입 없고, 무료 5건입니다.
       <a id="firstNoteFeed" href="#" target="_blank" rel="noopener" hidden>불편한 점 알려주기 →</a>
+    </div>
+    <div class="iostip no-print" id="iosTip" hidden>
+      <button class="x" id="btnIosTipClose" type="button" aria-label="안내 닫기">✕</button>
+      <b>📲 홈 화면에 추가하면 견적 이력이 지워지지 않아요</b><br>
+      iPhone Safari는 <b>7일</b> 동안 다시 열지 않으면 저장된 견적을 자동으로 지워요. <b>공유 → 홈 화면에 추가</b>로 설치하면 이 7일 자동 삭제 대상에서 빠집니다.
     </div>
     <div class="newrow no-print">
       <button class="tinybtn" id="btnNew">＋ 새 견적</button>
@@ -330,6 +350,12 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
         <button class="btn line" id="btnPrint" style="flex:1">🖨 인쇄 / PDF</button>
       </div>
       <button class="btn" id="btnBackEdit">← 작성으로 돌아가기</button>
+    </div>
+    <div class="bnudge no-print" id="backupNudge" hidden>
+      <button class="x" id="btnBackupNudgeClose" type="button" aria-label="백업 안내 닫기">✕</button>
+      <b>견적 이력을 안전하게 보관하려면 JSON으로 백업해 두세요.</b>
+      <p>견적은 이 브라우저에만 저장돼요. 파일 하나로 내려받아 두면 기기를 바꾸거나 저장 값이 지워져도 언제든 그대로 불러올 수 있습니다.</p>
+      <div class="acts"><button class="bk" id="btnBackupNudgeExport" type="button">JSON으로 백업</button></div>
     </div>
     <button class="nextquote no-print" id="btnNextQuote" type="button" hidden>내 정보·품목 칩은 저장돼 있어요 · 다음 현장도 10초 만에 쓰기 (+ 새 견적)</button>
     <details class="qtext no-print" id="textBox">
@@ -656,6 +682,17 @@ function nextQTrack(prev, quoteId){
   ids.push(id);
   return {n:n, ids:ids.slice(-10), send: n === 1 ? 'q1' : 'q2'};
 }
+/* iOS Safari 판별: iPhone/iPad(또는 iPadOS의 Macintosh UA + 터치)이고 Safari 계열이며,
+   홈 화면에 추가한 앱(standalone)이 아닐 때만 홈 화면 추가 안내를 띄운다.
+   iOS 위의 크롬·파이어폭스·앱 내 브라우저(카톡·인스타 등)는 Safari가 아니므로 제외. */
+function isIosSafari(ua, standalone, maxTouchPoints){
+  ua = String(ua || '');
+  if (standalone) return false;
+  var iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && toNum(maxTouchPoints) > 1);
+  if (!iOS) return false;
+  if (/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|Line\/|KAKAOTALK|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua)) return false;
+  return /Safari\//.test(ua);
+}
 /* ==QUOTE-CORE-END== */
 
 /* ---------------- storage ---------------- */
@@ -664,7 +701,7 @@ var FREE_LIMIT = 5;
 var FEEDBACK_URL = 'https://forms.gle/f3LXgUXXE9bih2Jp9';
 
 var K = {profile:'fq.profile.v1', presets:'fq.presets.v1', quotes:'fq.quotes.v1', draft:'fq.draft.v1',
-  firstNote:'fq.firstnote.v1', qtrack:'fq.qtrack'};
+  firstNote:'fq.firstnote.v1', qtrack:'fq.qtrack', backupNudge:'fq.backupnudge.v1', iostip:'fq.iostip.v1'};
 function load(key, fallback){
   try{
     var raw = localStorage.getItem(key);
@@ -741,9 +778,12 @@ var state = {
   dup: false,
   preview: null,
   previewDone: false,
+  backupNudge: false,
+  backupNudgeDismissed: false,
   period: 'all',
   chipEdit: false
 };
+try{ state.backupNudgeDismissed = localStorage.getItem(K.backupNudge) === '1'; }catch(e){}
 if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
 /* 날짜가 지난 미저장 초안은 오늘 날짜로 */
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
@@ -1183,14 +1223,14 @@ function renderPreview(){
     cta.style.marginTop = '4px';
     cta.addEventListener('click', function(){ go('write'); });
     wrap.appendChild(cta);
-    updateNextQuoteCard();
+    updateNextQuoteCard(); updateBackupNudge();
     return;
   }
   wrap.appendChild(quoteCard(q, state.profile));
   $('#textPreview').textContent = quoteText(q, state.profile);
   var isSaved = state.quotes.some(function(x){ return x.id === q.id; });
   $('#btnSaveQuote').textContent = isSaved ? '💾 저장된 견적 업데이트' : '💾 이력에 저장';
-  updateNextQuoteCard();
+  updateNextQuoteCard(); updateBackupNudge();
 }
 
 /* ---------------- PNG (canvas) ---------------- */
@@ -1794,12 +1834,13 @@ $('#btnSaveQuote').addEventListener('click', function(){ saveQuote(); renderPrev
 $('#btnPrint').addEventListener('click', function(){
   if (!state.preview){ toast('먼저 견적서를 만들어 주세요'); return; }
   window.print();
+  noteExport();
 });
 $('#btnCopy').addEventListener('click', function(){
   if (!state.preview){ toast('먼저 견적서를 만들어 주세요'); return; }
   var q = state.preview;
   var text = quoteText(q, state.profile);
-  copyText(text, function(ok){ if (ok) trackQuoteDone(q); });
+  copyText(text, function(ok){ if (ok){ trackQuoteDone(q); noteExport(); } });
 });
 $('#btnShare').addEventListener('click', function(){
   if (!state.preview){ toast('먼저 견적서를 만들어 주세요'); return; }
@@ -1813,7 +1854,7 @@ $('#btnPng').addEventListener('click', function(){
     pngBlob(cv, function(blob){
       if (!blob){ toast('이미지를 만들지 못했어요'); return; }
       downloadBlob(blob, fileName(q));
-      trackQuoteDone(q);
+      trackQuoteDone(q); noteExport();
       toast('PNG를 저장했어요. 카톡에서 사진으로 보내세요');
     });
   }catch(err){
@@ -1826,13 +1867,34 @@ $('#btnSaveProfile').addEventListener('click', function(){
   renderPreview();
   toast('저장했어요. 다음 견적부터 자동으로 채워집니다');
 });
-$('#btnExport').addEventListener('click', function(){
+function exportBackup(){
   readProfile();
   var data = {profile:state.profile, presets:state.presets, quotes:state.quotes, exportedAt:new Date().toISOString()};
   var blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   downloadBlob(blob, 'field-quote-backup-' + today().replace(/-/g, '') + '.json');
   toast('백업 파일을 저장했어요');
-});
+}
+/* ---- JSON 백업 안내: 첫 내보내기(PNG·복사·공유·인쇄) 뒤에 한 번 띄우고,
+   닫거나 백업 파일을 내려받으면 다시 띄우지 않는다(localStorage 저장). ---- */
+function updateBackupNudge(){
+  var n = $('#backupNudge');
+  if (!n) return;
+  n.hidden = !(state.preview && state.backupNudge && !state.backupNudgeDismissed);
+}
+function noteExport(){
+  if (!state.preview || state.backupNudgeDismissed) return;
+  state.backupNudge = true;
+  updateBackupNudge();
+}
+function dismissBackupNudge(){
+  state.backupNudge = false;
+  state.backupNudgeDismissed = true;
+  try{ localStorage.setItem(K.backupNudge, '1'); }catch(e){}
+  updateBackupNudge();
+}
+$('#btnExport').addEventListener('click', exportBackup);
+$('#btnBackupNudgeExport').addEventListener('click', function(){ exportBackup(); dismissBackupNudge(); });
+$('#btnBackupNudgeClose').addEventListener('click', dismissBackupNudge);
 $('#btnImport').addEventListener('click', function(){ $('#fileImport').click(); });
 $('#fileImport').addEventListener('change', function(e){
   var f = e.target.files && e.target.files[0];
@@ -1862,13 +1924,15 @@ $('#btnWipe').addEventListener('click', function(){
   if (!confirm('이 브라우저에 저장된 모든 데이터(내 정보·칩·견적)를 지울까요?')) return;
   try{ localStorage.removeItem(K.profile); localStorage.removeItem(K.presets);
     localStorage.removeItem(K.quotes); localStorage.removeItem(K.draft);
-    localStorage.removeItem(K.firstNote); localStorage.removeItem(K.qtrack); }catch(e){}
+    localStorage.removeItem(K.firstNote); localStorage.removeItem(K.qtrack);
+    localStorage.removeItem(K.backupNudge); localStorage.removeItem(K.iostip); }catch(e){}
   state.profile = {company:'', owner:'', phone:'', biz:'', bank:'', acct:'', acctName:''};
   state.presets = DEFAULT_PRESETS.slice();
   state.quotes = []; state.draft = newDraft(); state.preview = null; state.previewDone = false; state.editingId = null;
+  state.backupNudge = false; state.backupNudgeDismissed = false;
   closeSheet('sheetProfile');
   renderWrite(); renderHistory(); renderReport(); renderPreview(); go('write');
-  initFirstNote();
+  initFirstNote(); initIosTip();
   toast('모두 지웠어요');
 });
 $('#btnUpgrade').addEventListener('click', function(){ showUpgrade(); });
@@ -1892,6 +1956,24 @@ function initFirstNote(){
 $('#btnFirstNoteClose').addEventListener('click', function(){
   $('#firstNote').hidden = true;
   try{ localStorage.setItem(K.firstNote, '1'); }catch(e){}
+});
+/* ---- iOS Safari '홈 화면에 추가' 안내: iOS Safari(standalone 아님)에서만 보이고, 닫으면 다시 안 보인다 ---- */
+function initIosTip(){
+  var n = $('#iosTip');
+  if (!n) return;
+  var dismissed = false;
+  try{ dismissed = localStorage.getItem(K.iostip) === '1'; }catch(e){}
+  var standalone = false;
+  try{
+    standalone = !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  }catch(e){}
+  var ua = ''; var tp = 0;
+  try{ ua = navigator.userAgent || ''; tp = navigator.maxTouchPoints || 0; }catch(e){}
+  n.hidden = !(isIosSafari(ua, standalone, tp) && !dismissed);
+}
+$('#btnIosTipClose').addEventListener('click', function(){
+  $('#iosTip').hidden = true;
+  try{ localStorage.setItem(K.iostip, '1'); }catch(e){}
 });
 $('#segPeriod').addEventListener('click', function(e){
   var b = e.target.closest('button[data-period]');
@@ -1936,7 +2018,7 @@ function shareQuote(){
   var q = state.preview;
   var text = quoteText(q, state.profile);
   var cv = drawQuote(q, state.profile);
-  function copied(){ copyText(text, function(ok){ if (ok) trackQuoteDone(q); }); }
+  function copied(){ copyText(text, function(ok){ if (ok){ trackQuoteDone(q); noteExport(); } }); }
   function onFail(err){
     if (err && err.name === 'AbortError') return;   /* 사용자가 공유 취소 */
     copied();
@@ -1946,12 +2028,12 @@ function shareQuote(){
       var file = new File([blob], fileName(q), {type:'image/png'});
       if (navigator.canShare && navigator.canShare({files:[file]})){
         navigator.share({files:[file], text:text, title:'견적서 ' + q.no})
-          .then(function(){ trackQuoteDone(q); }).catch(onFail);
+          .then(function(){ trackQuoteDone(q); noteExport(); }).catch(onFail);
         return;
       }
       if (navigator.share){
         navigator.share({text:text, title:'견적서 ' + q.no})
-          .then(function(){ trackQuoteDone(q); }).catch(onFail);
+          .then(function(){ trackQuoteDone(q); noteExport(); }).catch(onFail);
         return;
       }
     }catch(e){}
@@ -1962,6 +2044,7 @@ function shareQuote(){
 /* ---------------- boot ---------------- */
 applyFeedbackUrl();
 initFirstNote();
+initIosTip();
 renderWrite();
 renderHistory();
 renderReport();
@@ -1969,7 +2052,7 @@ if (state.quotes.length && !state.draft) { /* 그대로 */ }
 $('#sumBar').style.display = 'flex';
 window.FQ = {
   state: state, drawQuote: drawQuote, quoteText: quoteText, computeTotals: computeTotals,
-  reportByChannel: reportByChannel, summarize: summarize
+  reportByChannel: reportByChannel, summarize: summarize, isIosSafari: isIosSafari
 };
 })();
 </script>

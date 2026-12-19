@@ -231,13 +231,28 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 .historytip{background:#f8fafc;border:1px solid #e6ecf3;border-radius:11px;padding:9px 11px;margin:0 0 9px;
  font-size:12px;color:#475569;font-weight:600;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .historytip b{color:#0f766e;font-weight:800}
+/* ---------- backup nudge · iOS home-screen tip ---------- */
+.bnudge{position:relative;background:#fffbeb;border:1px solid #fde68a;border-radius:13px;
+ padding:11px 42px 11px 13px;margin:10px 0 0;font-size:12.5px;color:#92400e;line-height:1.55;font-weight:600}
+.bnudge[hidden]{display:none}
+.bnudge b{display:block;font-weight:800;color:#78350f;margin-bottom:2px;word-break:keep-all}
+.bnudge p{margin:0 0 8px;font-size:11.5px;color:#92400e;line-height:1.5;font-weight:600;opacity:.9;word-break:keep-all}
+.bnudge .acts{display:flex;gap:7px}
+.bnudge .acts .bk{background:#0f766e;color:#fff;border:0;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:800;font-family:inherit}
+.bnudge .x,.iostip .x{position:absolute;top:5px;right:5px;background:transparent;border:0;font-size:14px;font-weight:800;line-height:1;font-family:inherit;padding:5px 7px}
+.bnudge .x{color:#92400e}
+.iostip{position:relative;background:#eff6ff;border:1px solid #bfdbfe;border-radius:13px;
+ padding:11px 42px 11px 13px;margin:0 0 10px;font-size:12.5px;color:#1e40af;line-height:1.55;font-weight:600;word-break:keep-all}
+.iostip[hidden]{display:none}
+.iostip b{font-weight:800}
+.iostip .x{color:#1e40af}
 /* ---------- narrow screens (320-360px) ---------- */
 @media (max-width:360px){
   .brand{font-size:15px}
   .brand tiny{display:none}
   .ghost{padding:6px 10px;font-size:12px}
   .sumbar .amt b{font-size:18px}
-  .firstnote{font-size:11.5px;padding-right:36px}
+  .firstnote,.bnudge,.iostip{font-size:11.5px;padding-right:36px}
 }
 @media print{
   body{background:#fff;padding:0}
@@ -271,6 +286,11 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
       <button class="x" id="btnFirstNoteClose" type="button" aria-label="Dismiss">✕</button>
       One quote in <b>60 seconds</b> on site → send it by text.<br>No install, no signup. First 5 quotes are free.
       <a id="firstNoteFeed" href="#" target="_blank" rel="noopener" hidden>Send feedback →</a>
+    </div>
+    <div class="iostip no-print" id="iosTip" hidden>
+      <button class="x" id="btnIosTipClose" type="button" aria-label="Dismiss">✕</button>
+      <b>📲 Add to Home Screen so your quote history stays put</b><br>
+      iOS Safari clears saved quotes after <b>7 days</b> without a visit. Tap <b>Share → Add to Home Screen</b> to open it as an app — home-screen web apps are exempt from that 7-day deletion.
     </div>
     <div class="newrow no-print">
       <button class="tinybtn" id="btnNew">＋ New quote</button>
@@ -341,6 +361,12 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
         <button class="btn line" id="btnPrint" style="flex:1">🖨 Print / PDF</button>
       </div>
       <button class="btn" id="btnBackEdit">← Back to edit</button>
+    </div>
+    <div class="bnudge no-print" id="backupNudge" hidden>
+      <button class="x" id="btnBackupNudgeClose" type="button" aria-label="Dismiss backup tip">✕</button>
+      <b>Back this up — export a JSON so you don't lose your quote history.</b>
+      <p>Quotes live only in this browser. Save one file and you can restore everything later — even after switching phones or clearing your browser.</p>
+      <div class="acts"><button class="bk" id="btnBackupNudgeExport" type="button">Export JSON backup</button></div>
     </div>
     <button class="nextquote no-print" id="btnNextQuote" type="button" hidden>Your details &amp; chips are saved · Start your next quote in 10s</button>
     <details class="qtext no-print" id="textBox">
@@ -701,6 +727,17 @@ function nextQTrack(prev, quoteId){
   ids.push(id);
   return {n:n, ids:ids.slice(-10), send: n === 1 ? 'q1' : 'q2'};
 }
+/* iOS Safari check: iPhone/iPad (or iPadOS Macintosh UA + touch) running Safari, and not opened
+   as a home-screen app (standalone). Chrome, Firefox and in-app browsers on iOS (CriOS, FxiOS,
+   KakaoTalk, Instagram, ...) are not Safari and are excluded. */
+function isIosSafari(ua, standalone, maxTouchPoints){
+  ua = String(ua || '');
+  if (standalone) return false;
+  var iOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && toNum(maxTouchPoints) > 1);
+  if (!iOS) return false;
+  if (/CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|Line\/|KAKAOTALK|FBAN|FBAV|Instagram|MicroMessenger/i.test(ua)) return false;
+  return /Safari\//.test(ua);
+}
 /* ==QUOTE-CORE-END== */
 
 /* ---------------- storage ---------------- */
@@ -710,7 +747,7 @@ var FEEDBACK_URL = '';
 
 /* own prefix so the Korean build on the same domain keeps its data separate */
 var K = {profile:'fqe.profile.v1', presets:'fqe.presets.v1', quotes:'fqe.quotes.v1', draft:'fqe.draft.v1',
-  firstNote:'fqe.firstnote.v1', qtrack:'fqe.qtrack'};
+  firstNote:'fqe.firstnote.v1', qtrack:'fqe.qtrack', backupNudge:'fqe.backupnudge.v1', iostip:'fqe.iostip.v1'};
 function load(key, fallback){
   try{
     var raw = localStorage.getItem(key);
@@ -788,9 +825,12 @@ var state = {
   dup: false,
   preview: null,
   previewDone: false,
+  backupNudge: false,
+  backupNudgeDismissed: false,
   period: 'all',
   chipEdit: false
 };
+try{ state.backupNudgeDismissed = localStorage.getItem(K.backupNudge) === '1'; }catch(e){}
 if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
 /* an unsaved draft from an older day starts today */
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
@@ -1236,14 +1276,14 @@ function renderPreview(){
     cta.style.marginTop = '4px';
     cta.addEventListener('click', function(){ go('write'); });
     wrap.appendChild(cta);
-    updateNextQuoteCard();
+    updateNextQuoteCard(); updateBackupNudge();
     return;
   }
   wrap.appendChild(quoteCard(q, state.profile));
   $('#textPreview').textContent = quoteText(q, state.profile);
   var isSaved = state.quotes.some(function(x){ return x.id === q.id; });
   $('#btnSaveQuote').textContent = isSaved ? '💾 Update saved quote' : '💾 Save to history';
-  updateNextQuoteCard();
+  updateNextQuoteCard(); updateBackupNudge();
 }
 
 /* ---------------- PNG (canvas) ---------------- */
@@ -1872,12 +1912,13 @@ $('#btnSaveQuote').addEventListener('click', function(){ saveQuote(); renderPrev
 $('#btnPrint').addEventListener('click', function(){
   if (!state.preview){ toast('Create a quote first'); return; }
   window.print();
+  noteExport();
 });
 $('#btnCopy').addEventListener('click', function(){
   if (!state.preview){ toast('Create a quote first'); return; }
   var q = state.preview;
   var text = quoteText(q, state.profile);
-  copyText(text, function(ok){ if (ok) trackQuoteDone(q); });
+  copyText(text, function(ok){ if (ok){ trackQuoteDone(q); noteExport(); } });
 });
 $('#btnShare').addEventListener('click', function(){
   if (!state.preview){ toast('Create a quote first'); return; }
@@ -1891,7 +1932,7 @@ $('#btnPng').addEventListener('click', function(){
     pngBlob(cv, function(blob){
       if (!blob){ toast('Could not build the image'); return; }
       downloadBlob(blob, fileName(q));
-      trackQuoteDone(q);
+      trackQuoteDone(q); noteExport();
       toast('PNG saved — send it as a photo');
     });
   }catch(err){
@@ -1904,13 +1945,34 @@ $('#btnSaveProfile').addEventListener('click', function(){
   renderPreview();
   toast('Saved. It fills in from your next quote on');
 });
-$('#btnExport').addEventListener('click', function(){
+$('#btnExport').addEventListener('click', exportBackup);
+$('#btnBackupNudgeExport').addEventListener('click', function(){ exportBackup(); dismissBackupNudge(); });
+$('#btnBackupNudgeClose').addEventListener('click', dismissBackupNudge);
+function exportBackup(){
   readProfile();
   var data = {profile:state.profile, presets:state.presets, quotes:state.quotes, exportedAt:new Date().toISOString()};
   var blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   downloadBlob(blob, 'field-quote-en-backup-' + today().replace(/-/g, '') + '.json');
   toast('Backup file saved');
-});
+}
+/* JSON backup nudge: show once after the first export (PNG, copy, share, print);
+   dismissing it or exporting the backup hides it for good (kept in localStorage). */
+function updateBackupNudge(){
+  var n = $('#backupNudge');
+  if (!n) return;
+  n.hidden = !(state.preview && state.backupNudge && !state.backupNudgeDismissed);
+}
+function noteExport(){
+  if (!state.preview || state.backupNudgeDismissed) return;
+  state.backupNudge = true;
+  updateBackupNudge();
+}
+function dismissBackupNudge(){
+  state.backupNudge = false;
+  state.backupNudgeDismissed = true;
+  try{ localStorage.setItem(K.backupNudge, '1'); }catch(e){}
+  updateBackupNudge();
+}
 $('#btnImport').addEventListener('click', function(){ $('#fileImport').click(); });
 $('#fileImport').addEventListener('change', function(e){
   var f = e.target.files && e.target.files[0];
@@ -1940,13 +2002,15 @@ $('#btnWipe').addEventListener('click', function(){
   if (!confirm('Delete everything stored in this browser (details, chips, quotes)?')) return;
   try{ localStorage.removeItem(K.profile); localStorage.removeItem(K.presets);
     localStorage.removeItem(K.quotes); localStorage.removeItem(K.draft);
-    localStorage.removeItem(K.firstNote); localStorage.removeItem(K.qtrack); }catch(e){}
+    localStorage.removeItem(K.firstNote); localStorage.removeItem(K.qtrack);
+    localStorage.removeItem(K.backupNudge); localStorage.removeItem(K.iostip); }catch(e){}
   state.profile = {company:'', owner:'', phone:'', biz:'', bank:'', acct:'', acctName:''};
   state.presets = DEFAULT_PRESETS.slice();
   state.quotes = []; state.draft = newDraft(); state.preview = null; state.previewDone = false; state.editingId = null;
+  state.backupNudge = false; state.backupNudgeDismissed = false;
   closeSheet('sheetProfile');
   renderWrite(); renderHistory(); renderReport(); renderPreview(); go('write');
-  initFirstNote();
+  initFirstNote(); initIosTip();
   toast('All deleted');
 });
 $('#btnUpgrade').addEventListener('click', function(){ showUpgrade(); });
@@ -1970,6 +2034,24 @@ function initFirstNote(){
 $('#btnFirstNoteClose').addEventListener('click', function(){
   $('#firstNote').hidden = true;
   try{ localStorage.setItem(K.firstNote, '1'); }catch(e){}
+});
+/* iOS Safari 'Add to Home Screen' tip: shown only on iOS Safari (not standalone), hidden once dismissed. */
+function initIosTip(){
+  var n = $('#iosTip');
+  if (!n) return;
+  var dismissed = false;
+  try{ dismissed = localStorage.getItem(K.iostip) === '1'; }catch(e){}
+  var standalone = false;
+  try{
+    standalone = !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  }catch(e){}
+  var ua = ''; var tp = 0;
+  try{ ua = navigator.userAgent || ''; tp = navigator.maxTouchPoints || 0; }catch(e){}
+  n.hidden = !(isIosSafari(ua, standalone, tp) && !dismissed);
+}
+$('#btnIosTipClose').addEventListener('click', function(){
+  $('#iosTip').hidden = true;
+  try{ localStorage.setItem(K.iostip, '1'); }catch(e){}
 });
 $('#segPeriod').addEventListener('click', function(e){
   var b = e.target.closest('button[data-period]');
@@ -2014,7 +2096,7 @@ function shareQuote(){
   var q = state.preview;
   var text = quoteText(q, state.profile);
   var cv = drawQuote(q, state.profile);
-  function copied(){ copyText(text, function(ok){ if (ok) trackQuoteDone(q); }); }
+  function copied(){ copyText(text, function(ok){ if (ok){ trackQuoteDone(q); noteExport(); } }); }
   function onFail(err){
     if (err && err.name === 'AbortError') return;   /* the user cancelled the share sheet */
     copied();
@@ -2024,12 +2106,12 @@ function shareQuote(){
       var file = new File([blob], fileName(q), {type:'image/png'});
       if (navigator.canShare && navigator.canShare({files:[file]})){
         navigator.share({files:[file], text:text, title:'Quote ' + q.no})
-          .then(function(){ trackQuoteDone(q); }).catch(onFail);
+          .then(function(){ trackQuoteDone(q); noteExport(); }).catch(onFail);
         return;
       }
       if (navigator.share){
         navigator.share({text:text, title:'Quote ' + q.no})
-          .then(function(){ trackQuoteDone(q); }).catch(onFail);
+          .then(function(){ trackQuoteDone(q); noteExport(); }).catch(onFail);
         return;
       }
     }catch(e){}
@@ -2040,13 +2122,14 @@ function shareQuote(){
 /* ---------------- boot ---------------- */
 applyFeedbackUrl();
 initFirstNote();
+initIosTip();
 renderWrite();
 renderHistory();
 renderReport();
 $('#sumBar').style.display = 'flex';
 window.FQ = {
   state: state, drawQuote: drawQuote, quoteText: quoteText, computeTotals: computeTotals,
-  reportByChannel: reportByChannel, summarize: summarize, fmtMoney: fmtMoney
+  reportByChannel: reportByChannel, summarize: summarize, fmtMoney: fmtMoney, isIosSafari: isIosSafari
 };
 })();
 </script>
