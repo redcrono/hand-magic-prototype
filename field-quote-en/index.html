@@ -182,7 +182,9 @@ table.qitems td.a{font-weight:800;white-space:nowrap}
 .banner b{font-size:13.5px;display:block;letter-spacing:-.2px}
 .banner p{font-size:11.5px;opacity:.8;margin:4px 0 9px;line-height:1.5}
 .banner button{background:#fff;color:#0f172a;border:0;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:800;font-family:inherit}
-.freebar{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.freebar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:#475569;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.freebar .fblabel{flex:1 1 100%;line-height:1.4;font-weight:700;color:#334155}
+.freebar .fbnote{font-size:11px;font-weight:600;color:#94a3b8;white-space:nowrap}
 .freebar .dots{display:flex;gap:3px}
 .freebar .dots i{width:9px;height:9px;border-radius:99px;background:#e2e8f0}
 .freebar .dots i.f{background:#0f766e}
@@ -447,6 +449,9 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     <div class="sheet-head"><b>Where did this lead come from?</b><button class="x" data-close>✕</button></div>
     <p class="sub">One tap. Later it tells you which channel actually brings in money.</p>
     <div class="biglist" id="channelBig"></div>
+    <div class="sheet-actions">
+      <button class="btn line" id="btnChannelSkip" type="button">Skip</button>
+    </div>
   </div>
 </div>
 
@@ -1114,7 +1119,14 @@ function renderFreeBars(){
     var bar = $('#' + id);
     if (!bar) return;
     bar.innerHTML = '';
-    bar.appendChild(el('div', null, left > 0 ? 'Free quotes ' + used + '/' + FREE_LIMIT + ' used' : 'All 5 free quotes used'));
+    var lbl = el('div', 'fblabel');
+    if (left > 0){
+      lbl.appendChild(document.createTextNode('Free saves ' + used + '/' + FREE_LIMIT + ' '));
+      lbl.appendChild(el('span', 'fbnote', '(counted when saved to history)'));
+    } else {
+      lbl.appendChild(document.createTextNode('All ' + FREE_LIMIT + ' free saves used'));
+    }
+    bar.appendChild(lbl);
     var dots = el('div', 'dots');
     for (var i = 0; i < FREE_LIMIT; i++){
       var d = document.createElement('i');
@@ -1779,9 +1791,11 @@ function readProfile(){
   }
   save(K.profile, state.profile);
 }
+var channelSkipCb = null;   /* callback fired by the channel sheet's Skip button (set by showChannelPicker) */
 function showChannelPicker(cb){
   var big = $('#channelBig');
   big.innerHTML = '';
+  channelSkipCb = cb || null;
   CHANNELS.forEach(function(c){
     var b = el('button');
     b.type = 'button';
@@ -1790,6 +1804,7 @@ function showChannelPicker(cb){
     b.appendChild(el('span', null, 'tap'));
     b.addEventListener('click', function(){
       state.draft.channel = c; persistDraft(); renderChannels();
+      channelSkipCb = null;
       closeSheet('sheetChannel');
       if (cb) cb();
     });
@@ -1917,11 +1932,12 @@ $('#btnAddPreset').addEventListener('click', function(){
   toast('Saved as a chip');
 });
 
-function makeQuote(){
+function makeQuote(opts){
   ensureDraft();
   var items = state.draft.items.filter(function(it){ return String(it.name || '').trim() || toNum(it.price) > 0; });
   if (!items.length){ toast('Add at least one item'); return; }
-  if (!state.draft.channel){ showChannelPicker(function(){ makeQuote(); }); return; }
+  var skipChannel = !!(opts && opts.skipChannel);
+  if (!state.draft.channel && !skipChannel){ showChannelPicker(function(skip){ makeQuote({skipChannel: skip === true}); }); return; }
   state.preview = draftToQuote();
   state.previewDone = isQuoteTracked(state.preview.id);
   renderPreview();
@@ -2089,6 +2105,13 @@ $$('[data-close]').forEach(function(b){
     var ov = b.closest('.overlay');
     if (ov) ov.hidden = true;
   });
+});
+/* channel sheet Skip: build the quote right away without picking a channel */
+$('#btnChannelSkip').addEventListener('click', function(){
+  var cb = channelSkipCb;
+  channelSkipCb = null;
+  closeSheet('sheetChannel');
+  if (cb) cb(true);
 });
 $$('.overlay').forEach(function(ov){
   ov.addEventListener('click', function(e){ if (e.target === ov) ov.hidden = true; });
