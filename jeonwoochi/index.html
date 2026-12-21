@@ -97,6 +97,30 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 #styles button{flex:1;font:inherit;font-size:13px;line-height:1.25;min-height:44px;border:var(--px) solid #4a3a60;background:rgba(0,0,0,.2);color:var(--mute);cursor:pointer;padding:4px 2px}
 #styles button.on{border-color:var(--gold);background:#4a3a66;color:var(--txt)}
 #styles small{display:block;font-size:11px;color:var(--gold)}
+#tcard{position:fixed;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 6px);transform:translateX(-50%);z-index:3;background:var(--panel);border:var(--px) solid var(--gold);padding:10px 14px;width:min(440px,94vw);text-align:center}
+#tcard[hidden]{display:none}
+#tTitle{font-size:13px;color:var(--mute)}
+#tText{font-size:19px;font-weight:700;margin:2px 0}
+#tSub{font-size:12.5px;color:var(--mute);white-space:pre-line;min-height:1.3em}
+#tBar{height:6px;background:#0c0805;overflow:hidden;margin-top:6px}
+#tBar i{display:block;height:100%;width:0;background:var(--gold)}
+#tProbs{display:flex;gap:6px;margin-top:8px}
+#tProbs[hidden]{display:none}
+#tProbs div{flex:1;font-size:12px;color:var(--mute);position:relative;height:20px;background:#0c0805;line-height:20px}
+#tProbs div i{position:absolute;left:0;top:0;bottom:0;width:0;background:#6a5a86}
+#tProbs div.on i{background:var(--red)}
+#tProbs div span{position:relative}
+#tThumbs{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:6px}
+#tThumbs img{width:40px;height:40px;image-rendering:auto;border:1px solid #4a3a60}
+#tBtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+#tBtns button{font:inherit;font-size:13px;border:2px solid var(--line);background:#2a1e14;color:var(--txt);padding:6px 12px;cursor:pointer}
+#tBtns button.main{background:var(--red);color:#fff}
+#recog{display:flex;gap:6px;margin:8px 0 2px}
+#recog button{flex:1;font:inherit;font-size:13px;min-height:38px;border:var(--px) solid #4a3a60;background:rgba(0,0,0,.2);color:var(--mute);cursor:pointer;padding:4px 2px}
+#recog button.on{border-color:var(--gold);background:#4a3a66;color:var(--txt)}
+#recog button.dim{opacity:.5}
+.lbl{font-size:12px;color:var(--gold);margin:10px 0 0;text-align:left}
+#recogNote{font-size:12px;color:var(--mute);margin:2px 0 0;text-align:center}
 #styleNote{font-size:12px;color:var(--mute);margin:2px 0 0;text-align:center}
 @media (max-width:560px){#mcard{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px)}}
 </style>
@@ -139,6 +163,16 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="row"><button id="mSkip">건너뛰기</button><button id="mStop">그만</button></div>
 </div>
 
+<div id="tcard" hidden>
+  <div id="tTitle">내 손 학습</div>
+  <div id="tText" class="serif"></div>
+  <div id="tSub"></div>
+  <div id="tBar"><i></i></div>
+  <div id="tProbs" hidden><div id="tp_sa"><i></i><span>巳</span></div><div id="tp_in"><i></i><span>寅</span></div><div id="tp_none"><i></i><span>인 아님</span></div></div>
+  <div id="tThumbs"></div>
+  <div id="tBtns"></div>
+</div>
+
 <div class="ov" id="startOv">
   <div class="card">
     <canvas id="hero" class="pix" width="96" height="48"></canvas>
@@ -150,6 +184,13 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <button data-st="orig">원래 인<small>두 손 겹침</small></button>
     </div>
     <p id="styleNote"></p>
+    <p class="lbl">인 알아보기</p>
+    <div id="recog" role="group" aria-label="인 알아보는 방식">
+      <button data-rc="hand">손 점</button>
+      <button data-rc="model">학습 모델</button>
+      <button data-rc="mix">둘 다</button>
+    </div>
+    <p id="recogNote"></p>
     <div class="gd">
       <figure><canvas id="g0" width="240" height="200"></canvas><b>巳</b> <span id="g0t">두 주먹 나란히</span></figure>
       <span class="ar">→</span>
@@ -164,10 +205,11 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <p class="small">폰은 세워 두고 50~70cm, 웹캠은 70~90cm 떨어져 앉아요. 두 손이 다 화면에 들어오게 해요.</p>
     <button class="big main" id="startCam">📷 카메라로 시작</button>
     <button class="big alt" id="startTouch">👆 카메라 없이 (인 버튼으로)</button>
+    <button class="big alt" id="startTrain">🧠 내 손으로 인 학습시키기</button>
     <button class="big alt" id="startMeasure">📊 측정 모드</button>
     <div id="loadMsg"></div>
     <p class="small" id="bestTxt"></p>
-    <p class="small">카메라 영상은 이 기기 안에서만 처리돼요. 손 인식: MediaPipe. <span id="ver"></span></p>
+    <p class="small">카메라 영상과 학습용 손 사진은 이 기기 안에서만 처리·저장돼요. 손 인식·사진 특징: MediaPipe. <span id="ver"></span></p>
   </div>
 </div>
 
@@ -186,7 +228,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <div id="toast"></div>
 
 <script type="module">
-const VERSION = '0.7';
+const VERSION = '0.8';
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -195,10 +237,11 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const HL = {
   bundle: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/vision_bundle.mjs',
   wasm: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm/',
-  model: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
+  model: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+  embed: 'https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/1/mobilenet_v3_small.tflite'
 };
 // 시험할 때 ?local=1 이면 같은 폴더의 mp/ 에서 불러옴
-if (new URLSearchParams(location.search).get('local')) { HL.bundle = 'mp/vision_bundle.mjs'; HL.wasm = 'mp/wasm/'; HL.model = 'mp/hand_landmarker.task' }
+if (new URLSearchParams(location.search).get('local')) { HL.bundle = 'mp/vision_bundle.mjs'; HL.wasm = 'mp/wasm/'; HL.model = 'mp/hand_landmarker.task'; HL.embed = 'mp/mobilenet_v3_small.tflite' }
 
 // ───────────── 설정 ─────────────
 const CFG = {
@@ -1214,6 +1257,12 @@ function sealStep(t) {
     const V = hs[0].f;
     r.out = {in: oneHand.two(V) * (0.45 + 0.55 * oneHand.vert(V)) * 0.82, o: 0, mi: 0, sa: oneHand.fist(V) * 0.86, hae: 0, ja: 0};  // 짐작이라 조금 낮게
   }
+  // v0.8 학습 모델: 사진으로 본 巳·寅 확률을 써요 (둘 다 = 손 점과 견줘 높은 쪽)
+  if (useModel()) {
+    const fresh = t - ML.probT < 600, ps = fresh ? ML.prob.sa : 0, pi = fresh ? ML.prob.in : 0;
+    if (recog === 'model') r.out = {in: pi, o: 0, mi: 0, sa: ps, hae: 0, ja: 0};
+    else r.out = Object.assign({}, r.out, {sa: Math.max(r.out.sa, ps), in: Math.max(r.out.in, pi)});
+  }
   if (game.mode === 'play' || game.mode === 'measure') { seal.stat.n++; if (seal.merged) seal.stat.merged++; if (seal.dup) seal.stat.dup++ }
   seal.raw = r.out; seal.info = r.info;
   let bestKey = null, bestV = 0;
@@ -1271,6 +1320,458 @@ function sealTick(t) {
     seal.chain = null;
     if (game.mode === 'play' || game.mode === 'measure') hint('巳부터 다시 맺어요', 1600, t);
   }
+}
+
+// ───────────── 내 손 학습 모델 (v0.8) ─────────────
+// 손가락 점을 하나하나 찾지 않고, 손 둘레 사진 전체를 보고 지금 어떤 인인지 맞혀요. 그래서 손이 겹쳐 손가락이 가려져도 덜 흔들려요.
+// 사진 특징은 미리 학습된 MobileNetV3(MediaPipe 이미지 임베더)가 뽑고, 그 위의 판별층(巳·寅·인 아님)은
+// 이 기기에서 직접 찍은 내 손 사진으로 학습해요. 사진과 학습 결과는 이 기기에만 저장되고 어디에도 보내지 않아요.
+const ML_CLS = ['none', 'sa', 'in'];
+const ML_NAME = {none: '인 아님', sa: '巳', in: '寅'};
+const ML_TAG = 'mnv3s-f32-1';      // 특징 모델이 바뀌면 판별층을 다시 학습해야 해요
+const MLC = {
+  RUN_MS: 80,         // 놀이 중 판별 간격(약 12번/초)
+  CAP_MS: 115,        // 모을 때 사진 간격
+  CAP_SEC: {sa: 5, in: 5, none: 7},
+  CAP_MIN: {sa: 32, in: 32, none: 48},   // 기기가 느려도 이만큼은 찍을 때까지 (최대 CAP_SEC의 3배)
+  AUG: 2,             // 사진 한 장마다 살짝 옮기고 키운 자르기를 이만큼 더
+  K: 4.6,             // 자르는 네모 한 변 = 손바닥 길이 × K
+  HOLD_MS: 2200,      // 손을 놓쳐도 이만큼은 마지막 자리를 봐요(겹쳐서 손이 사라져도)
+  EPOCHS: 220, LR: 0.02, L2: 0.002
+};
+const ML = {
+  emb: null, loading: null, delegate: '', src: null,
+  model: null,                                   // {W, b, mu, sd, D, info}
+  prob: {none: 1, sa: 0, in: 0}, probT: -1e9, lastRun: 0, ms: 0, lastVT: -1,
+  c: null, lastHandT: -1e9, crop: null,           // 자르는 네모(원본 좌표)와 화면 좌표
+  samples: [], loaded: false, cap: null, frameId: 0
+};
+let recog = (() => { try { const v = localStorage.getItem('jw_recog'); return ['hand', 'model', 'mix'].includes(v) ? v : 'hand' } catch (e) { return 'hand' } })();
+const RECOG_NAME = {hand: '손 점', model: '학습 모델', mix: '둘 다'};
+const useModel = () => recog !== 'hand' && !!ML.model;
+
+async function getEmbedder(say) {
+  if (ML.emb) return ML.emb;
+  if (!ML.loading) ML.loading = (async () => {
+    const vision = await import(abs(HL.bundle));
+    const buf = await fetchBytes(abs(HL.embed), (g, tot) => say && say('사진 특징 모델 받는 중 ' + (g / 1048576).toFixed(1) + (tot ? ' / ' + (tot / 1048576).toFixed(1) : '') + ' MB'));
+    const fs = {wasmLoaderPath: abs(HL.wasm + 'vision_wasm_internal.js'), wasmBinaryPath: abs(HL.wasm + 'vision_wasm_internal.wasm')};
+    let last = null;
+    // 이 기기에서 GPU와 CPU 중 빠른 쪽을 한 번 재서 정하고 계속 그걸 써요 (학습과 놀이가 같은 쪽을 쓰게).
+    // ?emb=cpu 또는 ?emb=gpu 로 정해 쓸 수도 있어요
+    const make = d => vision.ImageEmbedder.createFromOptions(fs, {baseOptions: {modelAssetBuffer: new Uint8Array(buf), delegate: d}, runningMode: 'IMAGE', l2Normalize: true, quantize: false});
+    const q = (new URLSearchParams(location.search).get('emb') || '').toUpperCase();
+    let saved = ''; try { saved = localStorage.getItem('jw_emb_dev') || '' } catch (e) {}
+    const pick = q === 'CPU' || q === 'GPU' ? q : saved;
+    if (pick) {
+      for (const d of [pick, pick === 'GPU' ? 'CPU' : 'GPU']) {
+        try { const m = await make(d); ML.delegate = d; ML.emb = m; return m } catch (e) { last = e; console.warn('embedder ' + d + ' failed', e) }
+      }
+      throw last;
+    }
+    say && say('사진 특징 모델을 이 기기에 맞추는 중이에요…');
+    const timeIt = m => { embX.fillStyle = '#888'; embX.fillRect(0, 0, 224, 224); m.embed(embCv); const t0 = now(); for (let i = 0; i < 4; i++) m.embed(embCv); return (now() - t0) / 4 };
+    const got = [];
+    for (const d of ['GPU', 'CPU']) {
+      try { const m = await make(d); got.push({d, m, ms: timeIt(m)}) } catch (e) { last = e; console.warn('embedder ' + d + ' failed', e) }
+    }
+    if (!got.length) throw last;
+    got.sort((a, b) => a.ms - b.ms);
+    got.slice(1).forEach(g => { try { g.m.close() } catch (e) {} });
+    ML.delegate = got[0].d; ML.emb = got[0].m; ML.bench = got.map(g => g.d + ' ' + g.ms.toFixed(1) + 'ms').join(', ');
+    try { localStorage.setItem('jw_emb_dev', ML.delegate) } catch (e) {}
+    return ML.emb;
+  })();
+  try { return await ML.loading } catch (e) { ML.loading = null; throw e }
+}
+function mlSource() {
+  if (ML.src) return {el: ML.src, W: ML.src.width, H: ML.src.height, test: true};
+  return {el: vid, W: vid.videoWidth || 0, H: vid.videoHeight || 0, test: false};
+}
+// 자르는 네모: 손이 보이면 두 손 가운데를 따라가고(가려진 손 추정 포함), 놓치면 마지막 자리를 잠깐 지켜요
+function mlCrop(t) {
+  const S = mlSource();
+  if (!S.W || !S.H) return null;
+  const md = Math.min(S.W, S.H);
+  let tgt = null;
+  const mid = !S.test && handMid(t);
+  if (mid && palmPx) {
+    const R = coverRect();
+    tgt = {cx: (1 - (mid.x - R.ox) / (R.W * R.s)) * S.W, cy: (mid.y - R.oy) / (R.H * R.s) * S.H, side: palmPx / R.s * MLC.K};
+    ML.lastHandT = t;
+  } else if (!ML.c || t - ML.lastHandT > MLC.HOLD_MS) tgt = {cx: S.W / 2, cy: S.H * 0.52, side: md * 0.72};
+  if (tgt) {
+    tgt.side = clamp(tgt.side, md * 0.42, md * 0.98);
+    if (!ML.c || S.test) ML.c = tgt;
+    else { const k = 0.35; ML.c = {cx: lerp(ML.c.cx, tgt.cx, k), cy: lerp(ML.c.cy, tgt.cy, k), side: lerp(ML.c.side, tgt.side, k)} }
+  }
+  return ML.c;
+}
+function roiOf(c, W, H) {
+  const s = Math.min(c.side, W, H);
+  const x0 = clamp(c.cx - s / 2, 0, W - s), y0 = clamp(c.cy - s / 2, 0, H - s);
+  return {left: x0 / W, top: y0 / H, right: (x0 + s) / W, bottom: (y0 + s) / H, x0, y0, s};
+}
+// 자른 네모만 224×224 작은 판에 옮겨 넣어요 (영상 전체를 넘기는 것보다 빨라요)
+const embCv = document.createElement('canvas'); embCv.width = embCv.height = 224;
+const embX = embCv.getContext('2d', {willReadFrequently: false});
+function mlEmbed(roi) {
+  const S = mlSource();
+  embX.drawImage(S.el, roi.x0, roi.y0, roi.s, roi.s, 0, 0, 224, 224);
+  const r = ML.emb.embed(embCv);
+  return Float32Array.from(r.embeddings[0].floatEmbedding);
+}
+function mlPredict(e, M = ML.model) {
+  const D = M.D, z = [0, 0, 0];
+  for (let k = 0; k < 3; k++) {
+    let s = M.b[k];
+    const o = k * D;
+    for (let j = 0; j < D; j++) s += M.W[o + j] * (e[j] - M.mu[j]) / M.sd[j];
+    z[k] = s;
+  }
+  const mx = Math.max(...z), ex = z.map(v => Math.exp(v - mx)), sum = ex[0] + ex[1] + ex[2];
+  return {none: ex[0] / sum, sa: ex[1] / sum, in: ex[2] / sum};
+}
+const thumbCv = document.createElement('canvas'); thumbCv.width = thumbCv.height = 56;
+function mlThumb(roi) {
+  const S = mlSource(), x = thumbCv.getContext('2d');
+  x.save(); x.translate(56, 0); x.scale(-1, 1);   // 화면처럼 거울로
+  try { x.drawImage(S.el, roi.x0, roi.y0, roi.s, roi.s, 0, 0, 56, 56) } catch (e) {}
+  x.restore();
+  try { return thumbCv.toDataURL('image/jpeg', 0.6) } catch (e) { return '' }
+}
+function mlTick(t) {
+  const playing = (game.mode === 'play' || game.mode === 'measure') && useModel();
+  if (!(playing || game.mode === 'train') || !ML.emb) return;
+  const S = mlSource();
+  if (!S.test && (!camOn || vid.readyState < 2)) return;
+  const rec = ML.cap && ML.cap.phase === 'rec';
+  if (t - ML.lastRun < (rec ? MLC.CAP_MS : MLC.RUN_MS)) return;
+  if (!S.test) { if (vid.currentTime === ML.lastVT) return; ML.lastVT = vid.currentTime }
+  const c = mlCrop(t);
+  if (!c) return;
+  ML.lastRun = t;
+  const roi = roiOf(c, S.W, S.H);
+  ML.roi = roi;
+  const t0 = now();
+  let e;
+  try { e = mlEmbed(roi) } catch (er) { console.error(er); return }
+  const ms = now() - t0; ML.ms = ML.ms ? ML.ms * 0.8 + ms * 0.2 : ms;
+  if (rec) mlCapture(t, c, e, S);
+  if (ML.model) { ML.prob = mlPredict(e); ML.probT = t }
+}
+function mlScreenRect() {
+  const S = mlSource();
+  if (!ML.roi || S.test) return null;
+  const R = coverRect(), r = ML.roi;
+  return {x: R.ox + (1 - (r.x0 + r.s) / S.W) * R.W * R.s, y: R.oy + r.y0 / S.H * R.H * R.s, w: r.s / S.W * R.W * R.s, h: r.s / S.H * R.H * R.s};
+}
+
+// ── 사진 모으기 ──
+function mlCapture(t, c, e, S) {
+  const cap = ML.cap, fid = ++ML.frameId;
+  const base = {cls: cap.cls, round: cap.round, frame: fid, at: Date.now(), e};
+  base.thumb = mlThumb(roiOf(c, S.W, S.H));
+  const add = [base];
+  for (let a = 0; a < MLC.AUG; a++) {
+    const j = {cx: c.cx + (Math.random() - 0.5) * 0.16 * c.side, cy: c.cy + (Math.random() - 0.5) * 0.16 * c.side, side: c.side * (0.88 + Math.random() * 0.24)};
+    try { add.push({cls: cap.cls, round: cap.round, frame: fid, at: base.at, aug: 1, e: mlEmbed(roiOf(j, S.W, S.H))}) } catch (er) {}
+  }
+  cap.got.push(...add);
+  cap.frames++;
+  if (base.thumb) cap.thumbs.push(base.thumb);
+}
+
+// ── 이 기기 저장(IndexedDB) ──
+let idb = null;
+function dbOpen() {
+  if (idb) return idb;
+  idb = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    const q = indexedDB.open('jw_ml', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('samples', {keyPath: 'id', autoIncrement: true});
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }).catch(e => { console.warn('IndexedDB 안 됨, 이번 화면에서만 기억해요', e); return null });
+  return idb;
+}
+async function dbAll() {
+  const db = await dbOpen(); if (!db) return [];
+  return new Promise(res => { const q = db.transaction('samples').objectStore('samples').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]) });
+}
+async function dbAdd(list) {
+  const db = await dbOpen(); if (!db) return;
+  await new Promise(res => { const tx = db.transaction('samples', 'readwrite'), st = tx.objectStore('samples'); list.forEach(s => st.add(s)); tx.oncomplete = res; tx.onerror = res });
+}
+async function dbClear() {
+  const db = await dbOpen(); if (!db) return;
+  await new Promise(res => { const tx = db.transaction('samples', 'readwrite'); tx.objectStore('samples').clear(); tx.oncomplete = res; tx.onerror = res });
+}
+async function mlLoadSamples() {
+  if (ML.loaded) return ML.samples;
+  const all = await dbAll();
+  ML.samples = all.filter(s => s.e && s.e.length && ML_CLS.includes(s.cls));
+  ML.loaded = true;
+  ML.frameId = ML.samples.reduce((m, s) => Math.max(m, s.frame || 0), 0);
+  return ML.samples;
+}
+const f32b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s) };
+const b64f32 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Float32Array(u.buffer) };
+function mlSaveModel(M) {
+  try { localStorage.setItem('jw_ml_model', JSON.stringify({tag: ML_TAG, D: M.D, W: f32b64(M.W), b: M.b, mu: f32b64(M.mu), sd: f32b64(M.sd), info: M.info})) } catch (e) { console.warn(e) }
+}
+function mlLoadModel() {
+  try {
+    const j = JSON.parse(localStorage.getItem('jw_ml_model') || 'null');
+    if (!j || j.tag !== ML_TAG) return null;
+    return {D: j.D, W: b64f32(j.W), b: j.b, mu: b64f32(j.mu), sd: b64f32(j.sd), info: j.info};
+  } catch (e) { return null }
+}
+
+// ── 판별층 학습 (소프트맥스 회귀, Adam) ──
+// 특징마다 평균·표준편차로 맞춘 뒤 학습해요. 인마다 사진 수가 달라도 고르게 배우도록 가중치를 줘요.
+function mlFitStats(S) {
+  const D = S[0].e.length, mu = new Float32Array(D), sd = new Float32Array(D);
+  for (const s of S) for (let j = 0; j < D; j++) mu[j] += s.e[j];
+  for (let j = 0; j < D; j++) mu[j] /= S.length;
+  for (const s of S) for (let j = 0; j < D; j++) { const d = s.e[j] - mu[j]; sd[j] += d * d }
+  for (let j = 0; j < D; j++) sd[j] = Math.sqrt(sd[j] / S.length) + 1e-3;
+  return {D, mu, sd};
+}
+async function mlTrain(S, onProg) {
+  const st = mlFitStats(S), D = st.D, N = S.length;
+  const X = S.map(s => { const x = new Float32Array(D); for (let j = 0; j < D; j++) x[j] = (s.e[j] - st.mu[j]) / st.sd[j]; return x });
+  const Y = S.map(s => ML_CLS.indexOf(s.cls));
+  const cnt = [0, 0, 0]; Y.forEach(y => cnt[y]++);
+  const cw = cnt.map(c => c ? N / (3 * c) : 0);
+  const W = new Float32Array(3 * D), b = [0, 0, 0];
+  const mW = new Float32Array(3 * D), vW = new Float32Array(3 * D), mb = [0, 0, 0], vb = [0, 0, 0];
+  const gW = new Float32Array(3 * D), gb = [0, 0, 0];
+  const b1 = 0.9, b2 = 0.999;
+  let loss = 0;
+  for (let ep = 1; ep <= MLC.EPOCHS; ep++) {
+    gW.fill(0); gb[0] = gb[1] = gb[2] = 0; loss = 0;
+    let wsum = 0;
+    for (let i = 0; i < N; i++) {
+      const x = X[i], z = [b[0], b[1], b[2]];
+      for (let k = 0; k < 3; k++) { const o = k * D; let s = 0; for (let j = 0; j < D; j++) s += W[o + j] * x[j]; z[k] += s }
+      const mx = Math.max(z[0], z[1], z[2]), ex = z.map(v => Math.exp(v - mx)), sum = ex[0] + ex[1] + ex[2];
+      const w = cw[Y[i]]; wsum += w;
+      loss -= w * Math.log(Math.max(1e-9, ex[Y[i]] / sum));
+      for (let k = 0; k < 3; k++) {
+        const g = w * (ex[k] / sum - (k === Y[i] ? 1 : 0));
+        if (!g) continue;
+        gb[k] += g;
+        const o = k * D; for (let j = 0; j < D; j++) gW[o + j] += g * x[j];
+      }
+    }
+    const c1 = 1 - Math.pow(b1, ep), c2 = 1 - Math.pow(b2, ep);
+    for (let q = 0; q < 3 * D; q++) {
+      const g = gW[q] / wsum + MLC.L2 * W[q];
+      mW[q] = b1 * mW[q] + (1 - b1) * g; vW[q] = b2 * vW[q] + (1 - b2) * g * g;
+      W[q] -= MLC.LR * (mW[q] / c1) / (Math.sqrt(vW[q] / c2) + 1e-8);
+    }
+    for (let k = 0; k < 3; k++) {
+      const g = gb[k] / wsum;
+      mb[k] = b1 * mb[k] + (1 - b1) * g; vb[k] = b2 * vb[k] + (1 - b2) * g * g;
+      b[k] -= MLC.LR * (mb[k] / c1) / (Math.sqrt(vb[k] / c2) + 1e-8);
+    }
+    loss /= wsum;
+    if (ep % 20 === 0) { if (onProg) onProg(ep / MLC.EPOCHS, loss); await new Promise(r => setTimeout(r, 0)) }
+  }
+  return {D, W, b, mu: st.mu, sd: st.sd, loss};
+}
+// 검증: 두 바퀴 넘게 모았으면 마지막 바퀴를, 아니면 인마다 마지막 25%를 빼 두고 학습한 뒤 맞혀 봐요
+function mlSplit(S) {
+  const rounds = [...new Set(S.map(s => s.round))].sort((a, b) => a - b);
+  if (rounds.length >= 2) {
+    const lr = rounds[rounds.length - 1];
+    const val = S.filter(s => s.round === lr && !s.aug), tr = S.filter(s => s.round !== lr);
+    if (ML_CLS.every(c => val.some(s => s.cls === c)) && ML_CLS.every(c => tr.some(s => s.cls === c))) return {tr, val, how: '마지막 바퀴'};
+  }
+  const tr = [], val = [];
+  for (const c of ML_CLS) {
+    const fr = [...new Set(S.filter(s => s.cls === c).map(s => s.frame))].sort((a, b) => a - b);
+    const cut = fr[Math.floor(fr.length * 0.75)];
+    S.filter(s => s.cls === c).forEach(s => { if (s.frame >= cut) { if (!s.aug) val.push(s) } else tr.push(s) });
+  }
+  return {tr, val, how: '인마다 마지막 25%'};
+}
+function mlEval(M, val) {
+  const res = {}, conf = {};
+  for (const c of ML_CLS) { res[c] = {n: 0, ok: 0, lock: 0}; conf[c] = {none: 0, sa: 0, in: 0} }
+  for (const s of val) {
+    const p = mlPredict(s.e, M), top = ML_CLS.reduce((a, k) => p[k] > p[a] ? k : a, 'none');
+    const r = res[s.cls]; r.n++; if (top === s.cls) r.ok++;
+    conf[s.cls][top]++;
+    // 놀이에서 인으로 확정되는 정도(확신도 CFG.SEAL_LOCK 넘음)
+    if (s.cls === 'none') { if (p.sa < CFG.SEAL_LOCK && p.in < CFG.SEAL_LOCK) r.lock++ } else if (p[s.cls] >= CFG.SEAL_LOCK) r.lock++;
+  }
+  return {res, conf};
+}
+async function mlTrainAll(onProg) {
+  const S = ML.samples;
+  const counts = {}; ML_CLS.forEach(c => counts[c] = new Set(S.filter(s => s.cls === c).map(s => s.frame)).size);
+  if (ML_CLS.some(c => counts[c] < 8)) throw new Error('인마다 사진이 더 필요해요');
+  const sp = mlSplit(S);
+  const M0 = await mlTrain(sp.tr, (k, l) => onProg && onProg(k * 0.5, l));
+  const ev = mlEval(M0, sp.val);
+  const M = await mlTrain(S, (k, l) => onProg && onProg(0.5 + k * 0.5, l));
+  const rounds = new Set(S.map(s => s.round)).size;
+  M.info = {date: new Date().toISOString(), counts, rounds, how: sp.how, val: ev.res, conf: ev.conf, style: sealStyle, loss: +M.loss.toFixed(4)};
+  ML.model = M; mlSaveModel(M);
+  return M;
+}
+ML.model = mlLoadModel();
+
+// ───────────── 내 손 학습 화면 ─────────────
+// 한 바퀴 = 巳 → 寅 → 인 아님 차례로 몇 초씩 찍기. 다 찍으면 이 기기에서 바로 학습하고 검증 결과를 보여 줘요.
+const TR_ORDER = ['sa', 'in', 'none'];
+const TR = {i: 0, round: 0, phase: 'idle', t0: 0, busy: false, lastCap: null};
+function trHow(c) {
+  if (c === 'none') return {title: '인 아님', text: '인이 아닌 여러 동작', sub: '손 내리기, 손 펴기, 흔들기, 주먹 하나만, 다른 인, 손 반만 맺기 등을 섞어요'};
+  return {title: SEAL_NAME[c], text: SEAL_NAME[c] + ': ' + STYLES[sealStyle].step[c], sub: '인을 유지한 채 손을 조금씩 옮기고 기울여요. 손이 겹쳐도 괜찮아요'};
+}
+function trSet(title, text, sub) { setText('tTitle', title); setText('tText', text); $('tSub').textContent = sub || '' }
+function trButtons(list) {
+  const row = $('tBtns'); row.innerHTML = '';
+  list.forEach(([label, fn, main]) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.addEventListener('click', fn); row.appendChild(b) });
+}
+function trCounts() {
+  const n = {}; ML_CLS.forEach(c => n[c] = new Set(ML.samples.filter(s => s.cls === c).map(s => s.frame)).size);
+  return n;
+}
+function trCountText() { const n = trCounts(); return `모은 사진: 巳 ${n.sa} · 寅 ${n.in} · 인 아님 ${n.none}` }
+async function openTrain() {
+  if (starting) return; starting = true; unlockAudio();
+  const ok = camOn || await tryCamera();
+  if (!ok) { starting = false; return }
+  try { await getEmbedder(loadMsg) } catch (e) { console.warn(e); starting = false; toast('사진 특징 모델을 불러오지 못했어요', 4000); loadMsg(''); return }
+  loadMsg('');
+  await mlLoadSamples();
+  starting = false;
+  game.mode = 'train'; resetSeal();
+  $('startOv').hidden = true; $('resOv').hidden = true; $('fireBtn').hidden = true; $('sealUI').hidden = true;
+  $('tcard').hidden = false;
+  TR.round = ML.samples.reduce((m, s) => Math.max(m, s.round + 1), 0);
+  ML.model ? trShowModel() : trStep(0);
+}
+function closeTrain() { ML.cap = null; TR.phase = 'idle'; $('tcard').hidden = true }
+function trStep(i) {
+  TR.i = i; TR.phase = 'ready'; ML.cap = null;
+  const c = TR_ORDER[i], h = trHow(c);
+  trSet(`내 손 학습 · ${TR.round + 1}바퀴 · ${i + 1}/3`, h.text, h.sub + '\n' + trCountText());
+  $('tBar').firstElementChild.style.width = '0%';
+  trThumbs([]);
+  trButtons([[`📸 찍기 (${MLC.CAP_SEC[c]}초)`, () => trStart(), 1], ['그만', () => { closeTrain(); toMenu() }]]);
+}
+function trStart() {
+  const c = TR_ORDER[TR.i];
+  TR.phase = 'count'; TR.t0 = now();
+  ML.cap = {cls: c, round: TR.round, phase: 'count', got: [], thumbs: [], frames: 0};
+  trButtons([['멈추기', () => { ML.cap = null; trStep(TR.i) }]]);
+}
+function trTick(t) {
+  if (game.mode !== 'train') return;
+  const cap = ML.cap;
+  if (cap && cap.phase === 'count') {
+    const left = 3 - Math.floor((t - TR.t0) / 1000);
+    setText('tText', left > 0 ? `${left}…  ${trHow(cap.cls).title} 준비` : '찍는 중!');
+    if (t - TR.t0 >= 3000) { cap.phase = 'rec'; TR.t0 = t; SFX.tick() }
+  } else if (cap && cap.phase === 'rec') {
+    const dur = MLC.CAP_SEC[cap.cls] * 1000, need = MLC.CAP_MIN[cap.cls];
+    const k = clamp(Math.min((t - TR.t0) / dur, cap.frames / need), 0, 1);
+    $('tBar').firstElementChild.style.width = Math.round(k * 100) + '%';
+    setText('tText', `찍는 중 · ${trHow(cap.cls).title} · ${cap.frames}장`);
+    if (k >= 1 || t - TR.t0 >= dur * 3) trDone(t);
+  }
+  if (ML.model && (TR.phase === 'test' || TR.phase === 'result')) trProbs();
+}
+async function trDone(t) {
+  const cap = ML.cap; ML.cap = null; TR.phase = 'review';
+  SFX.stamp(0);
+  TR.lastCap = cap;
+  trThumbs(cap.thumbs);
+  const h = trHow(cap.cls);
+  if (cap.frames < 8) {
+    trSet(`내 손 학습 · ${TR.round + 1}바퀴 · ${TR.i + 1}/3`, '사진이 너무 적게 찍혔어요 (' + cap.frames + '장)', '카메라가 느릴 수 있어요. 다시 찍어 주세요');
+    trButtons([['다시 찍기', () => trStart(), 1], ['그만', () => { closeTrain(); toMenu() }]]);
+    return;
+  }
+  trSet(`내 손 학습 · ${TR.round + 1}바퀴 · ${TR.i + 1}/3`, `${h.title} ${cap.frames}장 찍었어요`, '네모 안에 손이 잘 들어왔는지 봐 주세요');
+  const keep = async () => {
+    trButtons([]);   // 저장하는 동안 두 번 눌리지 않게
+    ML.samples.push(...cap.got); await dbAdd(cap.got);
+    if (TR.i < 2) trStep(TR.i + 1); else { TR.round++; trTrain() }
+  };
+  trButtons([['좋아요, 다음', keep, 1], ['다시 찍기', () => trStart()]]);
+}
+async function trTrain() {
+  TR.phase = 'train'; trThumbs([]);
+  trSet('학습하는 중', '이 기기에서 판별층을 학습하고 있어요', trCountText());
+  trButtons([]);
+  try {
+    await mlTrainAll((k, l) => { $('tBar').firstElementChild.style.width = Math.round(k * 100) + '%' });
+    if (recog === 'hand' && mlGood(ML.model.info)) setRecog('model');
+    SFX.stamp(1);
+    trShowModel();
+  } catch (e) {
+    console.warn(e);
+    trSet('학습하지 못했어요', e.message || String(e), trCountText());
+    trButtons([['한 바퀴 더 모으기', () => trStep(0), 1], ['나가기', () => { closeTrain(); toMenu() }]]);
+  }
+}
+const pctS = v => Math.round(v * 100) + '%';
+// 검증에서 세 가지 모두 80% 넘게 맞혀야 '쓸 만함'
+const mlGood = I => !!(I && I.val && ML_CLS.every(c => I.val[c].n && I.val[c].ok / I.val[c].n >= 0.8));
+function trValText(I) {
+  if (!I || !I.val) return '';
+  return ML_CLS.map(c => { const r = I.val[c]; return `${ML_NAME[c]} ${r.n ? pctS(r.ok / r.n) : '-'}` }).join(' · ');
+}
+function trShowModel() {
+  TR.phase = 'result';
+  const I = ML.model.info;
+  const good = mlGood(I);
+  trSet(good ? '내 손 모델 준비됐어요' : '아직 잘 못 맞혀요', '검증 맞힘: ' + trValText(I),
+    `${I.rounds}바퀴, ${I.how}로 검증 · ${trCountText()}\n` + (good ? '손을 움직여 아래 막대로 시험해 봐요. 두세 바퀴 모으면 더 잘 맞혀요' : '한 바퀴 더 모아 보세요. 자리·거리·불빛을 조금씩 바꾸면 좋아요'));
+  $('tBar').firstElementChild.style.width = '100%';
+  trButtons([
+    ['이 모델로 놀기', () => { setRecog('model'); closeTrain(); startPlay(); }, good],
+    ['한 바퀴 더 모으기', () => trStep(0), !good],
+    ['모은 사진 지우기', trWipe],
+    ['나가기', () => { closeTrain(); toMenu() }]
+  ]);
+}
+async function trWipe() {
+  if (!confirm('이 기기에 모은 손 사진과 학습한 모델을 모두 지울까요?')) return;
+  await dbClear(); ML.samples = []; ML.model = null; ML.frameId = 0; TR.round = 0;
+  try { localStorage.removeItem('jw_ml_model') } catch (e) {}
+  setRecog('hand');
+  toast('모은 사진과 모델을 지웠어요');
+  trStep(0);
+}
+function trThumbs(list) {
+  const box = $('tThumbs'); box.innerHTML = '';
+  list.filter((_, i) => i % Math.max(1, Math.ceil(list.length / 12)) === 0).slice(0, 12).forEach(src => { const im = new Image(); im.src = src; box.appendChild(im) });
+}
+function trProbs() {
+  const fresh = now() - ML.probT < 800;
+  ML_CLS.forEach(c => {
+    const el = $('tp_' + c); if (!el) return;
+    const v = fresh ? ML.prob[c] : 0;
+    el.firstElementChild.style.width = Math.round(v * 100) + '%';
+    el.classList.toggle('on', v >= CFG.SEAL_LOCK && c !== 'none');
+  });
+  $('tProbs').hidden = false;
+}
+function setRecog(v) {
+  if (!RECOG_NAME[v]) return;
+  if (v !== 'hand' && !ML.model) { toast('먼저 🧠 내 손 학습을 해 주세요'); v = 'hand' }
+  recog = v;
+  try { localStorage.setItem('jw_recog', v) } catch (e) {}
+  document.querySelectorAll('#recog button').forEach(b => { b.classList.toggle('on', b.dataset.rc === v); b.classList.toggle('dim', b.dataset.rc !== 'hand' && !ML.model) });
+  setText('recogNote', v === 'hand' ? (ML.model ? '손가락 점으로 판정해요. 학습한 모델로 바꿀 수 있어요.' : '손가락 점으로 판정해요. 🧠 내 손 학습을 하면 사진으로 보는 모델을 쓸 수 있어요.')
+    : v === 'model' ? '내 손 사진으로 학습한 모델로 판정해요. 손이 겹쳐도 사진 전체를 봐요.' : '손 점과 학습 모델 중 더 높은 쪽으로 판정해요.');
+  resetSeal();
 }
 
 // ───────────── 도술 발동과 효과 ─────────────
@@ -1438,7 +1939,8 @@ function deviceInfo() {
   return {
     기기: /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '기타',
     iOS: ios || '-', 화면: `${SW}×${SH} @${(window.devicePixelRatio || 1).toFixed(1)}x`,
-    카메라: camOn ? `${vid.videoWidth}×${vid.videoHeight}` : '없음(버튼)', 추론: delegate || '-', 버전: VERSION, 인모양: STYLES[sealStyle].name, UA: ua
+    카메라: camOn ? `${vid.videoWidth}×${vid.videoHeight}` : '없음(버튼)', 추론: delegate || '-', 버전: VERSION, 인모양: STYLES[sealStyle].name,
+    인식: RECOG_NAME[recog] + (useModel() ? ` (모델 ${ML.model.info.rounds}바퀴, 검증 ${trValText(ML.model.info)}, 특징 ${ML.delegate || '-'} ${ML.ms.toFixed(1)}ms)` : ''), UA: ua
   };
 }
 function outText(r) { return r.outcome === 'fire' ? '발동 ' + r.grade : r.outcome === 'reject' ? '안 나감' : r.outcome === 'timeout' ? (r.kind === 'cast' ? '시간 끝' : '안 나감') : '건너뜀' }
@@ -1513,7 +2015,7 @@ function updateSealUI(t) {
   Hand3D.draw(guideX, poseKey(key), {yaw: 20 + Math.sin(t / 800) * 16, pitch: 10, w: W, h: H, scale: Math.min(W, H) * 0.32});
   setText('guideTxt', `${SEAL_NAME[key]} · ${howOf(key)}`);
   $('meter').firstElementChild.style.width = Math.round(clamp(camOn ? seal.sm[key] : 0, 0, 1) * 100) + '%';
-  setText('nowTxt', !camOn ? '' : seal.pairN < 2 ? '두 손을 보여 주세요' : seal.merged && !seal.best ? '손 겹침 · 이어 보는 중' : seal.best ? `지금 ${SEAL_NAME[seal.best]} ${Math.round(seal.bestV * 100)}%` : '인 모양을 찾는 중');
+  setText('nowTxt', !camOn ? '' : recog === 'model' && ML.model ? (seal.best ? `모델 · ${SEAL_NAME[seal.best]} ${Math.round(seal.bestV * 100)}%` : '모델 · 인 모양을 찾는 중') : seal.pairN < 2 ? '두 손을 보여 주세요' : seal.merged && !seal.best ? '손 겹침 · 이어 보는 중' : seal.best ? `지금 ${SEAL_NAME[seal.best]} ${Math.round(seal.bestV * 100)}%` : '인 모양을 찾는 중');
 }
 function drawStartGuides() {
   [['g0', 'sa'], ['g1', 'in']].forEach(([id, k]) => {
@@ -1538,12 +2040,12 @@ function drawBackground() {
   c.fillStyle = '#f9eed6'; c.fillRect(0, 0, SW, SH);
   if (camOn && vid.videoWidth && vid.readyState >= 2) {
     const R = coverRect();
-    const w = 96, h = Math.max(1, Math.round(96 * R.H / R.W));
+    const tr = game.mode === 'train', w = tr ? 320 : 96, h = Math.max(1, Math.round(w * R.H / R.W));
     if (small.width !== w || small.height !== h) { small.width = w; small.height = h }
     sctx.save(); sctx.translate(w, 0); sctx.scale(-1, 1); sctx.drawImage(vid, 0, 0, w, h); sctx.restore();
     c.imageSmoothingEnabled = true;
     c.drawImage(small, R.ox, R.oy, R.W * R.s, R.H * R.s);
-    c.globalAlpha = 0.64; c.fillStyle = '#f9eed6'; c.fillRect(0, 0, SW, SH); c.globalAlpha = 1;
+    c.globalAlpha = tr ? 0.2 : 0.64; c.fillStyle = '#f9eed6'; c.fillRect(0, 0, SW, SH); c.globalAlpha = 1;
   }
   // 손이 잘 읽히는 가운데 70% 영역 모서리 (판 위에 도트 꺾쇠)
   lctx.save(); lctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1690,7 +2192,17 @@ function drawFloats(t) {
     ctx.restore();
   }
 }
+function drawCropBox(t) {
+  const show = game.mode === 'train' || ((game.mode === 'play' || game.mode === 'measure') && useModel());
+  const r = show && mlScreenRect();
+  if (!r) return;
+  const rec = ML.cap && ML.cap.phase === 'rec';
+  ctx.save(); ctx.setLineDash(rec ? [] : [10, 8]);
+  ctx.strokeStyle = rec ? 'rgba(232,71,61,.9)' : 'rgba(255,214,90,.85)'; ctx.lineWidth = rec ? 5 : 3;
+  ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.restore();
+}
 function drawHands(t) {
+  drawCropBox(t);
   const lit = seal.best && FIRE_SEQ.includes(seal.best) && seal.bestV >= CFG.SEAL_LOCK;
   for (const h of hands) {
     ctx.strokeStyle = 'rgba(42,29,34,.35)'; ctx.lineWidth = 2;
@@ -1731,7 +2243,7 @@ function setHint(t) {
     else if (!hands.length && t - lastHandT > CFG.LOST_HINT_MS) msg = '두 손을 화면 가운데에 보여 주세요';
     else if (seal.chain) msg = '좋아요! 이제 寅: ' + howOf('in') + '!';
     else if (seal.blockKey === 'in' && t - seal.lastLock < 2500) msg = '다음 화부는 다시 巳부터';
-    else if (hands.length === 1 && !seal.merged) msg = '두 손을 함께 보여 주세요';
+    else if (hands.length === 1 && !seal.merged && recog !== 'model') msg = '두 손을 함께 보여 주세요';
     else msg = '巳: ' + howOf('sa') + ' → 寅으로 화부';
   }
   const el = $('hint');
@@ -1744,6 +2256,7 @@ function dbgText(t) {
     SEAL_KEYS.map(k => SEAL_NAME[k] + ' ' + seal.sm[k].toFixed(2)).join('  ') + '\n' +
     `최고 ${seal.best ? SEAL_NAME[seal.best] : '-'} 유지 ${Math.round(seal.holdT)}ms 막음 ${seal.blockKey ? SEAL_NAME[seal.blockKey] : '-'} 巳대기 ${seal.chain ? ((t - seal.chain.t) / 1000).toFixed(1) + 's' : '-'}\n` +
     (I ? `손목 ${I.wristD.toFixed(2)} 손바닥 ${I.palmD.toFixed(2)} 검지 ${I.dIdx.toFixed(2)} 축 ${I.axisDot.toFixed(2)} 면 ${I.nDot.toFixed(2)}\n` : '') +
+    (ML.model || ML.emb ? `모델(${RECOG_NAME[recog]}) ${ML.delegate || '-'}${ML.bench ? ' [' + ML.bench + ']' : ''} ${ML.ms.toFixed(1)}ms 巳 ${ML.prob.sa.toFixed(2)} 寅 ${ML.prob.in.toFixed(2)} 아님 ${ML.prob.none.toFixed(2)}\n` : '') +
     (j ? `지난 판정: ${j.ok ? '발동 ' + j.grade + ' 巳→寅 ' + (j.dur / 1000).toFixed(2) + 's 확신 ' + j.q.toFixed(2) : '안 나감 ' + j.reason}` : '');
 }
 function render(t, dt) {
@@ -1755,8 +2268,10 @@ function render(t, dt) {
     lctx.imageSmoothingEnabled = false;
     drawBackground();
     lctx.setTransform(1 / PX, 0, 0, 1 / PX, ox / PX, oy / PX);
-    scarecrows.forEach(s => s && s.state !== 'gone' && drawScarecrow(s, t));
-    drawChibi(t);
+    if (game.mode !== 'train') {
+      scarecrows.forEach(s => s && s.state !== 'gone' && drawScarecrow(s, t));
+      drawChibi(t);
+    }
     drawTalismans(t);
     drawFireballs(t);
     drawParts(t, dt);
@@ -1794,6 +2309,8 @@ function frame(t) {
   const dt = clamp(t - (lastT || t), 0, 100); lastT = t;
   if (!game.paused) {
     if (camOn && !manual) detect(t);
+    if (!manual) mlTick(t);
+    trTick(t);
     updateScarecrows(t);
     sealTick(t);
     measureTick(t);
@@ -1824,7 +2341,13 @@ function startPlay() {
 const loadMsg = t => { $('loadMsg').textContent = t };
 let starting = false;
 async function tryCamera() {
-  try { await startCamera(loadMsg); loadMsg(''); return true }
+  try {
+    await startCamera(loadMsg);
+    if (useModel()) {
+      try { await getEmbedder(loadMsg) } catch (e) { console.warn(e); toast('학습 모델을 불러오지 못해 손 점으로 해요', 4000); setRecog('hand') }
+    }
+    loadMsg(''); return true;
+  }
   catch (e) {
     console.warn(e);
     const msg = e && e.name === 'NotAllowedError' ? '카메라 권한이 거부됐어요' : (e && e.message ? e.message : '카메라를 켜지 못했어요');
@@ -1863,6 +2386,7 @@ $('sndBtn').addEventListener('click', () => { unlockAudio(); soundOn = !soundOn;
 function toMenu() {
   meas.on = false; $('mcard').hidden = true; $('resOv').hidden = true;
   if (calib.on) { calib.onDone = null; endCalib() }
+  closeTrain();
   game.mode = 'menu'; resetSeal(); brushSound(0, 0);
   stopCamera(); $('fireBtn').hidden = true; $('sealUI').hidden = true;
   $('bestTxt').textContent = game.best ? '최고 점수 ' + game.best : '';
@@ -1899,7 +2423,9 @@ function setStyle(v) {
   drawStartGuides();
 }
 document.querySelectorAll('#styles button').forEach(b => b.addEventListener('click', () => setStyle(b.dataset.st)));
-resize(); makeHanji(); layoutScarecrows(); setStyle(sealStyle);
+document.querySelectorAll('#recog button').forEach(b => b.addEventListener('click', () => setRecog(b.dataset.rc)));
+$('startTrain').addEventListener('click', openTrain);
+resize(); makeHanji(); layoutScarecrows(); setStyle(sealStyle); setRecog(recog);
 requestAnimationFrame(loop);
 
 // 시험용 손잡이
@@ -1909,7 +2435,8 @@ window.__jw = {
   get fireballs() { return fireballs }, get talismans() { return talismans },
   setManual(v) { manual = v }, frame, onHands, startPlay, startMeasure, startCalib, endCalib, toMenu, now,
   setCam(v, w = 640, h = 480) { camOn = v; Object.defineProperty(vid, 'videoWidth', {value: w, configurable: true}); Object.defineProperty(vid, 'videoHeight', {value: h, configurable: true}) },
-  view() { return {SW, SH, VMIN} }
+  view() { return {SW, SH, VMIN} },
+  ML, MLC, TR, mlTick, mlTrainAll, mlPredict, mlLoadSamples, getEmbedder, openTrain, closeTrain, trStart, trTick, setRecog, get recog() { return recog }, useModel, deviceInfo
 };
 </script>
 </body>
