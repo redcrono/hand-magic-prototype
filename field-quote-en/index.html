@@ -267,6 +267,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 .pricewrap span.pre{font-size:12.5px;color:#94a3b8;font-weight:800;margin:0 3px 0 0}
 .field .pct{font-size:12.5px;color:#94a3b8;font-weight:800;margin-left:2px}
 .defbox .field label{width:96px;flex:0 0 96px}
+#sheetProfile .field label{width:92px;flex:0 0 92px}
 /* ---------- narrow screens (320-360px) ---------- */
 .seg button{font-size:12px}
 
@@ -300,7 +301,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     <div class="card defbox" id="defBox">
       <div class="field"><label>Business name</label><input id="dCompany" placeholder="e.g. Lee Mechanical" autocomplete="organization"></div>
       <div class="field"><label>Phone</label><input id="dPhone" inputmode="tel" placeholder="555-010-0000" autocomplete="tel"></div>
-      <p class="defhint">Saved on this device as your <b>default</b> — every new quote fills it in automatically<span class="defstate" id="defState">· Saved ✓</span></p>
+      <p class="defhint">Saved on this device as your <b>default</b> — every new quote fills it in automatically · the same Business name and Phone as in My details<span class="defstate" id="defState">· Saved ✓</span></p>
     </div>
     <div class="card">
       <div class="field"><label>Customer</label><input id="fCustomer" placeholder="Customer name (optional)"></div>
@@ -418,8 +419,8 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 <div class="overlay" id="sheetProfile" hidden>
   <div class="sheet">
     <div class="sheet-head"><b>My details (enter once)</b><button class="x" data-close>✕</button></div>
-    <p class="sub">These drop into every quote. Stored only in this browser — never sent to a server.</p>
-    <div class="field"><label>Company</label><input id="pCompany" placeholder="e.g. Lee Mechanical"></div>
+    <p class="sub">These drop into every quote. Stored only in this browser — never sent to a server. Business name and Phone are shared with the New quote screen — change either one and both update.</p>
+    <div class="field"><label>Business name</label><input id="pCompany" placeholder="e.g. Lee Mechanical"></div>
     <div class="field"><label>Owner</label><input id="pOwner" placeholder="e.g. Mike Lee"></div>
     <div class="field"><label>Phone</label><input id="pPhone" inputmode="tel" placeholder="555-010-0000"></div>
     <div class="field"><label>License</label><input id="pBiz" inputmode="numeric" placeholder="License or EIN number (optional)"></div>
@@ -1143,7 +1144,7 @@ function renderWrite(){
   $('#fSite').value = state.draft.site || '';
   $('#fMemo').value = state.draft.memo || '';
   $('#fValid').value = String(state.draft.validDays || 7);
-  syncDefaultFields();
+  syncProfileInputs();
   var badge = $('#editBadge');
   if (state.editingId){
     badge.hidden = false;
@@ -1190,14 +1191,20 @@ function quoteCard(q, p){
   var body = el('div', 'qbody');
   var party = el('div', 'qparty');
   var who = el('div', 'who');
-  var comp = el('b', null, p.company || 'Your business name');
+  var company = String(p.company || '').trim();
+  var comp = el('b', null, company || 'Your business name');
   who.appendChild(comp);
   var sub = [];
   if (p.owner) sub.push(p.owner);
   if (p.phone) sub.push(p.phone);
   if (p.biz) sub.push('Lic. ' + p.biz);
-  who.appendChild(document.createElement('br'));
-  who.appendChild(document.createTextNode(sub.join(' · ') || 'Add your business details under My details'));
+  var subLine = sub.join(' · ');
+  /* hide the hint once a business name is saved — show it only when neither name nor details exist */
+  if (!subLine && !company) subLine = 'Add your business name under My details';
+  if (subLine){
+    who.appendChild(document.createElement('br'));
+    who.appendChild(document.createTextNode(subLine));
+  }
   var to = el('div', 'to');
   if (q.customer){ to.appendChild(document.createTextNode('To ')); to.appendChild(el('b', null, q.customer)); }
   if (q.site){ to.appendChild(document.createElement('br')); to.appendChild(document.createTextNode(q.site)); }
@@ -1363,16 +1370,18 @@ function drawQuote(q, p){
   var topY = y, leftY, rightY;
 
   ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = fontOf(13.5, '800');
-  ctx.fillText(ellipsisText(ctx, p.company || 'Your business name', leftW), PAD, y);
+  var company = String(p.company || '').trim();
+  ctx.fillText(ellipsisText(ctx, company || 'Your business name', leftW), PAD, y);
   var sub = [];
   if (p.owner) sub.push(p.owner);
   if (p.phone) sub.push(p.phone);
   if (p.biz) sub.push('Lic. ' + p.biz);
   ctx.font = fontOf(9.5, '400'); ctx.fillStyle = muted;
-  var subLines = wrapSegments(ctx, sub, leftW, 3);
-  if (!sub.length) subLines = ['Add your business under My details'];
+  /* hide the hint once a business name is saved — show it only when neither name nor details exist */
+  var subLines = sub.length ? wrapSegments(ctx, sub, leftW, 3)
+    : (company ? [] : clipLines(ctx, 'Add your business name under My details', leftW, 3));
   for (var i = 0; i < subLines.length; i++) ctx.fillText(subLines[i], PAD, y + 13 + i * 12);
-  leftY = y + 13 + (subLines.length - 1) * 12 + 4;
+  leftY = subLines.length ? y + 13 + (subLines.length - 1) * 12 + 4 : y + 6;
 
   ctx.textAlign = 'right';
   rightY = y;
@@ -1710,23 +1719,47 @@ function renderReport(){
 /* ---------------- sheets ---------------- */
 function openSheet(id){ $('#' + id).hidden = false; }
 function closeSheet(id){ $('#' + id).hidden = true; }
-function showProfile(){
-  var p = state.profile;
-  ['company','owner','phone','biz','bank','acct','acctName'].forEach(function(k){
-    var n = $('#p' + k.charAt(0).toUpperCase() + k.slice(1));
-    if (n) n.value = p[k] || '';
-  });
-  openSheet('sheetProfile');
+/* ---- My details · New quote defaults: one saved profile (state.profile ↔ localStorage K.profile) ----
+   Business name and phone have two inputs each (defbox on the New quote screen + My details sheet)
+   but share the same value: editing either one saves at once and mirrors to the other input and
+   to the quote preview. Every render fills the inputs from state.profile, so history is untouched. */
+var PROFILE_FIELDS = ['company','owner','phone','biz','bank','acct','acctName'];
+function profileInput(k){ return $('#p' + k.charAt(0).toUpperCase() + k.slice(1)); }
+function profileInputs(k){
+  var list;
+  if (k === 'company') list = [$('#dCompany'), $('#pCompany')];
+  else if (k === 'phone') list = [$('#dPhone'), $('#pPhone')];
+  else list = [profileInput(k)];
+  var out = [];
+  for (var i = 0; i < list.length; i++) if (list[i]) out.push(list[i]);
+  return out;
 }
-function readProfile(){
-  ['company','owner','phone','biz','bank','acct','acctName'].forEach(function(k){
-    var n = $('#p' + k.charAt(0).toUpperCase() + k.slice(1));
-    if (n) state.profile[k] = n.value.trim();
-  });
+/* match every input to the saved profile; never touch the input that is being typed in */
+function syncProfileInputs(){
+  for (var i = 0; i < PROFILE_FIELDS.length; i++){
+    var k = PROFILE_FIELDS[i], list = profileInputs(k);
+    for (var j = 0; j < list.length; j++){
+      var n = list[j];
+      if (document.activeElement === n) continue;
+      n.value = state.profile[k] || '';
+    }
+  }
+}
+function refreshQuotePreview(){
+  if (state.preview) renderPreview();
+}
+/* change from either input: update the saved value → save to localStorage → mirror to the other input and preview */
+function setProfileField(key, value, source){
+  state.profile[key] = String(value == null ? '' : value).trim().slice(0, 120);
   save(K.profile, state.profile);
+  var list = profileInputs(key);
+  for (var i = 0; i < list.length; i++){
+    var n = list[i];
+    if (n !== source && document.activeElement !== n) n.value = state.profile[key];
+  }
+  if (key === 'company' || key === 'phone') markDefaultSaved();
+  refreshQuotePreview();
 }
-/* ---- default business name & phone: typing on the New quote screen writes straight to the saved profile ----
-   Every render (new quote, duplicate, reload) fills them from state.profile, so history is not touched. */
 var defStateTimer;
 function markDefaultSaved(){
   var s = $('#defState');
@@ -1735,19 +1768,16 @@ function markDefaultSaved(){
   clearTimeout(defStateTimer);
   defStateTimer = setTimeout(function(){ s.classList.remove('on'); }, 1800);
 }
-function syncDefaultFields(){
-  var c = $('#dCompany'), ph = $('#dPhone');
-  if (c) c.value = state.profile.company || '';
-  if (ph) ph.value = state.profile.phone || '';
+function showProfile(){
+  syncProfileInputs();
+  openSheet('sheetProfile');
 }
-function setDefaultField(key, value){
-  state.profile[key] = String(value == null ? '' : value).trim().slice(0, 120);
+function readProfile(){
+  for (var i = 0; i < PROFILE_FIELDS.length; i++){
+    var k = PROFILE_FIELDS[i], n = profileInput(k);
+    if (n) state.profile[k] = n.value.trim().slice(0, 120);
+  }
   save(K.profile, state.profile);
-  var sheet = $(key === 'company' ? '#pCompany' : '#pPhone');
-  if (sheet && document.activeElement !== sheet) sheet.value = state.profile[key];
-  var inline = $(key === 'company' ? '#dCompany' : '#dPhone');
-  if (inline && document.activeElement !== inline) inline.value = state.profile[key];
-  markDefaultSaved();
 }
 function showChannelPicker(cb){
   var big = $('#channelBig');
@@ -1844,24 +1874,15 @@ $('#fTaxRate').addEventListener('blur', function(e){
   state.draft.taxRate = normTaxRate(e.target.value);
   persistDraft(); renderVat(); updateSum();
 });
-/* default business name & phone: saved to this device's profile (localStorage) as you type */
-$('#dCompany').addEventListener('input', function(e){ setDefaultField('company', e.target.value); });
+/* default business name & phone (New quote screen) and My details inputs: all edit the same saved profile value and mirror each other as you type */
+$('#dCompany').addEventListener('input', function(e){ setProfileField('company', e.target.value, e.target); });
 $('#dCompany').addEventListener('blur', function(e){ e.target.value = state.profile.company || ''; });
-$('#dPhone').addEventListener('input', function(e){ setDefaultField('phone', e.target.value); });
+$('#dPhone').addEventListener('input', function(e){ setProfileField('phone', e.target.value, e.target); });
 $('#dPhone').addEventListener('blur', function(e){ e.target.value = state.profile.phone || ''; });
-/* edits in the My details sheet also save straight away, no Save tap needed */
-['company','owner','phone','biz','bank','acct','acctName'].forEach(function(k){
-  var n = $('#p' + k.charAt(0).toUpperCase() + k.slice(1));
+PROFILE_FIELDS.forEach(function(k){
+  var n = profileInput(k);
   if (!n) return;
-  n.addEventListener('input', function(){
-    state.profile[k] = n.value.trim().slice(0, 120);
-    save(K.profile, state.profile);
-    if (k === 'company' || k === 'phone'){
-      var d = $(k === 'company' ? '#dCompany' : '#dPhone');
-      if (d) d.value = state.profile[k];
-      markDefaultSaved();
-    }
-  });
+  n.addEventListener('input', function(){ setProfileField(k, n.value, n); });
 });
 $('#btnAddItem').addEventListener('click', function(){ addItem('', 1, 0); });
 function startNewQuote(){
@@ -1941,7 +1962,7 @@ $('#btnPng').addEventListener('click', function(){
 });
 $('#btnProfile').addEventListener('click', showProfile);
 $('#btnSaveProfile').addEventListener('click', function(){
-  readProfile(); syncDefaultFields(); closeSheet('sheetProfile');
+  readProfile(); syncProfileInputs(); closeSheet('sheetProfile');
   renderPreview();
   toast('Saved. It fills in from your next quote on');
 });

@@ -292,7 +292,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     <div class="card defbox" id="defBox">
       <div class="field"><label>상호명</label><input id="dCompany" placeholder="예) 기영설비" autocomplete="organization"></div>
       <div class="field"><label>전화번호</label><input id="dPhone" inputmode="tel" placeholder="010-0000-0000" autocomplete="tel"></div>
-      <p class="defhint">입력하는 대로 이 기기에 <b>기본값</b>으로 저장돼요 · 새 견적에도 자동으로 채워집니다<span class="defstate" id="defState">· 저장됨 ✓</span></p>
+      <p class="defhint">입력하는 대로 이 기기에 <b>기본값</b>으로 저장돼요 · 새 견적에도 자동으로 채워집니다 · '내 정보'의 상호명·전화번호와 같은 값이에요<span class="defstate" id="defState">· 저장됨 ✓</span></p>
     </div>
     <div class="card">
       <div class="field"><label>고객</label><input id="fCustomer" placeholder="고객명 (선택)"></div>
@@ -407,10 +407,10 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 <div class="overlay" id="sheetProfile" hidden>
   <div class="sheet">
     <div class="sheet-head"><b>내 정보 (한 번만 입력)</b><button class="x" data-close>✕</button></div>
-    <p class="sub">견적서에 자동으로 들어갑니다. 이 기기의 브라우저에만 저장되고 서버로 보내지 않습니다.</p>
-    <div class="field"><label>업체명</label><input id="pCompany" placeholder="예) 기영설비"></div>
+    <p class="sub">견적서에 자동으로 들어갑니다. 이 기기의 브라우저에만 저장되고 서버로 보내지 않습니다. 상호명·전화번호는 작성 화면과 같은 값이라 어느 쪽에서 바꿔도 바로 함께 바뀝니다.</p>
+    <div class="field"><label>상호명</label><input id="pCompany" placeholder="예) 기영설비"></div>
     <div class="field"><label>대표자</label><input id="pOwner" placeholder="예) 이기영"></div>
-    <div class="field"><label>연락처</label><input id="pPhone" inputmode="tel" placeholder="010-0000-0000"></div>
+    <div class="field"><label>전화번호</label><input id="pPhone" inputmode="tel" placeholder="010-0000-0000"></div>
     <div class="field"><label>사업자</label><input id="pBiz" inputmode="numeric" placeholder="사업자등록번호 (선택)"></div>
     <div class="field"><label>은행</label><input id="pBank" placeholder="예) 우리은행"></div>
     <div class="field"><label>계좌</label><input id="pAcct" inputmode="numeric" placeholder="계좌번호"></div>
@@ -1090,7 +1090,7 @@ function renderWrite(){
   $('#fSite').value = state.draft.site || '';
   $('#fMemo').value = state.draft.memo || '';
   $('#fValid').value = String(state.draft.validDays || 7);
-  syncDefaultFields();
+  syncProfileInputs();
   var badge = $('#editBadge');
   if (state.editingId){
     badge.hidden = false;
@@ -1137,14 +1137,20 @@ function quoteCard(q, p){
   var body = el('div', 'qbody');
   var party = el('div', 'qparty');
   var who = el('div', 'who');
-  var comp = el('b', null, p.company || '내 업체명');
+  var company = String(p.company || '').trim();
+  var comp = el('b', null, company || '내 업체명');
   who.appendChild(comp);
   var sub = [];
   if (p.owner) sub.push('대표 ' + p.owner);
   if (p.phone) sub.push(p.phone);
   if (p.biz) sub.push('사업자 ' + p.biz);
-  who.appendChild(document.createElement('br'));
-  who.appendChild(document.createTextNode(sub.join(' · ') || '내 정보에서 업체명을 넣어 두세요'));
+  var subLine = sub.join(' · ');
+  /* 상호명이 저장돼 있으면 안내 문구를 숨긴다 — 상호명도 부가 정보도 없을 때만 표시 */
+  if (!subLine && !company) subLine = '내 정보에서 상호명을 넣어 두세요';
+  if (subLine){
+    who.appendChild(document.createElement('br'));
+    who.appendChild(document.createTextNode(subLine));
+  }
   var to = el('div', 'to');
   if (q.customer){ to.appendChild(document.createTextNode('수신 ')); to.appendChild(el('b', null, q.customer)); }
   if (q.site){ to.appendChild(document.createElement('br')); to.appendChild(document.createTextNode(q.site)); }
@@ -1311,16 +1317,18 @@ function drawQuote(q, p){
   var topY = y, leftY, rightY;
 
   ctx.textAlign = 'left'; ctx.fillStyle = ink; ctx.font = fontOf(13.5, '800');
-  ctx.fillText(ellipsisText(ctx, p.company || '내 업체명', leftW), PAD, y);
+  var company = String(p.company || '').trim();
+  ctx.fillText(ellipsisText(ctx, company || '내 업체명', leftW), PAD, y);
   var sub = [];
   if (p.owner) sub.push('대표 ' + p.owner);
   if (p.phone) sub.push(p.phone);
   if (p.biz) sub.push('사업자 ' + p.biz);
   ctx.font = fontOf(9.5, '400'); ctx.fillStyle = muted;
-  var subLines = wrapSegments(ctx, sub, leftW, 3);
-  if (!sub.length) subLines = ['업체명을 내 정보에 저장해 두세요'];
+  /* 상호명이 저장돼 있으면 안내 문구를 숨긴다 — 상호명도 부가 정보도 없을 때만 표시 */
+  var subLines = sub.length ? wrapSegments(ctx, sub, leftW, 3)
+    : (company ? [] : clipLines(ctx, '내 정보에서 상호명을 넣어 두세요', leftW, 3));
   for (var i = 0; i < subLines.length; i++) ctx.fillText(subLines[i], PAD, y + 13 + i * 12);
-  leftY = y + 13 + (subLines.length - 1) * 12 + 4;
+  leftY = subLines.length ? y + 13 + (subLines.length - 1) * 12 + 4 : y + 6;
 
   ctx.textAlign = 'right';
   rightY = y;
@@ -1641,23 +1649,47 @@ function renderReport(){
 /* ---------------- sheets ---------------- */
 function openSheet(id){ $('#' + id).hidden = false; }
 function closeSheet(id){ $('#' + id).hidden = true; }
-function showProfile(){
-  var p = state.profile;
-  ['company','owner','phone','biz','bank','acct','acctName'].forEach(function(k){
-    var n = $('#p' + k.charAt(0).toUpperCase() + k.slice(1));
-    if (n) n.value = p[k] || '';
-  });
-  openSheet('sheetProfile');
-}
-function readProfile(){
-  ['company','owner','phone','biz','bank','acct','acctName'].forEach(function(k){
-    var n = $('#p' + k.charAt(0).toUpperCase() + k.slice(1));
-    if (n) state.profile[k] = n.value.trim();
-  });
-  save(K.profile, state.profile);
-}
-/* ---- 기본 상호·연락처: 쓰기 화면에서 입력하면 바로 localStorage 프로필에 저장된다 ----
+/* ---- 내 정보 · 작성 화면 기본값: 한 벌의 저장값(state.profile ↔ localStorage K.profile)을 함께 쓴다 ----
+   상호명·전화번호는 작성 화면(defbox)과 '내 정보' 시트에 칸이 두 개지만 같은 값이라,
+   어느 쪽에서 입력·수정해도 즉시 저장되고 다른 쪽 칸과 견적서 미리보기에 바로 반영된다.
    새 견적·복제·새로고침 뒤에도 state.profile에서 다시 채우므로 견적 이력과 충돌하지 않는다. */
+var PROFILE_FIELDS = ['company','owner','phone','biz','bank','acct','acctName'];
+function profileInput(k){ return $('#p' + k.charAt(0).toUpperCase() + k.slice(1)); }
+function profileInputs(k){
+  var list;
+  if (k === 'company') list = [$('#dCompany'), $('#pCompany')];
+  else if (k === 'phone') list = [$('#dPhone'), $('#pPhone')];
+  else list = [profileInput(k)];
+  var out = [];
+  for (var i = 0; i < list.length; i++) if (list[i]) out.push(list[i]);
+  return out;
+}
+/* 모든 입력칸을 저장값에 맞춘다. 지금 입력 중인 칸(activeElement)은 건드리지 않는다 */
+function syncProfileInputs(){
+  for (var i = 0; i < PROFILE_FIELDS.length; i++){
+    var k = PROFILE_FIELDS[i], list = profileInputs(k);
+    for (var j = 0; j < list.length; j++){
+      var n = list[j];
+      if (document.activeElement === n) continue;
+      n.value = state.profile[k] || '';
+    }
+  }
+}
+function refreshQuotePreview(){
+  if (state.preview) renderPreview();
+}
+/* 어느 칸에서든 바꾸면: 저장값 갱신 → localStorage 저장 → 같은 값을 쓰는 다른 칸·미리보기 즉시 반영 */
+function setProfileField(key, value, source){
+  state.profile[key] = String(value == null ? '' : value).trim().slice(0, 120);
+  save(K.profile, state.profile);
+  var list = profileInputs(key);
+  for (var i = 0; i < list.length; i++){
+    var n = list[i];
+    if (n !== source && document.activeElement !== n) n.value = state.profile[key];
+  }
+  if (key === 'company' || key === 'phone') markDefaultSaved();
+  refreshQuotePreview();
+}
 var defStateTimer;
 function markDefaultSaved(){
   var s = $('#defState');
@@ -1666,19 +1698,16 @@ function markDefaultSaved(){
   clearTimeout(defStateTimer);
   defStateTimer = setTimeout(function(){ s.classList.remove('on'); }, 1800);
 }
-function syncDefaultFields(){
-  var c = $('#dCompany'), ph = $('#dPhone');
-  if (c) c.value = state.profile.company || '';
-  if (ph) ph.value = state.profile.phone || '';
+function showProfile(){
+  syncProfileInputs();
+  openSheet('sheetProfile');
 }
-function setDefaultField(key, value){
-  state.profile[key] = String(value == null ? '' : value).trim().slice(0, 120);
+function readProfile(){
+  for (var i = 0; i < PROFILE_FIELDS.length; i++){
+    var k = PROFILE_FIELDS[i], n = profileInput(k);
+    if (n) state.profile[k] = n.value.trim().slice(0, 120);
+  }
   save(K.profile, state.profile);
-  var sheet = $(key === 'company' ? '#pCompany' : '#pPhone');
-  if (sheet && document.activeElement !== sheet) sheet.value = state.profile[key];
-  var inline = $(key === 'company' ? '#dCompany' : '#dPhone');
-  if (inline && document.activeElement !== inline) inline.value = state.profile[key];
-  markDefaultSaved();
 }
 function showChannelPicker(cb){
   var big = $('#channelBig');
@@ -1766,24 +1795,15 @@ $('#fMemo').addEventListener('input', function(e){
 $('#fValid').addEventListener('change', function(e){
   state.draft.validDays = toNum(e.target.value) || 7; persistDraft();
 });
-/* 기본 상호·전화번호: 입력 즉시 이 기기의 기본 프로필(localStorage)에 저장 */
-$('#dCompany').addEventListener('input', function(e){ setDefaultField('company', e.target.value); });
+/* 기본 상호·전화번호(작성 화면)와 내 정보 시트 입력칸: 어느 쪽에서 입력해도 같은 저장값에 바로 반영되고 다른 쪽 칸도 함께 바뀐다 */
+$('#dCompany').addEventListener('input', function(e){ setProfileField('company', e.target.value, e.target); });
 $('#dCompany').addEventListener('blur', function(e){ e.target.value = state.profile.company || ''; });
-$('#dPhone').addEventListener('input', function(e){ setDefaultField('phone', e.target.value); });
+$('#dPhone').addEventListener('input', function(e){ setProfileField('phone', e.target.value, e.target); });
 $('#dPhone').addEventListener('blur', function(e){ e.target.value = state.profile.phone || ''; });
-/* 내 정보 시트에서 고쳐도 저장 버튼 없이 바로 기본 프로필에 반영 */
-['company','owner','phone','biz','bank','acct','acctName'].forEach(function(k){
-  var n = $('#p' + k.charAt(0).toUpperCase() + k.slice(1));
+PROFILE_FIELDS.forEach(function(k){
+  var n = profileInput(k);
   if (!n) return;
-  n.addEventListener('input', function(){
-    state.profile[k] = n.value.trim().slice(0, 120);
-    save(K.profile, state.profile);
-    if (k === 'company' || k === 'phone'){
-      var d = $(k === 'company' ? '#dCompany' : '#dPhone');
-      if (d) d.value = state.profile[k];
-      markDefaultSaved();
-    }
-  });
+  n.addEventListener('input', function(){ setProfileField(k, n.value, n); });
 });
 $('#btnAddItem').addEventListener('click', function(){ addItem('', 1, 0); });
 function startNewQuote(){
@@ -1863,7 +1883,7 @@ $('#btnPng').addEventListener('click', function(){
 });
 $('#btnProfile').addEventListener('click', showProfile);
 $('#btnSaveProfile').addEventListener('click', function(){
-  readProfile(); syncDefaultFields(); closeSheet('sheetProfile');
+  readProfile(); syncProfileInputs(); closeSheet('sheetProfile');
   renderPreview();
   toast('저장했어요. 다음 견적부터 자동으로 채워집니다');
 });
