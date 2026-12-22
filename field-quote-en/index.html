@@ -347,20 +347,20 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     </div>
 
     <div class="freebar no-print" id="freeBar"></div>
-    <p class="warn no-print">Quotes stay in this browser. No account required; anonymous page views only (no cookies).</p>
+    <p class="warn no-print">Quote details stay in this browser and are never sent to a server. Only anonymous page views and button clicks are counted, without cookies.</p>
   </section>
 
   <!-- ============ quote ============ -->
   <section class="view" id="view-preview">
     <div id="previewWrap"></div>
     <div class="no-print" id="previewActions" style="display:grid;gap:8px;margin-top:11px">
-      <button class="btn primary" id="btnPng">🖼 Download PNG</button>
+      <button class="btn primary" id="btnPng" data-goatcounter-click="save-png">🖼 Download PNG</button>
       <div style="display:flex;gap:8px">
-        <button class="btn dark" id="btnCopy" style="flex:1;font-size:13px;line-height:1.25">📋 Copy for SMS / WhatsApp</button>
-        <button class="btn line" id="btnShare" style="flex:1">📤 Share</button>
+        <button class="btn dark" id="btnCopy" style="flex:1;font-size:13px;line-height:1.25" data-goatcounter-click="copy-text">📋 Copy for SMS / WhatsApp</button>
+        <button class="btn line" id="btnShare" style="flex:1" data-goatcounter-click="share">📤 Share</button>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn line" id="btnSaveQuote" style="flex:1">💾 Save to history</button>
+        <button class="btn line" id="btnSaveQuote" style="flex:1" data-goatcounter-click="save-history">💾 Save to history</button>
         <button class="btn line" id="btnPrint" style="flex:1">🖨 Print / PDF</button>
       </div>
       <button class="btn" id="btnBackEdit">← Back to edit</button>
@@ -407,7 +407,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 <!-- sticky total bar (write view only) -->
 <div class="sumbar" id="sumBar">
   <div class="amt"><small id="sumLabel">No tax</small><b id="sumTotal">$0</b></div>
-  <button class="btn primary" id="btnMake">Create quote →</button>
+  <button class="btn primary" id="btnMake" data-goatcounter-click="make-quote">Create quote →</button>
 </div>
 
 <nav class="tabbar">
@@ -842,7 +842,7 @@ if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
 
 /* ---------------- quote-completion tracking (q1/q2): counted in this browser's localStorage only, never sent out.
-   Page views are counted anonymously by Vercel Web Analytics (no cookies). ---------------- */
+   Page views and button clicks are counted anonymously by GoatCounter (no cookies) and Vercel Web Analytics (page views, no cookies). ---------------- */
 function readQTrack(){
   var v = load(K.qtrack, null);
   if (typeof v === 'number') v = {n:v, ids:[]};
@@ -2178,9 +2178,23 @@ window.FQ = {
 })();
 </script>
 
-<!-- no page-view counter on this GitHub Pages copy: a browser blocks the cross-origin pageview POST to the
-     Vercel collection endpoint, so nothing would be recorded. Real traffic is counted at
-     https://www.megamomo.co.kr/field-quote-en with Vercel Web Analytics (no cookies).
-     q1/q2 quote completions stay in this browser on either copy and are never sent out. -->
+<!-- page-view counter: GoatCounter (no cookies, anonymous). No quote content (customer, address, amounts,
+     account, phone) is ever sent — only page views and button click names (data-goatcounter-click).
+     The ?c= channel tag is stripped to letters, digits and hyphens and appended to the path
+     (e.g. /field-quote-en?c=reddit). The Vercel copy also carries Vercel Web Analytics (page views only,
+     no cookies) as a baseline. -->
+<script>
+window.goatcounter = {
+  path: function (p) {
+    var c = '';
+    try {
+      var m = /[?&]c=([^&#]*)/.exec(location.search);
+      if (m) c = decodeURIComponent(m[1]).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+    } catch (e) { c = ''; }
+    return '/field-quote-en' + (c ? '?c=' + c : '');
+  }
+};
+</script>
+<script data-goatcounter="https://fieldquote.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

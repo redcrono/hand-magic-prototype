@@ -335,20 +335,20 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
     </div>
 
     <div class="freebar no-print" id="freeBar"></div>
-    <p class="warn no-print">견적 내용은 이 브라우저에만 저장됩니다. 서버 전송·회원가입 없이, 방문 수만 익명으로 집계됩니다(쿠키 미사용).</p>
+    <p class="warn no-print">견적 내용은 이 브라우저에만 저장됩니다. 서버로 보내지 않고, 방문 수·버튼 클릭만 쿠키 없이 익명으로 집계됩니다.</p>
   </section>
 
   <!-- ============ 견적서 ============ -->
   <section class="view" id="view-preview">
     <div id="previewWrap"></div>
     <div class="no-print" id="previewActions" style="display:grid;gap:8px;margin-top:11px">
-      <button class="btn primary" id="btnPng">🖼 이미지(PNG) 저장</button>
+      <button class="btn primary" id="btnPng" data-goatcounter-click="save-png">🖼 이미지(PNG) 저장</button>
       <div style="display:flex;gap:8px">
-        <button class="btn dark" id="btnCopy" style="flex:1">📋 카톡용 텍스트 복사</button>
-        <button class="btn line" id="btnShare" style="flex:1">📤 공유하기</button>
+        <button class="btn dark" id="btnCopy" style="flex:1" data-goatcounter-click="copy-kakao">📋 카톡용 텍스트 복사</button>
+        <button class="btn line" id="btnShare" style="flex:1" data-goatcounter-click="share">📤 공유하기</button>
       </div>
       <div style="display:flex;gap:8px">
-        <button class="btn line" id="btnSaveQuote" style="flex:1">💾 이력에 저장</button>
+        <button class="btn line" id="btnSaveQuote" style="flex:1" data-goatcounter-click="save-history">💾 이력에 저장</button>
         <button class="btn line" id="btnPrint" style="flex:1">🖨 인쇄 / PDF</button>
       </div>
       <button class="btn" id="btnBackEdit">← 작성으로 돌아가기</button>
@@ -395,7 +395,7 @@ details.qtext pre{white-space:pre-wrap;font-family:inherit;font-size:12px;color:
 <!-- sticky total bar (write view only) -->
 <div class="sumbar" id="sumBar">
   <div class="amt"><small id="sumLabel">합계</small><b id="sumTotal">0원</b></div>
-  <button class="btn primary" id="btnMake">견적서 만들기 →</button>
+  <button class="btn primary" id="btnMake" data-goatcounter-click="make-quote">견적서 만들기 →</button>
 </div>
 
 <nav class="tabbar">
@@ -794,7 +794,7 @@ if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
 
 /* ---------------- 견적 완료 추적(q1/q2): 이 브라우저 안(localStorage)에서만 세고 외부로 보내지 않는다.
-   방문 수는 Vercel Web Analytics가 페이지뷰로만 익명 집계한다(쿠키 미사용). ---------------- */
+   방문 수·버튼 클릭은 GoatCounter(쿠키 미사용)와 Vercel Web Analytics(페이지뷰, 쿠키 미사용)가 익명 집계한다. ---------------- */
 function readQTrack(){
   var v = load(K.qtrack, null);
   if (typeof v === 'number') v = {n:v, ids:[]};
@@ -2100,9 +2100,22 @@ window.FQ = {
 })();
 </script>
 
-<!-- 방문 수 집계 없음 — 이 GitHub Pages 사본은 통계를 싣지 않는다.
-     방문 수는 Vercel로 배포한 https://www.megamomo.co.kr/field-quote 에서 Vercel Web Analytics(쿠키 미사용)로만
-     익명 집계하고, GitHub Pages에서는 그 수집 엔드포인트를 부를 수 없다(교차 출처 POST가 막힌다).
-     견적 완료(q1/q2)는 어느 사본이든 이 브라우저 안에서만 세고 외부로 보내지 않는다. -->
+<!-- 방문 통계: GoatCounter (쿠키 미사용, 익명). 견적 내용(고객명·현장주소·금액·계좌·전화번호)은 보내지 않고
+     페이지 방문과 버튼 클릭 이름(data-goatcounter-click)만 센다. ?c=태그는 영숫자·하이픈만 남겨
+     경로에 붙인다(예: /field-quote?c=kakao). Vercel 배포본에는 비교 기준선 유지를 위해
+     Vercel Web Analytics(페이지뷰, 쿠키 미사용)도 함께 싣는다. -->
+<script>
+window.goatcounter = {
+  path: function (p) {
+    var c = '';
+    try {
+      var m = /[?&]c=([^&#]*)/.exec(location.search);
+      if (m) c = decodeURIComponent(m[1]).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
+    } catch (e) { c = ''; }
+    return '/field-quote' + (c ? '?c=' + c : '');
+  }
+};
+</script>
+<script data-goatcounter="https://fieldquote.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
