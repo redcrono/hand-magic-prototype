@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전우치 도술 액션 · 서장 여우의 구슬</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b2a5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="작은 도사 전우치가 달리고 뛰며 화부와 금사망으로 구미호를 붙잡는 짧은 도트 액션 게임">
+<link rel="preload" href="fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:G11;src:url(fonts/Galmuri11.woff2) format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:G11;src:url(fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#2a2347;color:#fff8ec;font-family:G11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;touch-action:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated}
+#top{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;z-index:3}
+button{font:inherit;color:inherit;cursor:pointer}
+.ico{width:40px;height:40px;border:2px solid #2b1d2a;border-radius:8px;background:#fff6e4;color:#2b1d2a;font-size:16px;line-height:1;padding:0;box-shadow:0 3px 0 #2b1d2a}
+.ico svg{display:block;margin:auto}
+/* 터치 버튼 */
+#pads{display:none;position:absolute;inset:auto 0 0 0;height:190px;z-index:2;pointer-events:none}
+.touch #pads{display:block}
+#dpad,.act{position:absolute;pointer-events:auto;touch-action:none}
+#dpad{left:calc(14px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:158px;height:92px;display:flex;gap:6px}
+#dpad i{flex:1;border:2px solid #2b1d2a;border-radius:14px;background:rgba(255,246,228,.62);display:grid;place-items:center}
+.act{border:2px solid #2b1d2a;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#2b1d2a;text-align:center;line-height:1.15}
+#dpad i.on,.act.on{filter:brightness(1.25);transform:scale(.94)}
+#bJump{right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:80px;height:80px;background:rgba(214,236,255,.8)}
+#bFire{right:calc(98px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:72px;height:72px;background:rgba(255,150,110,.82)}
+#bNet{right:calc(60px + env(safe-area-inset-right));bottom:calc(100px + env(safe-area-inset-bottom));width:64px;height:64px;background:rgba(255,214,90,.84)}
+.touch.port #app{background:#3a2f5e}
+.touch.port #pads{position:relative;inset:auto;height:calc(206px + env(safe-area-inset-bottom));flex:none;background:#3a2f5e;border-top:3px solid #2b1d2a}
+.touch.port #dpad i{background:#fff6e4}.touch.port #bJump{background:#d6ecff}.touch.port #bFire{background:#ff966e}.touch.port #bNet{background:#ffd65a}
+/* 창 */
+.ov{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:12px calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left));background:rgba(30,22,54,.42);overflow:auto;touch-action:pan-y}
+.box{margin:auto;width:min(420px,100%);background:#fff6e4;color:#33233a;border:3px solid #2b1d2a;border-radius:14px;box-shadow:0 6px 0 #2b1d2a;padding:18px 18px 16px;text-align:center;font-size:14px;line-height:1.6}
+.box h1{margin:0;font-size:34px;line-height:1.15;color:#c8384f}
+.box h2{margin:0 0 6px;font-size:22px;line-height:1.3;color:#c8384f}
+.box p{margin:6px 0;word-break:keep-all}
+.sub{font-weight:700;color:#5a4a9c}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;text-align:left;margin:12px auto;width:fit-content;font-size:13px}
+.keys b{background:#efe0c4;border-radius:5px;padding:0 7px;white-space:nowrap;text-align:center}
+.btn{display:block;width:100%;min-height:46px;margin-top:10px;border:3px solid #2b1d2a;border-radius:10px;background:#ff8a5c;color:#2b1d2a;font-weight:700;font-size:16px;box-shadow:0 4px 0 #2b1d2a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1d2a}
+.btn.sec{background:#dfe8ff;font-size:14px;min-height:42px}
+.btn:focus-visible,.ico:focus-visible{outline:3px solid #5a7cff;outline-offset:2px}
+.stars{font-size:30px;letter-spacing:6px;color:#d9c7a4;line-height:1.2}.stars b{color:#f2a41c}
+.res{display:grid;grid-template-columns:1fr auto;gap:3px 14px;width:min(270px,100%);margin:8px auto;text-align:left}.res b{text-align:right}
+.tip{font-size:12px;color:#7a6472}
+@media (min-width:700px) and (min-height:600px){.box{width:560px;font-size:18px;padding:24px 26px 22px}.box h1{font-size:48px}.box h2{font-size:28px}.keys{font-size:16px;gap:7px 14px}.btn{min-height:56px;font-size:20px}.btn.sec{min-height:50px;font-size:17px}.res{width:360px}.stars{font-size:42px}.tip{font-size:15px}.ico{width:46px;height:46px}}
+@media (max-height:330px) and (orientation:landscape){#dpad{height:76px;bottom:calc(8px + env(safe-area-inset-bottom))}#bJump{width:70px;height:70px;bottom:calc(8px + env(safe-area-inset-bottom))}#bFire{width:64px;height:64px;right:calc(86px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}#bNet{width:56px;height:56px;right:calc(50px + env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom))}}
+@media (max-height:430px){.box{padding:10px 16px 12px;width:min(560px,100%);font-size:13px;line-height:1.45}.box h1{font-size:26px}.box h2{font-size:18px}.keys{margin:6px auto;gap:3px 10px;font-size:12px}.keys.wide{grid-template-columns:auto 1fr auto 1fr}.btn{min-height:40px;margin-top:7px}.stars{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="top">
+      <button class="ico" id="bSnd" aria-label="소리 끄기"></button>
+      <button class="ico" id="bPause" aria-label="잠깐 멈춤"><svg width="14" height="14"><path d="M2 1h4v12H2zM8 1h4v12H8z" fill="#2b1d2a"/></svg></button>
+    </div>
+    <div class="ov" id="ovTitle"><div class="box">
+      <h1>전우치</h1><div class="sub">서장 · 여우의 구슬</div>
+      <p>산속 절에 <b>천서</b>를 품은 구미호가 산대요.<br>도술로 골탕 먹이고 천서를 얻어 오세요!</p>
+      <div class="keys wide" id="keys"></div>
+      <button class="btn" id="bStart" disabled>불러오는 중…</button>
+      <div class="tip" id="best"></div>
+    </div></div>
+    <div class="ov" id="ovPause" hidden><div class="box">
+      <h2>잠깐 멈췄어요</h2><div class="keys wide" id="keys2"></div>
+      <button class="btn" id="bResume">계속하기</button><button class="btn sec" id="bRestart1">처음부터 다시</button>
+    </div></div>
+    <div class="ov" id="ovLose" hidden><div class="box">
+      <h2>아이고, 지고 말았어요</h2><p id="loseTip"></p>
+      <button class="btn" id="bRetry">등불에서 다시</button><button class="btn sec" id="bRestart2">처음부터 다시</button>
+    </div></div>
+    <div class="ov" id="ovWin" hidden><div class="box">
+      <h2>천서를 얻었어요!</h2><div class="stars" id="stars"></div><div class="res" id="res"></div>
+      <p class="tip" id="starTip"></p>
+      <button class="btn" id="bAgain">한 번 더</button>
+    </div></div>
+  </div>
+  <div id="pads">
+    <div id="dpad"><i id="pL"><svg width="26" height="26"><path d="M18 3 6 13l12 10z" fill="#2b1d2a"/></svg></i><i id="pR"><svg width="26" height="26"><path d="M8 3l12 10L8 23z" fill="#2b1d2a"/></svg></i></div>
+    <div class="act" id="bNet">금사망</div><div class="act" id="bFire">화부</div><div class="act" id="bJump">점프</div>
+  </div>
+</div>
+<script src="sprites.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
