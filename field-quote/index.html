@@ -626,7 +626,7 @@ function quoteText(q, p){
     L.push('· ' + (it.name || '품목') + ' ' + fmtQty(it.qty) + ' × ' + fmtWon(it.price) + ' = ' + fmtWon(it.qty * it.price));
   }
   L.push('');
-  if (q.vatMode !== 'none') L.push('공급가 ' + fmtWon(t.supply));
+  if (q.vatMode !== 'none') L.push('공급가 ' + fmtWon(t.net));
   if (q.vatMode === 'excluded') L.push('부가세(10%) ' + fmtWon(t.vat));
   L.push('합계 ' + fmtWon(t.total) + (q.vatMode === 'included' ? ' (부가세 포함)' : ''));
   L.push('');
@@ -790,6 +790,8 @@ var state = {
 };
 try{ state.backupNudgeDismissed = localStorage.getItem(K.backupNudge) === '1'; }catch(e){}
 if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
+/* 저장한 견적을 이어 쓰던 초안이면 '수정 중'도 되살린다. 표시가 없으면 새 견적인 줄 알고 덮어쓰게 된다 */
+if (state.draft && state.quotes.some(function(q){ return q.id === state.draft.__from; })) state.editingId = state.draft.__from;
 /* 날짜가 지난 미저장 초안은 오늘 날짜로 */
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
 
@@ -1053,7 +1055,7 @@ function updateSum(){
   $('#sumTotal').textContent = fmtWon(t.total);
   var mode = state.draft.vatMode;
   var parts = [mode === 'included' ? '포함' : (mode === 'excluded' ? '별도' : '미적용')];
-  if (mode !== 'none') parts.push('공급 ' + fmtNum(t.supply));
+  if (mode !== 'none') parts.push('공급 ' + fmtNum(t.net));
   if (mode === 'excluded') parts.push('부가세 ' + fmtNum(t.vat));
   $('#sumLabel').textContent = parts.join(' · ');
 }
@@ -1188,7 +1190,7 @@ function quoteCard(q, p){
 
   var tot = el('div', 'qtot');
   if (q.vatMode !== 'none'){
-    tot.appendChild(row2('공급가', fmtWon(t.supply)));
+    tot.appendChild(row2('공급가', fmtWon(t.net)));
   }
   if (q.vatMode === 'excluded') tot.appendChild(row2('부가세 10%', fmtWon(t.vat)));
   if (q.vatMode === 'included') tot.appendChild(row2('부가세 포함분', fmtWon(t.vat)));
@@ -1426,7 +1428,7 @@ function drawQuote(q, p){
     ctx.textAlign = 'left';
     y += big ? 22 : 16;
   }
-  if (q.vatMode !== 'none') trow('공급가', fmtWon(t.supply));
+  if (q.vatMode !== 'none') trow('공급가', fmtWon(t.net));
   if (q.vatMode === 'excluded') trow('부가세 10%', fmtWon(t.vat));
   if (q.vatMode === 'included') trow('부가세 포함분', fmtWon(t.vat));
   ctx.strokeStyle = ink; ctx.lineWidth = 2;

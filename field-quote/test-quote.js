@@ -131,6 +131,7 @@
   var tInc = quoteText(normalizeQuote({no:'Q1', items:[{name:'a', qty:1, price:110000}], vatMode:'included'}), {});
   has('6l 포함 표기', tInc, '(부가세 포함)');
   ok('6m 포함 금액 110,000', tInc.indexOf('합계 110,000원') >= 0);
+  has('6n 포함일 때 공급가는 부가세를 뺀 금액', tInc, '공급가 100,000원');
 
   /* ---------- 7. 기본 프리셋 ---------- */
   ok('7a 프리셋 8개', DEFAULT_PRESETS.length === 8);

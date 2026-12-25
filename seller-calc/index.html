@@ -705,7 +705,8 @@ if (typeof document !== 'undefined') (function(){
       { lab:'광고비', em:(st.adMode === 'roas' ? 'ROAS ' + num(st.roas) + '%' : ''), val:minus(r.ad), cls:'minus' }
     ];
     if (r.refund > 0) rows.push({ lab:'반품·CS 충당', em:r.returnRate + '%', val:minus(r.refund), cls:'minus' });
-    rows.push({ lab:'부가세(예상)', em:(st.taxType === 'simple' ? '매출 1.5%' : '매출−매입'), val:minus(r.vat), cls:'minus' });
+    rows.push({ lab:'부가세(예상)', em:(st.taxType === 'simple' ? '매출 ' + (Math.round(num(st.simpleRate) * 10) / 100) + '%' : '매출−매입'),
+      val:(r.vat < -0.5 ? '+' + won(-r.vat) : minus(r.vat)), cls:'minus' });
 
     var html = '';
     rows.forEach(function(x){

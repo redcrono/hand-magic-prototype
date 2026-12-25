@@ -838,6 +838,8 @@ var state = {
 };
 try{ state.backupNudgeDismissed = localStorage.getItem(K.backupNudge) === '1'; }catch(e){}
 if (!state.presets.length) state.presets = DEFAULT_PRESETS.slice();
+/* a draft of a saved quote brings its "editing" badge back; without it a new customer would overwrite that quote unseen */
+if (state.draft && state.quotes.some(function(q){ return q.id === state.draft.__from; })) state.editingId = state.draft.__from;
 /* an unsaved draft from an older day starts today */
 if (state.draft && !state.draft.no && state.draft.date !== dateStr(new Date())) state.draft.date = dateStr(new Date());
 
