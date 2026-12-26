@@ -1,0 +1,17 @@
+// 시험 공통: 로컬 서버, 헤드리스 크롬, 스스로 하는 봇
+const path = require('path'), fs = require('fs'), http = require('http'), {createRequire} = require('module');
+const req = createRequire(path.join(process.env.PW_DIR || '/tmp/pw', 'package.json'));
+const puppeteer = req('puppeteer-core'), chromium = req('@sparticuz/chromium').default, ROOT = path.join(__dirname, '..');
+exports.serve = () => new Promise(res => { const ty = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.woff2': 'font/woff2'}; const s = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.join(ROOT, u.endsWith('/') ? u + 'index.html' : u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end() } r.writeHead(200, {'content-type': ty[path.extname(f)] || 'application/octet-stream'}); fs.createReadStream(f).pipe(r) }); s.listen(0, '127.0.0.1', () => res(s)) });
+exports.launch = async () => puppeteer.launch({args: [...chromium.args.filter(a => !/gl=|angle|webgl|swiftshader|gpu/i.test(a)), '--disable-gpu', '--disable-accelerated-2d-canvas', '--autoplay-policy=no-user-gesture-required'], executablePath: await chromium.executablePath(), headless: 'shell'});
+exports.PC = {width: 1366, height: 650, deviceScaleFactor: 1}; exports.LAND = {width: 844, height: 390, deviceScaleFactor: 3, isMobile: true, hasTouch: true}; exports.PORT = {width: 390, height: 664, deviceScaleFactor: 3, isMobile: true, hasTouch: true};
+exports.open = async (br, base, vp, q = '?test') => { const p = await br.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url || '')) p.errs.push(m.text()) }); await p.setViewport(vp); await p.goto(base + q); await p.waitForFunction(() => window.__g && __g.state === 'title', {timeout: 20000}); await p.evaluate(BOT); return p };
+// 봇: 사람이 쓰는 입력만 넣어요. react = 매가 떨어지기 몇 초 전에 맺는지, miss = 못 보고 놓칠 확률
+const BOT = `(() => { const G = __g; let wait = 0, plan = [], gap = 0; window.botCfg = {react: 0.3, gap: 0.12, miss: 0};
+window.botStep = dt => { const H = G.H, c = botCfg; wait -= dt; gap -= dt; if (G.cine || G.endT || H.hurt > 0) { plan = []; return } if (plan.length) { if (gap <= 0) { G.press(plan.shift(), 1); gap = c.gap; wait = 0.5 } return } if (G.seq.length || wait > 0) return; if (G.freeze) { plan = [...G.freeze.want]; return }
+  const on = G.foes.filter(e => e.wind && G.inSpot(e.wind, H)), T = on.length ? Math.min(...on.map(e => e.wind.T)) : 9, near = G.foes.filter(e => e.k !== 's' && !e.wind && Math.hypot(e.x - H.x, (e.y - H.y) * 1.6) < 80).length, w = G.sato && G.sato.wary; const go = n => { plan = [...G.SP[n].q]; gap = 0 };
+  for (const k of ['l', 'r', 'u', 'd']) G.press(k, 0);
+  if (G.spirit >= G.FULL && G.phase >= 2 && T > 0.6) { go('big'); return }
+  if (T < c.react + c.gap * 0.2) { if (Math.random() < c.miss) { wait = 1; return } if (G.phase < 2 || w !== 'swap' || !G.sato) go('swap'); else if (w !== 'face') go('face'); else go('swap'); return }
+  if (!on.length && H.tcd <= 0 && H.disg <= 0) { G.press('taunt', 1); wait = 0.3 } };
+window.botRun = sec => { G.manual = true; let t = 0; while (t < sec && G.state === 'play') { botStep(1 / 60); G.step(1 / 120); G.step(1 / 120); t += 1 / 60 } G.render(); return {state: G.state, phase: G.phase, hp: G.H.hp, layer: G.sato && G.sato.layer, shp: G.sato && G.sato.hp, foes: G.foes.map(e => e.k + ':' + e.st).join(' '), ...G.stat} } })()`;

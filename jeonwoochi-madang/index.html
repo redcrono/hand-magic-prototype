@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전우치 · 네가 맞아라</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#cfdcf5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="한 대도 때리지 않는 싸움. 도사 전우치가 인을 맺어 적의 몽둥이를 적이 맞게 만드는 도트 액션">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:G11;src:url(fonts/Galmuri11.woff2) format('woff2');font-weight:400;font-display:block}
+@font-face{font-family:G11;src:url(fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#4a3a34;color:#33233a;font-family:G11,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;touch-action:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{image-rendering:pixelated}
+#cv{display:block;position:absolute;left:0;top:0;width:100%;height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+#top{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;z-index:3}
+.ico{width:40px;height:40px;border:2px solid #2b1d2a;border-radius:8px;background:#fff6e4;padding:0;box-shadow:0 3px 0 #2b1d2a}
+.ico svg{display:block;margin:auto}
+/* 도술첩 */
+#book{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:2;display:flex;gap:6px;pointer-events:none;max-width:98vw}
+.sp{display:flex;align-items:center;gap:2px;background:#fff6e4;border:2px solid #2b1d2a;border-radius:9px;padding:3px 9px 3px 5px;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 3px 0 #2b1d2a;position:relative}
+.sp u{position:relative;display:block;width:34px;height:34px;text-decoration:none;border-radius:7px}
+.sp u canvas{position:absolute;inset:1px;width:32px;height:32px}
+.sp u em{position:absolute;right:-1px;bottom:-1px;font-style:normal;font-size:11px;line-height:13px;min-width:13px;text-align:center;background:#2b1d2a;color:#fff;border-radius:3px;padding:0 2px}
+.touch .sp u em{display:none}
+.sp span{margin-left:5px}
+.sp.now{background:#ffe58a;transform:translateY(-4px)}
+.sp u.hot{background:#ff9d6a}
+.sp.off{opacity:.42}
+.sp.new{animation:nw .7s infinite alternate}
+@keyframes nw{from{background:#fff6e4}to{background:#ffd76a}}
+/* 터치 */
+#pads{display:none;position:absolute;inset:0;z-index:2;pointer-events:none}
+.touch #pads{display:block}
+#joy{position:absolute;left:0;bottom:0;width:46%;height:72%;pointer-events:auto;touch-action:none}
+#jb{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:112px;height:112px;border-radius:50%;border:2px solid #2b1d2a;background:rgba(255,246,228,.5)}
+#jk{position:absolute;left:32px;top:32px;width:46px;height:46px;border-radius:50%;background:#fff6e4;border:2px solid #2b1d2a}
+.seal{position:absolute;pointer-events:auto;touch-action:none;width:72px;height:72px;border-radius:50%;border:3px solid #2b1d2a;background:rgba(255,246,228,.88);display:grid;place-items:center;box-shadow:0 4px 0 #2b1d2a}
+.seal canvas{width:52px;height:52px}
+.seal.on,#bT.on{transform:translateY(3px);background:#ffe58a}
+.seal.nx{background:#ffb86a;animation:nw2 .3s infinite alternate}@keyframes nw2{to{background:#fff0a0}}
+#s_in{right:calc(166px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom))}
+#s_sa{right:calc(89px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom))}
+#s_o{right:calc(12px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom))}
+#bT{position:absolute;pointer-events:auto;touch-action:none;right:calc(248px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));height:60px;width:74px;text-align:center;line-height:1.2;padding:0 8px;border-radius:22px;border:2px solid #2b1d2a;background:#ffc2cd;display:grid;place-items:center;font-weight:700;font-size:14px;box-shadow:0 3px 0 #2b1d2a}
+.touch #book{bottom:auto;top:calc(8px + env(safe-area-inset-top));gap:4px}
+.touch .sp{font-size:12px;padding:1px 7px 1px 3px}.touch .sp u{width:26px;height:26px}.touch .sp u canvas{width:24px;height:24px}
+.touch.port #pads{position:relative;inset:auto;flex:none;height:calc(214px + env(safe-area-inset-bottom));background:#4a3a34;border-top:3px solid #2b1d2a}
+.touch.port #joy{height:100%}
+.touch.port .seal{width:70px;height:70px}.touch.port .seal canvas{width:48px;height:48px}
+.touch.port #bT{right:14px;bottom:calc(116px + env(safe-area-inset-bottom));height:46px;width:auto;padding:0 16px}.touch.port #jb{bottom:calc(34px + env(safe-area-inset-bottom))}.touch.port #s_in{right:158px}.touch.port #s_sa{right:84px}.touch.port #s_o{right:10px}
+.touch.port #book{top:auto;bottom:6px;flex-wrap:wrap;justify-content:center;width:100%}
+/* 창 */
+.ov{position:absolute;inset:0;z-index:4;display:flex;padding:12px;background:rgba(40,28,40,.38);overflow:auto;touch-action:pan-y}
+.box{margin:auto;width:min(440px,100%);background:#fff6e4;border:3px solid #2b1d2a;border-radius:14px;box-shadow:0 6px 0 #2b1d2a;padding:18px;text-align:center;font-size:15px;line-height:1.6}
+.box h1{margin:0;font-size:34px;line-height:1.2;color:#c8384f}.box h2{margin:0 0 4px;font-size:24px;color:#c8384f}.box p{margin:8px 0;word-break:keep-all}
+.lead{font-weight:700;font-size:16px}
+.btn{display:block;width:100%;min-height:48px;margin-top:10px;border:3px solid #2b1d2a;border-radius:10px;background:#ff8a5c;font-weight:700;font-size:17px;box-shadow:0 4px 0 #2b1d2a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #2b1d2a}.btn.sec{background:#dfe8ff;font-size:14px;min-height:42px}
+.btn:focus-visible,.ico:focus-visible{outline:3px solid #5a7cff;outline-offset:2px}
+.tip{font-size:12px;color:#7a6472}
+.res{display:grid;grid-template-columns:1fr auto;gap:3px 14px;width:min(280px,100%);margin:10px auto;text-align:left}.res b{text-align:right}
+@media (min-width:900px) and (min-height:600px){.box{width:560px;font-size:18px;padding:24px 28px}.box h1{font-size:48px}.lead{font-size:20px}.btn{min-height:56px;font-size:20px}.tip{font-size:15px}.res{width:360px}.sp{font-size:17px}.sp u{width:42px;height:42px}.sp u canvas{width:40px;height:40px}}
+@media (max-height:430px){.box{padding:10px 18px 12px;width:min(560px,100%);font-size:13px;line-height:1.5}.box h1{font-size:26px}.box h2{font-size:19px}.lead{font-size:14px}.box p{margin:4px 0}.btn{min-height:40px;margin-top:7px}}
+#bT{word-break:keep-all}#bT b{font-weight:inherit}</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="top"><button class="ico" id="bSnd"></button><button class="ico" id="bPause" aria-label="잠깐 멈춤"><svg width="14" height="14"><path d="M2 1h4v12H2zM8 1h4v12H8z" fill="#2b1d2a"/></svg></button></div>
+    <div id="book"></div>
+    <div class="ov" id="ovTitle"><div class="box"><h1>네가 맞아라</h1><p class="lead">전우치는 한 대도 때리지 않아요.</p>
+      <p>포졸들이 몽둥이를 번쩍 드는 순간,<br>인을 맺어 <b>맞을 사람을 바꿔치기</b>해요.</p><p id="howto" class="tip"></p>
+      <button class="btn" id="bStart" disabled>불러오는 중…</button></div></div>
+    <div class="ov" id="ovPause" hidden><div class="box"><h2>잠깐 멈췄어요</h2><button class="btn" id="bResume">계속하기</button><button class="btn sec" id="bRe1">처음부터 다시</button></div></div>
+    <div class="ov" id="ovLose" hidden><div class="box"><h2>아이고, 제가 맞았네요</h2><p id="loseTip"></p><button class="btn" id="bRetry">다시 붙기</button><button class="btn sec" id="bRe2">처음부터</button></div></div>
+    <div class="ov" id="ovWin" hidden><div class="box"><h2>사또 망신, 대성공!</h2><p id="winLine"></p><div class="res" id="res"></div><button class="btn" id="bAgain">한 마당 더</button></div></div>
+  </div>
+  <div id="pads"><div id="joy"><div id="jb"><div id="jk"></div></div></div><div id="bT">약 올리기</div><div class="seal" id="s_in"></div><div class="seal" id="s_sa"></div><div class="seal" id="s_o"></div></div>
+</div>
+<script src="sprites.js?v=2"></script><script src="sound.js?v=2"></script><script src="game.js?v=2"></script>
+</body>
+</html>
