@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>전우치 그림 비교</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">
+<style>
+@font-face{font-family:G11;src:url(fonts/Galmuri11.woff2) format('woff2');font-weight:400}@font-face{font-family:G11;src:url(fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#ecd3a2;color:#33233a;font:16px/1.5 G11,'Apple SD Gothic Neo',sans-serif;padding:16px}main{max-width:980px;margin:auto}h1{font-size:24px;margin:0 0 4px;color:#c8384f}p{margin:0 0 12px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.c{background:#e6c684;border:2px solid #2b1d2a;border-radius:10px;padding:8px;text-align:center}.c b{display:block}canvas{image-rendering:pixelated;width:100%;height:auto;display:block}.l{display:flex;font-size:13px}.l span{flex:1}a{color:#8a2044}
+</style></head><body><main><h1>이전 그림과 새 그림</h1><p>칸마다 왼쪽이 이전, 오른쪽이 새 그림이에요. 게임에 나오는 크기 비율 그대로예요. <a href="./">새 그림으로 해 보기</a></p><div class="row" id="r"></div></main>
+<script src="../jeonwoochi-madang/sprites.js"></script><script>const OLD=[window.ATLAS,window.ATLAS_SRC]</script><script src="sprites.js"></script>
+<script>
+const NEW=[window.ATLAS,window.ATLAS_SRC],L=s=>{const i=new Image();i.src=s;return i},I=[L(OLD[1]),L(NEW[1])],s=(p,n)=>Array.from({length:n},(_,i)=>p+i);
+const T=[['서 있기',['idle0','idle1'],2.2,[21.5,41],s('idle',6),6,[36,62]],['달리기',s('run',6),11,[21.5,41],s('run',8),14.6,[36,62]],['인 맺기',['seal1','seal2'],2,[21.5,41],['seal10','seal11','seal12','seal11','seal12','seal20','seal21','seal21','seal22','seal22'],9,[36,62]],['약 올리기',['taunt0','taunt1'],9,[21.5,41],s('taunt',4),12,[36,62]],['맞기',['hurt'],1,[21.5,41],['hurt0','hurt1'],4,[36,62]],['신남',['happy0','happy1'],5,[21.5,41],s('happy',4),9,[36,62]],
+['포졸 달리기',s('g_run',4),6,[24,47],s('g_run',8),12,[44,68]],['포졸 내려치기',['g_wind0','g_wind1','g_wind0','g_wind1','g_hit0','g_hit1','g_hit1'],7,[24,47],['g_wind0','g_wind1','g_wind2','g_wind1','g_wind3','g_wind3','g_hit0','g_hit1','g_hit1','g_hit2'],9,[44,68]],['장사',s('G_idle',2),2,[32,55],s('G_idle',4),5,[54,88]],['사또 호령',['s0_idle0','s0_shout','s0_shout'],3,[24,47],['s0_shout0','s0_shout1','s0_shout2','s0_shout1','s0_shout2'],8,[44,66]],['사또 줄행랑',s('s2_run',4),8,[24,47],s('s2_run',8),16,[44,66]],['어질어질',['g_dizzy'],1,[24,47],s('g_dizzy',4),6,[44,68]]];
+const Z=T.map(t=>{const d=document.createElement('div');d.className='c';d.innerHTML='<b></b><canvas width="152" height="82"></canvas><div class="l"><span>이전</span><span>새 그림</span></div>';d.firstChild.textContent=t[0];document.getElementById('r').appendChild(d);return d.querySelector('canvas').getContext('2d')});
+function put(g,w,n,x,y,a){const q=(w?NEW:OLD)[0][n];g.drawImage(I[w],q[0],q[1],q[2],q[3],Math.round(x-a[0]+q[4]),Math.round(y-a[1]+q[5]),q[2],q[3])}
+function f(ms){const t=(window.T0??ms)/1000;T.forEach((v,i)=>{const g=Z[i];g.clearRect(0,0,152,82);g.fillStyle='rgba(90,58,42,.28)';for(const x of[38,112]){g.beginPath();g.ellipse(x,76,12,5,0,0,7);g.fill()}put(g,0,v[1][Math.floor(t*v[2])%v[1].length],38,76,v[3]);put(g,1,v[4][Math.floor(t*v[5])%v[4].length],112,76,v[6])});requestAnimationFrame(f)}
+requestAnimationFrame(f);
+</script></body></html>
