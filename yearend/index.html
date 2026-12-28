@@ -933,6 +933,7 @@ function copyPlan() {
   var text = lastPlan;
   var done = function () {
     var btn = $("copyBtn");
+    if (btn.classList.contains("done")) return; // 연달아 누르면 "복사됨"이 원래 문구로 저장돼 굳는다
     var old = btn.textContent;
     btn.textContent = "✅ 복사됨";
     btn.classList.add("done");
@@ -959,12 +960,10 @@ $("stickyGo").addEventListener("click", function () {
 
 // D-day
 (function () {
+  var YEAR = 2026; // 이 페이지의 세법 기준 연도. 해가 바뀌어도 문구가 따라 바뀌면 안 된다
   var now = new Date();
-  var end = new Date(now.getFullYear(), 11, 31);
-  var days = Math.ceil((end - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
-  var el = $("dday");
-  if (days >= 0) el.textContent = now.getFullYear() + "년 귀속 · D-" + days;
-  else el.textContent = now.getFullYear() + "년 귀속";
+  var days = Math.round((new Date(YEAR, 11, 31) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  $("dday").textContent = YEAR + "년 귀속 · " + (days >= 0 ? "D-" + days : "12월 31일 마감됨");
 })();
 
 applyPreset("junior");

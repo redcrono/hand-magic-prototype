@@ -24,6 +24,7 @@
 ## 파일
 - `game.js` 게임, 판 배치는 `buildLevel()`. `sound.js` 소리(모두 Web Audio로 만듦). `sprites.js` 그림 한 장(`art/build.py`가 만듦, Pillow 필요).
 - `art/` 도트 그림을 그리는 코드. 전우치는 `../jeonwoochi/`에서 고른 4+6+1 그림을 이어서 달리기·점프·맞기 동작을 더했어요.
+- `fonts/` 게임에 나오는 글자만 남긴 갈무리11. 문구를 바꾸면 `art/subset_fonts.py`를 다시 돌려요(원본은 `../jeonwoochi/fonts/`).
 - `test/` 헤드리스 크롬 시험. `PW_DIR`에 puppeteer-core와 @sparticuz/chromium을 깔아 둔 폴더를 줘요.
   - `play.js` 봇이 PC·가로폰·세로폰 크기로 끝까지, `live.js` 진짜 시간으로 키보드·터치·지기·다시 하기·멈춤·화면 돌리기, `shots.js`·`action.js` 화면 갈무리.
 
